@@ -241,9 +241,11 @@ fn media_thread(shared: Arc<Shared>, rx: Receiver<Transport>, poll_ms: f64) {
             Some(sess) => {
                 let prev = shared.live_media.lock().unwrap().state.clone();
                 let settling = track_changed_at.elapsed() < ARTWORK_SETTLE;
+                let t0 = Instant::now();
                 match read_session(sess, &prev, settling) {
                     Ok(st) => {
                         if !st.same_track(&prev) {
+                            log::debug!("media: new track {:?} (read took {:?})", st.title, t0.elapsed());
                             track_changed_at = Instant::now();
                         }
                         shared.live_media.lock().unwrap().update(st);
@@ -261,7 +263,10 @@ fn media_thread(shared: Arc<Shared>, rx: Receiver<Transport>, poll_ms: f64) {
         match rx.recv_timeout(poll) {
             Ok(t) => {
                 if let Some(sess) = &sess {
-                    if let Err(e) = run_transport(sess, t) {
+                    let t0 = Instant::now();
+                    let r = run_transport(sess, t);
+                    log::debug!("transport {t:?} returned after {:?}", t0.elapsed());
+                    if let Err(e) = r {
                         log::warn!("transport {t:?}: {e}");
                     }
                 }
