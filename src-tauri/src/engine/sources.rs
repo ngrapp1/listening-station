@@ -28,6 +28,16 @@ pub struct EndpointVolume {
     /// The same setting as attenuation in dB.
     pub db: f32,
     pub mute: bool,
+    /// The device applies volume in hardware, so loopback is not scaled by it.
+    pub hardware: bool,
+}
+
+impl EndpointVolume {
+    /// Gain that undoes the endpoint volume in loopback, if it applies there.
+    /// Mute is not applied to loopback (measured), so it is ignored.
+    pub fn compensation_db(&self) -> Option<f32> {
+        (!self.hardware && self.scalar > 0.0 && self.db < 0.0).then_some(-self.db)
+    }
 }
 
 /// Delivers fixed-size chunks at real-time rate.

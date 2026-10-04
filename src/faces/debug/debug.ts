@@ -89,8 +89,10 @@ export class DebugFace {
     if (e.error) src += ` · ${e.error}`;
     this.source.textContent = src;
     const notes: string[] = [];
-    if (e.endpoint_volume_db != null && (e.endpoint_volume_db < 0 || e.endpoint_mute)) {
-      notes.push(`Output volume ${e.endpoint_volume_db.toFixed(1)} dB${e.endpoint_mute ? " (muted)" : ""}: loopback level may be scaled`);
+    if (e.volume_compensation_db != null) {
+      notes.push(`Output volume ${e.endpoint_volume_db?.toFixed(1)} dB, undone in the reading (+${e.volume_compensation_db.toFixed(1)} dB)`);
+    } else if (e.endpoint_volume_db != null && e.endpoint_volume_db < 0) {
+      notes.push(`Output volume ${e.endpoint_volume_db.toFixed(1)} dB: not compensated, loopback level may be scaled`);
     }
     if (e.recording) notes.push(`Recording capture ${e.recording.elapsed_s.toFixed(0)} / ${e.recording.total_s.toFixed(0)} s`);
     if (s.lan?.url) notes.push(`Panel: ${s.lan.url}`);

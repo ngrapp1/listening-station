@@ -89,6 +89,8 @@ pub struct EngineStatus {
     pub endpoint_volume: Option<f32>,
     pub endpoint_volume_db: Option<f32>,
     pub endpoint_mute: Option<bool>,
+    /// Gain applied to undo the endpoint volume in loopback (PLAN.md §6).
+    pub volume_compensation_db: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -135,6 +137,7 @@ enum Cmd {
     Source(SourceRequest),
     Record { seconds: f64, path: PathBuf, name: String },
     Window(f64),
+    VolumeCompensation(bool),
 }
 
 pub(crate) struct MediaSlot {
@@ -209,7 +212,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn start(initial: SourceRequest, window_ms: f64, metadata_poll_ms: f64) -> Engine {
+    pub fn start(initial: SourceRequest, window_ms: f64, metadata_poll_ms: f64, volume_compensation: bool) -> Engine {
         let shared = Arc::new(Shared {
             meter: Mutex::new(LevelMeter::new(44_100, window_ms, MAX_WINDOW_MS)),
             status: Mutex::new(EngineStatus::default()),
@@ -223,7 +226,7 @@ impl Engine {
         let sh = shared.clone();
         std::thread::Builder::new()
             .name("ls-audio".into())
-            .spawn(move || audio_thread(sh, cmd_rx, initial, window_ms))
+            .spawn(move || audio_thread(sh, cmd_rx, initial, window_ms, volume_compensation))
             .expect("spawn audio thread");
         let transport = spawn_media(shared.clone(), metadata_poll_ms);
         Engine { shared, cmd: cmd_tx, transport }
@@ -264,6 +267,10 @@ impl Engine {
 
     pub fn set_window_ms(&self, ms: f64) {
         let _ = self.cmd.send(Cmd::Window(ms));
+    }
+
+    pub fn set_volume_compensation(&self, on: bool) {
+        let _ = self.cmd.send(Cmd::VolumeCompensation(on));
     }
 
     pub fn transport(&self, t: Transport) -> Result<(), String> {
@@ -314,7 +321,7 @@ fn kind_of(r: &SourceRequest) -> &'static str {
     }
 }
 
-fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut window_ms: f64) {
+fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut window_ms: f64, mut volume_compensation: bool) {
     let mut req = initial;
     let mut source: Option<Box<dyn PcmSource>> = None;
     let mut next_try = Instant::now();
@@ -342,6 +349,7 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
                     window_ms = ms;
                     sh.meter.lock().unwrap().set_window_ms(ms);
                 }
+                Cmd::VolumeCompensation(on) => volume_compensation = on,
             }
         }
 
@@ -392,10 +400,21 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
                     sh.replay_media.lock().unwrap().update(m);
                 }
                 if let Some(ev) = source.as_ref().and_then(|s| s.endpoint_volume()) {
+                    // Undo the endpoint volume before anything reads the samples, so
+                    // meters, captures and later DSP all see the source level.
+                    // ponytail: volume is re-read once a second, so a slider move
+                    // mis-scales up to 1 s of audio; subscribe to
+                    // IAudioEndpointVolumeCallback if that ever shows.
+                    let comp = ev.compensation_db().filter(|_| volume_compensation);
+                    if let Some(db) = comp {
+                        let g = 10f32.powf(db / 20.0);
+                        buf.iter_mut().for_each(|x| *x *= g);
+                    }
                     sh.set_status(|st| {
                         st.endpoint_volume = Some(ev.scalar);
                         st.endpoint_volume_db = Some(ev.db);
                         st.endpoint_mute = Some(ev.mute);
+                        st.volume_compensation_db = comp;
                     });
                 }
                 silence_stamp = Instant::now();

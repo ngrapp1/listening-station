@@ -46,6 +46,8 @@ fn endpoint_volume() -> Option<EndpointVolume> {
             scalar: vol.GetMasterVolumeLevelScalar().ok()?,
             db: vol.GetMasterVolumeLevel().ok()?,
             mute: vol.GetMute().ok()?.as_bool(),
+            // ENDPOINT_HARDWARE_SUPPORT_VOLUME (endpointvolume.h); not exported by the windows crate.
+            hardware: vol.QueryHardwareSupport().map(|m| m & 0x1 != 0).unwrap_or(false),
         })
     }
 }

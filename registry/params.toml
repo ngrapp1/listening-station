@@ -716,6 +716,18 @@ default = 60.0
 unit = "s"
 preset = false
 
+# PLAN.md §6: on devices whose volume is applied in software, loopback is
+# scaled by the Windows volume slider. Measured on the owner's HDMI output:
+# a -18 dBFS tone read -26.26 at a -8.26 dB slider setting.
+[[param]]
+id = "engine.volume_compensation"
+label = "Undo Windows volume in loopback"
+group = "engine"
+scope = "global"
+type = "bool"
+default = true
+preset = false
+
 # ---------------------------------------------------------------------- system
 
 [[param]]

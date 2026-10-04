@@ -235,7 +235,7 @@ function renderState() {
     ["Media changed", `${state.media.changed_ago_s.toFixed(1)} s ago`],
     ["Device", `${f.device || "—"}`],
     ["Mix format", f.sample_rate ? `${(f.sample_rate / 1000).toFixed(1)} kHz${f.device_bits ? " / " + f.device_bits + "-bit" : ""}, ${f.mix_channels} ch · ${f.locked ? "locked" : "not locked"}` : "—"],
-    ["Output volume", e.endpoint_volume != null ? `${(e.endpoint_volume * 100).toFixed(0)} % (${e.endpoint_volume_db.toFixed(1)} dB)${e.endpoint_mute ? " (muted)" : ""}` : "—"],
+    ["Output volume", e.endpoint_volume != null ? `${(e.endpoint_volume * 100).toFixed(0)} % (${e.endpoint_volume_db.toFixed(1)} dB)${e.endpoint_mute ? " (muted)" : ""}${e.volume_compensation_db != null ? `, compensated +${e.volume_compensation_db.toFixed(2)} dB` : ""}` : "—"],
     ["Level RMS", lv ? `L ${db(lv.rms_dbfs[0])}  R ${db(lv.rms_dbfs[1])} dBFS` : "—"],
     ["Face", fs.renderer ? `${fs.renderer} · ${fs.output} · ${fs.width}×${fs.height}` : "not connected"],
     ["Frame pacing", fs.frames ? `${fs.fps.toFixed(1)} fps · p50 ${fs.frame_ms_p50.toFixed(2)} ms · p99.9 ${fs.frame_ms_p999.toFixed(2)} ms · dropped ${fs.dropped}` : "—"],

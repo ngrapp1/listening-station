@@ -117,6 +117,7 @@ impl AppCore {
             initial.unwrap_or(SourceRequest::Live),
             store.f64("engine.level_window_ms"),
             store.f64("engine.metadata_poll_ms"),
+            store.bool("engine.volume_compensation"),
         );
         let lan_on = store.bool("system.lan_panel");
         let (bus, _) = broadcast::channel(1024);
@@ -272,6 +273,9 @@ impl AppCore {
         // Engine-side params take effect here.
         if let Some(v) = values.get("engine.level_window_ms").and_then(|v| v.as_f64()) {
             self.engine.set_window_ms(v);
+        }
+        if let Some(v) = values.get("engine.volume_compensation").and_then(|v| v.as_bool()) {
+            self.engine.set_volume_compensation(v);
         }
         if let Some(v) = values.get("system.lan_panel").and_then(|v| v.as_bool()) {
             let _ = self.lan.send(v);

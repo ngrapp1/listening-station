@@ -61,6 +61,7 @@ export interface EngineStatus {
   endpoint_volume: number | null;
   endpoint_volume_db: number | null;
   endpoint_mute: boolean | null;
+  volume_compensation_db: number | null;
 }
 
 export interface AppState {
