@@ -55,6 +55,8 @@ The release build registers itself to start with Windows (per-user Run key, no p
 
 ## Checks
 
+`node scripts/phase0-all.mjs` runs every Phase 0 check unattended. It builds the release app if needed, restarts it for the persistence check, captures the TV, and writes `docs/evidence/phase0-windows.log`. Have Spotify open with a playlist queued. The individual steps:
+
 ```powershell
 node scripts/phase0-check.mjs tuning           # presets, A/B time, one-frame apply, capture/replay, LAN token
 node scripts/phase0-check.mjs persist-set      # then restart the app, then:
