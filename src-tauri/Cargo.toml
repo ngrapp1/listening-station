@@ -1,0 +1,58 @@
+[package]
+name = "listening-station"
+version = "0.1.0"
+description = "Full-screen hi-fi display for the TV"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "listening_station_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "listening-station"
+path = "src/main.rs"
+
+[[bin]]
+name = "ls-tool"
+path = "src/bin/ls_tool.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time"] }
+axum = { version = "0.8", features = ["ws"] }
+futures-util = "0.3"
+base64 = "0.22"
+png = "0.18"
+xcap = "0.9"
+log = "0.4"
+env_logger = "0.11"
+rand = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.25"
+windows = { version = "0.62", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Control",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_Devices_Properties",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"

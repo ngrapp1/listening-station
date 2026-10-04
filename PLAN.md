@@ -1,0 +1,268 @@
+# Listening Station — build plan for Claude Code
+
+A full-screen, always-ready hi-fi display for a 50" 4K mini-LED TV, viewed from an armchair while listening on headphones. It visualises whatever the PC is playing (Spotify lossless, VLC, anything) with measurement-grade accuracy and very low visual stimulation.
+
+## 1. Fixed context
+
+- **Machine:** Windows 11 PC with AMD Radeon AI PRO R9700, HDMI to a TCL 50" QD mini-LED TV (4K).
+- **Audio:** Spotify desktop (lossless, 44.1 kHz / up to 24-bit) playing locally on this PC, to headphones fed from this PC.
+- **Controller:** Microsoft Surface Dial. A separate "Conductor" service and a local voice assistant ("Amni") exist and will become clients later.
+- **Non-negotiable:** always ready. Starts with Windows, no prompts, no logins, no window focus requirements.
+
+## 2. Architecture
+
+One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
+
+**Why this split:** the faces live or die on typography and shader iteration speed, which web tech does best; loopback capture and Windows media APIs need native code. A browser alone cannot capture system audio without a permission prompt.
+
+### Rust backend (the engine)
+
+- **Capture:** WASAPI loopback on the default render device (`wasapi` crate). Float PCM, stereo, at the device mix format.
+- **Metadata:** Windows `GlobalSystemMediaTransportControlsSessionManager` (`windows` crate): title, artist, album, artwork, duration, position, play state. No Spotify API.
+- **Transport:** play/pause/next/previous through the same media session.
+- **DSP, computed once and shared by all faces:**
+  - EBU R128 loudness: momentary, short-term, integrated, loudness range (`ebur128` crate)
+  - True peak (4x oversampled), per channel
+  - VU level with 300 ms ballistics, per channel
+  - Stereo correlation and mid/side pairs for the vectorscope
+  - Constant-Q spectrum, about 10 octaves, 24 bins per octave
+- **Signal path:** report the device mix format (rate, bit depth). "Locked" means the device is at 44.1 kHz, so Spotify is not being resampled. The source rate is inferred, not read; say so in the UI wording.
+- **Track cache:** per-track analysis stored in the app data folder, keyed by artist + title + album + duration. Holds the spectrogram columns, the per-revolution groove data and loudness summary. Seeks and skips leave marked gaps that later plays fill.
+- **Command endpoint:** HTTP + WebSocket on `127.0.0.1` only. Commands: `play`, `pause`, `next`, `previous`, `face <name>`, `face next`, `label_size <0..1>`, `dim`, `wake`. This is the single control surface for the dial now and for voice later.
+
+### Frontend (the faces)
+
+- WebGPU (fall back to WebGL2) for rendering, HTML/CSS for all type.
+- Receives analysis frames from the backend at display rate over Tauri events.
+- Borderless full-screen on the TV, vsync-locked. Drops to about 5 fps when dimmed.
+
+Verify crate names and current APIs before starting; substitute equivalents if any are stale.
+
+## 3. Design rules (apply to every face)
+
+1. **Slow time scale.** Nothing reacts at beat scale. No flashing, no beat-synced motion. Smoothing constants are in hundreds of milliseconds or longer.
+2. **A 50" screen must never look empty.** Minimal means few elements, not small ones or bare black. Fill with scale and material:
+   - The primary object spans at least 80% of screen height.
+   - Every face has three layers: a *ground*, an *object* and *annotation*.
+   - The ground is never pure black. It is a very dark field derived from the artwork palette, with slow, barely perceptible variation.
+   - Richness comes from fine detail inside the object (groove texture, scale markings, grain), not from adding elements.
+3. **Mini-LED aware.** Thin bright lines on black bloom. Use the lifted ground, strokes of at least 3 px at 4K, and moderate peak brightness.
+4. **Typography like a record label.** One typeface family, two weights, a strict grid. Sizes are derived from a single `viewing_distance_m` config value.
+5. **Orthographic and top-down.** No perspective. The object is a complete designed instrument (see 3c), but with no nostalgia props: no wood, dust or crackle.
+6. **Idle behaviour.** After 60 s without input, luminance falls to about 15%. Any dial touch or command wakes it.
+
+## 3a. Two scales of craft
+
+Every face is designed twice: once for the chair, once for someone standing at the screen.
+
+**Chair scale (large, impactful).** Readable in one glance from the armchair: the object's silhouette, one dominant light shape, one line of type. If it does not read from the chair it does not belong at this scale.
+
+**Walk-up scale (small, passive).** Details that are invisible or subliminal from the chair and reward a close look. They never move fast and never ask for attention. Candidates:
+
+- Run-out groove inscription: a matrix-style string per disc (date first cut, play count, analysis version)
+- Lead-in and lead-out grooves, and a visible band between cached and uncached regions
+- Strobe ring with correctly spaced dots; spindle hole; faint paper grain on the label
+- Meter scales with a three-level tick hierarchy and tabular numerals
+- Hairline registration marks and a small format legend set on the type grid
+- Edge bevel on the disc picked up by the fixed light
+
+**Finish quality (applies everywhere).**
+
+- Dark gradients must not band. Render in a 16-bit float target, output 10-bit if the display chain allows, and apply blue-noise dither before quantising. Banding on the ground is the fastest way to look cheap on a 50" panel.
+- All edges analytically anti-aliased in the shader; no stair-stepping on the disc rim or needle.
+- All motion uses physical models (inertia, damping), never linear tweens.
+
+## 3c. Style definition (first pass)
+
+Derived from the owner's reference set: monochrome industrial design with exposed structure, soft studio light and dot-matrix displays. Every value below is a registry parameter.
+
+**Character.** Connoisseur, not luxury. No gold, wood, leather or decoration. Value is shown through tolerances, visible fasteners and legible mechanism.
+
+**The object.** A complete instrument seen top-down: plinth built from modular panels on a grid, platter, tonearm, a pill-shaped display window, fasteners, engraved labels. It fills the screen with a margin.
+
+**Tonearm is a user setting with three options:** *pivoted* (default; curved arm from a corner pivot), *linear tracking* (straight arm travelling across the radius), *none* (the red playhead mark sits directly on the groove). All three are fully built, each with its own correct geometry and motion, and the plinth layout adapts so no option leaves a hole or an orphaned mount. Switchable live from the tuning panel and stored per preset.
+
+**Two lighting states of the same object.**
+- *Night* (default): near-black body, visible only by faint rim light on edges. Emissive elements carry the image: platter rim arcs, dot-matrix display, the groove's reflection wedge, one red point.
+- *Lit*: one very large soft light. Broad slow gradients across surfaces, thin sharp highlights on chamfers only, tight shallow contact shadows. Graphite and white variants.
+- Moving between states is a light being raised or lowered over several seconds.
+
+**Materials.** One material family, separated by finish, not hue: bead-blasted metal with fine grain; satin anodised; polished metal on moving parts (tonearm, spindle); clear or smoked cover layers over mechanism; black glass for the display. Fine grain on every surface; it also masks banding.
+
+**Colour.**
+- Monochrome, tone-on-tone.
+- The colourway is a single tint taken from the album artwork and applied to the whole object.
+- Saturated colour lives only on the record: the label artwork and the vinyl itself (see 4a, Pressings). The instrument stays monochrome, like a white turntable carrying a coloured record.
+- In Night the label artwork can be switched to a dithered dot-matrix rendering instead (preset).
+- Red is reserved for one meaning: "now", the playhead. Under 0.5% of screen area.
+
+**Precision.**
+- Hairline part lines between panels. A small radius family: circle, pill, stadium.
+- Fasteners with concentric machining. Concentric ridges as surface texture, echoing the groove.
+- All edges analytically anti-aliased.
+
+**Type.** Two voices: dot-matrix for what the instrument displays (track, format, state); tiny engraved technical labels, tone-on-tone, legible only at walk-up distance. One large grotesque line is allowed per face for the track title.
+
+**Data carried by the object.** Rim light arcs show track progress. Strobe dots show sample-rate lock. The tonearm (or the bare playhead mark) is the track position, computed from the real geometry of the selected arm type.
+
+**Rendering approach.** No 3D engine. Every part is a 2D signed-distance shape with a height profile, giving normals for bevels and ridges, lit by one area light, with contact occlusion from the height field. Resolution-independent and fully parameterised.
+
+**Mini-LED note.** Night mode puts bright emissive shapes on near-black, the worst case for blooming. Give emissive elements soft falloff, keep the body slightly above black, and cap emissive peak luminance. Tune on the panel.
+
+## 3d. Animation quality
+
+Motion is the main carrier of perceived quality here, and the main risk to calm.
+
+**Physical models only.**
+- Every moving thing is a simulated body: mass, stiffness, damping, friction, all in the registry. No linear tweens and no stock easing curves.
+- Simulation runs on a fixed timestep, decoupled from rendering, with interpolation between steps.
+
+**The platter.**
+- Rotation angle is derived from the audio clock, not from frame count, so it never drifts or stutters with frame time.
+- Start: torque-limited spin-up. Stop: friction coast, with deceleration solved so the label lands exactly upright; never a snap or a correction at the end.
+- Rotational motion blur is integrated analytically over the frame's exposure, not sampled.
+- Optional walk-up detail: a very slight eccentricity so the tonearm sways once per revolution, default near zero.
+
+**The tonearm.**
+- Cue up, swing, damped cue down, like a hydraulic lift. Tracks inward over the track's duration. Returns to rest at the end of a queue.
+- Seeks move the arm with inertia; it never teleports.
+
+**Light.**
+- All fades computed in linear light. Emissive elements have a short rise and decay, as real LEDs behind a diffuser do. Nothing pops on or off.
+- Colourway changes interpolate in a perceptual colour space (OKLab) over several seconds.
+
+**Dot-matrix.**
+- Each dot has its own response time. Text changes resolve dot by dot with slight stagger. No marquee scrolling unless a title cannot fit, and then slowly.
+
+**Choreography.**
+- One thing moves at a time. Track change sequence: arm lifts, rim light dims, disc and tint cross over, arm lowers, rim light rises. About 4 s total.
+- Animation is cosmetic and always follows the audio; it never delays or blocks playback. Rapid skips collapse the sequence rather than queueing it.
+
+**Stimulation budget (measured, not judged).**
+- A cap on the rate of change of whole-frame average luminance.
+- A cap on on-screen velocity for anything other than the disc.
+- Both are parameters, and both are logged so a preset that exceeds them is flagged.
+
+**Frame delivery.**
+- Vsync-locked at the display's native rate; use 120 Hz if the TV and HDMI link support it at 4K.
+- TV in game mode with motion smoothing off, or the TV will invent frames and ruin the blur.
+- **Checks:** over 10 minutes of playback, zero dropped frames and 99.9th-percentile frame interval under 1.5× the frame period. Label stops within 0.1° of upright. Rotation rate holds 33⅓ rpm ±0.1% against the audio clock. Stimulation caps never exceeded by the default presets.
+
+## 3b. Tuning system (build this in Phase 0, before any face)
+
+Expect every visual value to be wrong at first. Nothing visual is hard-coded.
+
+- **One parameter registry.** Every tunable value is declared once with: id, label, group, face scope (global or per face), type, range, default, unit. Shaders and layout read only from the registry. No magic numbers in shader or CSS source; a lint check fails the build if a literal appears where a parameter belongs.
+- **Parameter groups:** scale and layout, ground, light and material, groove, motion and ballistics, typography, palette extraction, dimming, walk-up details (each detail has its own on/off and intensity).
+- **Live panel, generated from the registry.** Served by the app as a web page, so it is used from a tablet or phone in the chair while looking at the TV. Changes apply on the next frame. LAN access is off by default; when enabled it binds to the local network with a pairing token. The command endpoint stays on `127.0.0.1`.
+- **Dial as fine adjust.** Selecting a parameter in the panel maps the Surface Dial to it for the duration.
+- **Presets.** Named snapshots per face, saved as JSON files in the app data folder. Instant A/B toggle between two presets. One preset per face is marked as the default. Presets are plain files, diffable and safe to hand-edit.
+- **Capture and replay.** Record 60 s of engine output (analysis frames, metadata, artwork) to a file and loop it. Tuning is done against identical material, with no music playing. Ship three reference captures: a dense modern master, a dynamic acoustic recording, a near-silent passage.
+- **Hot reload.** Shader and stylesheet edits reload without restarting or losing state.
+- **Reference frames.** A key saves a 4K screenshot with the active preset embedded, so a look can be restored exactly.
+- **Check:** change any parameter from the tablet and see it on the TV within one frame; restart and the value persists; switching presets A/B takes under 100 ms.
+
+## 4. The faces
+
+All share one engine and one disc renderer where relevant.
+
+| Face | What it shows | Notes |
+|---|---|---|
+| **Cover** (default) | Album art as the rotating label of a near-full-height disc; groove cut from the signal; palette-tinted lacquer and ground | `label_size` controls how much of the disc is artwork |
+| **Sleeve** | Cover when paused: disc stopped with art upright, full metadata and signal format | Zero motion |
+| **Lathe** | Black lacquer cut live on first play, complete on replay; tonearm (per setting) as playhead; strobe ring | Strobe dots stand still when locked, drift when not |
+| **Scope** | Macro zoom of the Lathe: stylus path in the groove cross-section, which is the vectorscope rotated 45°, with phosphor-style persistence | Heavy temporal smoothing |
+| **Needle** | Two large VU meters with full engraved scales, true 300 ms ballistics | Scales and faces must fill the screen; no bare needles on black |
+| **Plate** | Constant-Q spectrogram painting across the full screen over the track's length | Shows the whole track at once on replay, from cache |
+| **Instrument** | LUFS (M/S/I), true peak, loudness range, correlation, spectrum, signal format | Dense, typographic, mastering-meter lineage |
+
+### Disc renderer specifics
+
+- One disc per track. A 4-minute track is about 133 revolutions at 33⅓ rpm; at 4K that is roughly 4 px per groove.
+- Groove appearance is driven by per-angle band energy and L/R balance, using 45/45 geometry (lateral = L+R, vertical = L−R). It is an accurate envelope, not the literal waveform, which is far below pixel scale. Only the Scope shows waveform-level motion.
+- Fixed wedge of anisotropic reflection; the disc turns under it at a true 33⅓ rpm.
+- Per-pixel rotational motion blur on the artwork, proportional to radius.
+- Rotation is state: spin-up under one second on play, coast to upright on pause.
+
+## 4a. Pressings (special-edition vinyl)
+
+Each album is pressed in its own vinyl, the way special editions are. The pressing is the material of the disc; the groove, label and motion are unchanged. Applies to the Cover, Sleeve and Lathe faces.
+
+**Variants.**
+
+| Variant | Look | Colours used |
+|---|---|---|
+| Black | Standard lacquer black | none |
+| Solid | Opaque single colour | 1 |
+| Translucent | Tinted clear; the platter shows through; light scatters inside | 1 |
+| Clear / smoke | Untinted or grey translucent, optional opaque wisps | 0–1 |
+| Neon | Fluorescent; appears self-lit in Night | 1 |
+| Marble | Two colours folded together | 2 |
+| Colour-in-colour | Inner disc of one colour inside a ring of another | 2 |
+| Split | Halves or thirds in different colours | 2–3 |
+| Splatter | Base colour with streaked droplets | 2–3 |
+| Picture disc | Artwork across the whole disc (the existing `label_size` at maximum) | artwork |
+
+**Colour source.** Extract a palette from the artwork by clustering in OKLab: dominant, secondary, accent, plus a neutral. The pressing takes its colours from this palette. The instrument's colourway tint (3c) uses the same palette at very low saturation, so disc and body always agree.
+
+**Assignment.**
+- *Automatic and deterministic.* The variant and its exact pattern are seeded from the album's identity, so an album is the same physical record every time, on every restart. All tracks of an album share the pressing.
+- *Chosen from the artwork's character.* Near-monochrome art gives black, clear or smoke. One strong hue gives solid, translucent or neon. Two strong hues give marble, colour-in-colour or split. Many hues give splatter.
+- *Rarity.* A `special_edition_rate` parameter sets how many albums get a non-black pressing. Default 40%, so coloured records stay special.
+- *Manual.* Any album can be re-pressed by hand from the tuning panel and pinned. A "pressing plant" view exposes every material parameter, and custom pressings save as JSON presets.
+
+**Lacquer to pressing.** This ties into the Lathe: on first play the disc is black lacquer being cut. Once the track is fully cached, later plays show the finished pressing in its edition.
+
+**Material accuracy.**
+- Patterns follow how records are actually pressed: a puck squeezed outward from the centre. Marble and splatter are generated with a radial flow field, so streaks run outward and fold; they are not generic noise.
+- Translucent and clear vinyl use a cheap subsurface approximation: softer groove contrast, a brighter rim, and the platter and its rim light visible through the disc. In Night the rim arcs light translucent pressings from beneath.
+- Opacity, tint density, scatter, pattern scale, streak length, droplet count and fluorescence are all registry parameters.
+- The groove reflection wedge stays readable on every variant; reduce pattern contrast under the wedge if needed.
+
+**Calm.** A patterned disc turning at 33⅓ rpm is far more active than a black one. A split disc sweeps a hard colour boundary across the screen every 0.9 s.
+- Each pressing has a measured *angular contrast* (how much it changes around the circle). Radially symmetric variants (solid, translucent, neon, colour-in-colour) score zero.
+- The stimulation budget from 3d applies. If a pressing exceeds it, the renderer lowers the contrast between its colours until it passes, and automatic assignment in Night prefers low-angular-contrast variants.
+- Rotational motion blur applies to the vinyl pattern as it does to the label.
+- Neon on a near-black body is the worst case for mini-LED blooming; cap its peak luminance.
+
+**Checks.** The same album produces a pixel-identical disc across restarts. Palette extraction returns the same colours for the same artwork. Every variant at default settings stays inside the stimulation caps. Frame time stays under 8 ms at 4K with the most expensive variant.
+
+## 5. Phases and acceptance checks
+
+Each phase ends with checks that can fail. Do not mark a phase done on self-report; show the evidence.
+
+**Phase 0 — Skeleton**
+- App launches full-screen on the TV at Windows start with no prompts.
+- A debug face shows live L/R level, track metadata and artwork.
+- The full tuning system from section 3b is working against the debug face: registry, live panel, presets, capture and replay, hot reload.
+- Check: a 1 kHz sine at −18 dBFS reads −18 dBFS ±0.1. Skipping a track in Spotify updates metadata within 1 s.
+
+**Phase 1 — Instrument renderer, Cover and Sleeve**
+- Build the full instrument from section 3c in Night and Lit states, with the motion rules and checks from section 3d.
+- Check: rotation measured from a screen recording is 33⅓ rpm ±0.5%. Pause stops with art upright. No visible judder at the rim. Frame time under 8 ms at 4K.
+
+**Phase 2 — Lathe, cache and Scope**
+- Check: second play of a track shows the full disc from second zero. A mono test file gives a vertical line in the Scope; an out-of-phase file gives a horizontal one.
+
+**Phase 2b — Pressings**
+- Palette extraction, all variants, deterministic assignment, manual re-press and pinning, per section 4a and its checks.
+
+**Phase 3 — Needle, Plate and Instrument**
+- Check: integrated LUFS on EBU R128 test signals matches the reference values within 0.1 LU. VU needle reaches 99% of a step input in 300 ms ±10%.
+
+**Phase 4 — Control**
+- Command endpoint live; Surface Dial mapped to it (rotate = label size or volume, press = play/pause, press-and-rotate = face).
+- Idle dimming.
+- Check: every command works with the app unfocused and another window in front.
+
+**Roadmap, not in this build**
+- Voice: Amni calls the command endpoint. Nothing else is needed for transport and face commands.
+- "Switch album" requires search, so it needs the Spotify Web API and a login. Keep it isolated as an optional module.
+- Album view: a stack of the plates or discs cut for each track.
+
+## 6. Known caveats to verify early
+
+- **Spotify volume normalisation must be off** and Spotify's own volume at 100%, or every loudness reading is wrong. Detect implausibly uniform loudness across tracks and show a hint.
+- **Loopback and system volume:** confirm whether the endpoint volume affects the captured level on this device. If it does, compensate using the endpoint volume value.
+- **Device format:** set the output device to 44.1 kHz / 24-bit in Windows for a locked path; the app only reports this, it does not change system settings.
+- **Mini-LED tuning:** final stroke weights and ground luminance must be judged on the TCL itself, from the chair, in the dark.

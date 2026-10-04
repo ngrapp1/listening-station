@@ -1,0 +1,453 @@
+//! The engine (PLAN.md §2): audio capture, metadata, DSP, capture/replay.
+//!
+//! One audio thread owns the active PCM source (live loopback, a replayed
+//! capture, or a synthetic test signal), feeds the level meter and the
+//! recorder, and advances the audio clock. A media thread (Windows) polls the
+//! system media session for metadata and executes transport commands. Faces
+//! never talk to either thread directly: the app core samples `snapshot()` at
+//! the analysis frame rate and broadcasts frames.
+
+pub mod capture;
+pub mod level;
+pub mod sources;
+#[cfg(windows)]
+mod win;
+
+use capture::{Capture, Recorder};
+use level::{LevelMeter, LevelReading};
+use serde::{Deserialize, Serialize};
+use sources::PcmSource;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// Longest RMS window the meter ring is sized for (matches the registry max).
+const MAX_WINDOW_MS: f64 = 3000.0;
+/// How long to wait before retrying a live device that failed to open.
+const LIVE_RETRY: Duration = Duration::from_millis(1500);
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Artwork {
+    pub mime: String,
+    pub b64: String,
+    pub hash: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct MediaState {
+    pub available: bool,
+    pub app: String,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub duration_s: f64,
+    /// Position at the moment the state was read.
+    pub position_s: f64,
+    pub playing: bool,
+    pub artwork: Option<Artwork>,
+}
+
+impl MediaState {
+    pub fn same_track(&self, o: &MediaState) -> bool {
+        self.app == o.app && self.title == o.title && self.artist == o.artist && self.album == o.album
+    }
+}
+
+/// What the signal path looks like right now (PLAN.md §2 "Signal path").
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SignalFormat {
+    pub device: String,
+    /// Shared-mode mix rate of the render device; what loopback delivers.
+    pub sample_rate: u32,
+    /// Bit depth of the endpoint's shared-mode device format, when known.
+    pub device_bits: Option<u16>,
+    /// Channels in the device mix (captured audio is downmixed to stereo).
+    pub mix_channels: u16,
+    /// Device runs at 44.1 kHz, so a 44.1 kHz source is not being resampled.
+    /// The source rate itself is inferred, never read.
+    pub locked: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct RecordingStatus {
+    pub elapsed_s: f64,
+    pub total_s: f64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct EngineStatus {
+    /// "live", "replay" or "synthetic"
+    pub source_kind: String,
+    pub source_label: String,
+    pub format: SignalFormat,
+    pub error: Option<String>,
+    pub recording: Option<RecordingStatus>,
+    pub last_capture: Option<String>,
+    /// Endpoint master volume (0..1) and mute; loopback level may depend on it.
+    pub endpoint_volume: Option<f32>,
+    pub endpoint_volume_db: Option<f32>,
+    pub endpoint_mute: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub clock_s: f64,
+    pub level: LevelReading,
+    pub position_s: f64,
+    pub playing: bool,
+    pub media_seq: u64,
+    pub status_seq: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Transport {
+    Play,
+    Pause,
+    Toggle,
+    Next,
+    Previous,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SynthSpec {
+    pub freq_hz: f64,
+    pub dbfs: f64,
+    pub rate: u32,
+}
+
+impl Default for SynthSpec {
+    fn default() -> Self {
+        SynthSpec { freq_hz: 1000.0, dbfs: -18.0, rate: 44_100 }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum SourceRequest {
+    Live,
+    Replay(PathBuf),
+    Synthetic(SynthSpec),
+}
+
+enum Cmd {
+    Source(SourceRequest),
+    Record { seconds: f64, path: PathBuf, name: String },
+    Window(f64),
+}
+
+pub(crate) struct MediaSlot {
+    pub state: MediaState,
+    /// When `state.position_s` was read, for extrapolation while playing.
+    pub stamp: Instant,
+    pub seq: u64,
+    pub changed_at: Instant,
+}
+
+impl MediaSlot {
+    fn new() -> Self {
+        MediaSlot { state: MediaState::default(), stamp: Instant::now(), seq: 0, changed_at: Instant::now() }
+    }
+    pub fn update(&mut self, st: MediaState) {
+        let changed = {
+            let (mut a, mut b) = (self.state.clone(), st.clone());
+            a.position_s = 0.0;
+            b.position_s = 0.0;
+            a != b
+        };
+        self.state = st;
+        self.stamp = Instant::now();
+        if changed {
+            self.seq += 1;
+            self.changed_at = Instant::now();
+        }
+    }
+    fn position(&self) -> f64 {
+        let p = self.state.position_s + if self.state.playing { self.stamp.elapsed().as_secs_f64() } else { 0.0 };
+        if self.state.duration_s > 0.0 {
+            p.min(self.state.duration_s)
+        } else {
+            p
+        }
+    }
+}
+
+pub(crate) struct Shared {
+    pub meter: Mutex<LevelMeter>,
+    pub status: Mutex<EngineStatus>,
+    pub status_seq: AtomicU64,
+    pub live_media: Mutex<MediaSlot>,
+    pub replay_media: Mutex<MediaSlot>,
+    pub clock_frames: AtomicU64,
+    pub clock_rate: AtomicU64,
+}
+
+impl Shared {
+    pub fn set_status(&self, f: impl FnOnce(&mut EngineStatus)) {
+        let mut s = self.status.lock().unwrap();
+        let before = s.clone();
+        f(&mut s);
+        if *s != before {
+            self.status_seq.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    fn effective_media(&self) -> std::sync::MutexGuard<'_, MediaSlot> {
+        if self.status.lock().unwrap().source_kind == "live" {
+            self.live_media.lock().unwrap()
+        } else {
+            self.replay_media.lock().unwrap()
+        }
+    }
+}
+
+pub struct Engine {
+    shared: Arc<Shared>,
+    cmd: Sender<Cmd>,
+    transport: Sender<Transport>,
+}
+
+impl Engine {
+    pub fn start(initial: SourceRequest, window_ms: f64, metadata_poll_ms: f64) -> Engine {
+        let shared = Arc::new(Shared {
+            meter: Mutex::new(LevelMeter::new(44_100, window_ms, MAX_WINDOW_MS)),
+            status: Mutex::new(EngineStatus::default()),
+            status_seq: AtomicU64::new(1),
+            live_media: Mutex::new(MediaSlot::new()),
+            replay_media: Mutex::new(MediaSlot::new()),
+            clock_frames: AtomicU64::new(0),
+            clock_rate: AtomicU64::new(44_100),
+        });
+        let (cmd_tx, cmd_rx) = mpsc::channel();
+        let sh = shared.clone();
+        std::thread::Builder::new()
+            .name("ls-audio".into())
+            .spawn(move || audio_thread(sh, cmd_rx, initial, window_ms))
+            .expect("spawn audio thread");
+        let transport = spawn_media(shared.clone(), metadata_poll_ms);
+        Engine { shared, cmd: cmd_tx, transport }
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        let level = self.shared.meter.lock().unwrap().read();
+        let rate = self.shared.clock_rate.load(Ordering::Relaxed).max(1) as f64;
+        let media = self.shared.effective_media();
+        Snapshot {
+            clock_s: self.shared.clock_frames.load(Ordering::Relaxed) as f64 / rate,
+            level,
+            position_s: media.position(),
+            playing: media.state.playing,
+            media_seq: media.seq + if self.status().source_kind == "live" { 0 } else { 1 << 32 },
+            status_seq: self.shared.status_seq.load(Ordering::SeqCst),
+        }
+    }
+
+    pub fn media(&self) -> (MediaState, f64) {
+        let m = self.shared.effective_media();
+        let mut st = m.state.clone();
+        st.position_s = m.position();
+        (st, m.changed_at.elapsed().as_secs_f64())
+    }
+
+    pub fn status(&self) -> EngineStatus {
+        self.shared.status.lock().unwrap().clone()
+    }
+
+    pub fn set_source(&self, r: SourceRequest) {
+        let _ = self.cmd.send(Cmd::Source(r));
+    }
+
+    pub fn record(&self, seconds: f64, path: PathBuf, name: String) {
+        let _ = self.cmd.send(Cmd::Record { seconds, path, name });
+    }
+
+    pub fn set_window_ms(&self, ms: f64) {
+        let _ = self.cmd.send(Cmd::Window(ms));
+    }
+
+    pub fn transport(&self, t: Transport) -> Result<(), String> {
+        if self.status().source_kind != "live" {
+            return Err("transport only applies to the live source".into());
+        }
+        self.transport.send(t).map_err(|_| "no media session control on this platform".to_string())
+    }
+}
+
+fn open_source(req: &SourceRequest) -> Result<Box<dyn PcmSource>, String> {
+    match req {
+        SourceRequest::Live => open_live(),
+        SourceRequest::Replay(p) => {
+            let cap = Capture::read(p)?;
+            Ok(Box::new(sources::ReplaySource::new(cap, p.file_stem().and_then(|s| s.to_str()).unwrap_or("capture").to_string())))
+        }
+        SourceRequest::Synthetic(s) => Ok(Box::new(sources::SynthSource::new(s.clone()))),
+    }
+}
+
+#[cfg(windows)]
+fn open_live() -> Result<Box<dyn PcmSource>, String> {
+    win::LoopbackSource::open().map(|s| Box::new(s) as Box<dyn PcmSource>)
+}
+
+#[cfg(not(windows))]
+fn open_live() -> Result<Box<dyn PcmSource>, String> {
+    Err("live loopback capture is only available on Windows".into())
+}
+
+#[cfg(windows)]
+fn spawn_media(shared: Arc<Shared>, poll_ms: f64) -> Sender<Transport> {
+    win::spawn_media(shared, poll_ms)
+}
+
+#[cfg(not(windows))]
+fn spawn_media(_shared: Arc<Shared>, _poll_ms: f64) -> Sender<Transport> {
+    // No media session API: the receiver is dropped, so sends fail with a clear error.
+    mpsc::channel().0
+}
+
+fn kind_of(r: &SourceRequest) -> &'static str {
+    match r {
+        SourceRequest::Live => "live",
+        SourceRequest::Replay(_) => "replay",
+        SourceRequest::Synthetic(_) => "synthetic",
+    }
+}
+
+fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut window_ms: f64) {
+    let mut req = initial;
+    let mut source: Option<Box<dyn PcmSource>> = None;
+    let mut next_try = Instant::now();
+    let mut recorder: Option<(Recorder, PathBuf)> = None;
+    let mut buf: Vec<f32> = Vec::with_capacity(48_000);
+    let mut silence_stamp = Instant::now();
+    let mut last_media_seq = u64::MAX;
+
+    loop {
+        while let Ok(c) = rx.try_recv() {
+            match c {
+                Cmd::Source(r) => {
+                    req = r;
+                    source = None;
+                    next_try = Instant::now();
+                }
+                Cmd::Record { seconds, path, name } => {
+                    let fmt = sh.status.lock().unwrap().format.clone();
+                    let rate = sh.meter.lock().unwrap().rate();
+                    recorder = Some((Recorder::new(name, fmt, rate, seconds), path));
+                    last_media_seq = u64::MAX;
+                    sh.set_status(|s| s.recording = Some(RecordingStatus { elapsed_s: 0.0, total_s: seconds }));
+                }
+                Cmd::Window(ms) => {
+                    window_ms = ms;
+                    sh.meter.lock().unwrap().set_window_ms(ms);
+                }
+            }
+        }
+
+        if source.is_none() && Instant::now() >= next_try {
+            match open_source(&req) {
+                Ok(s) => {
+                    let fmt = s.format();
+                    {
+                        let mut m = sh.meter.lock().unwrap();
+                        if m.rate() != fmt.sample_rate {
+                            *m = LevelMeter::new(fmt.sample_rate, window_ms, MAX_WINDOW_MS);
+                        }
+                    }
+                    sh.clock_rate.store(fmt.sample_rate as u64, Ordering::Relaxed);
+                    let label = s.label();
+                    sh.set_status(|st| {
+                        st.source_kind = kind_of(&req).into();
+                        st.source_label = label;
+                        st.format = fmt;
+                        st.error = None;
+                    });
+                    log::info!("audio source opened: {:?}", kind_of(&req));
+                    source = Some(s);
+                }
+                Err(e) => {
+                    log::warn!("audio source failed: {e}");
+                    sh.set_status(|st| {
+                        st.source_kind = kind_of(&req).into();
+                        st.source_label = "unavailable".into();
+                        st.error = Some(e);
+                    });
+                    next_try = Instant::now() + LIVE_RETRY;
+                }
+            }
+            silence_stamp = Instant::now();
+        }
+
+        buf.clear();
+        match source.as_mut() {
+            Some(s) => {
+                if let Err(e) = s.read(&mut buf) {
+                    log::warn!("audio source error: {e}");
+                    sh.set_status(|st| st.error = Some(e));
+                    source = None;
+                    next_try = Instant::now() + LIVE_RETRY;
+                }
+                if let Some(m) = s_media(&source) {
+                    sh.replay_media.lock().unwrap().update(m);
+                }
+                if let Some(ev) = source.as_ref().and_then(|s| s.endpoint_volume()) {
+                    sh.set_status(|st| {
+                        st.endpoint_volume = Some(ev.scalar);
+                        st.endpoint_volume_db = Some(ev.db);
+                        st.endpoint_mute = Some(ev.mute);
+                    });
+                }
+                silence_stamp = Instant::now();
+            }
+            None => {
+                // No source: keep the clock and meters moving with silence.
+                std::thread::sleep(Duration::from_millis(10));
+                let rate = sh.clock_rate.load(Ordering::Relaxed) as f64;
+                let n = (silence_stamp.elapsed().as_secs_f64() * rate) as usize;
+                silence_stamp = Instant::now();
+                buf.resize(n * 2, 0.0);
+            }
+        }
+
+        if buf.is_empty() {
+            continue;
+        }
+        sh.meter.lock().unwrap().push(&buf);
+        sh.clock_frames.fetch_add((buf.len() / 2) as u64, Ordering::Relaxed);
+
+        if let Some((rec, _)) = recorder.as_mut() {
+            let media = sh.effective_media();
+            if media.seq != last_media_seq {
+                last_media_seq = media.seq;
+                let mut st = media.state.clone();
+                st.position_s = media.position();
+                drop(media);
+                rec.media(st);
+            } else {
+                drop(media);
+            }
+            let done = rec.push(&buf);
+            let (el, tot) = rec.progress();
+            if done {
+                let (rec, path) = recorder.take().unwrap();
+                let res = rec.finish().write(&path);
+                sh.set_status(|st| {
+                    st.recording = None;
+                    match &res {
+                        Ok(()) => st.last_capture = Some(path.display().to_string()),
+                        Err(e) => st.error = Some(format!("capture write failed: {e}")),
+                    }
+                });
+            } else {
+                // Keep status churn low: update at 10 Hz resolution.
+                let el = (el * 10.0).floor() / 10.0;
+                sh.set_status(|st| st.recording = Some(RecordingStatus { elapsed_s: el, total_s: tot }));
+            }
+        }
+    }
+}
+
+fn s_media(source: &Option<Box<dyn PcmSource>>) -> Option<MediaState> {
+    source.as_ref().and_then(|s| s.media())
+}

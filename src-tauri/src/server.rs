@@ -1,0 +1,248 @@
+//! HTTP + WebSocket server.
+//!
+//! * `127.0.0.1:<port>` — the command endpoint (PLAN.md §2) and the tuning
+//!   panel. Never bound to any other interface.
+//! * Optional LAN listener for the panel only (PLAN.md §3b): off by default;
+//!   when `system.lan_panel` is on it binds to the machine's LAN address and
+//!   every request must carry the pairing token. Transport commands are not
+//!   available there.
+
+use crate::core::{AppCore, OutEvent};
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Query, State};
+use axum::http::{header, StatusCode};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use futures_util::{SinkExt, StreamExt};
+use rand::Rng;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
+use std::sync::Arc;
+
+pub const DEFAULT_PORT: u16 = 47800;
+pub const PANEL_HTML: &str = include_str!("../../panel/index.html");
+
+/// Commands the LAN panel may issue. Everything else stays on 127.0.0.1.
+const LAN_COMMANDS: &[&str] = &[
+    "set", "set_many", "preset_save", "preset_load", "preset_delete", "preset_default", "preset_reload", "ab_assign", "ab_toggle",
+    "face", "source", "capture", "screenshot", "restore_frame", "state", "bootstrap",
+];
+
+#[derive(Clone)]
+struct Ctx {
+    core: Arc<AppCore>,
+    /// Some(token) on the LAN listener.
+    token: Option<String>,
+}
+
+impl Ctx {
+    fn authorised(&self, q: &HashMap<String, String>) -> bool {
+        match &self.token {
+            None => true,
+            Some(t) => q.get("t").is_some_and(|x| x == t),
+        }
+    }
+    fn allowed(&self, cmd: &Value) -> bool {
+        self.token.is_none() || cmd.get("cmd").and_then(|c| c.as_str()).is_some_and(|c| LAN_COMMANDS.contains(&c))
+    }
+}
+
+fn router(ctx: Ctx) -> Router {
+    Router::new()
+        .route("/", get(panel))
+        .route("/api/bootstrap", get(bootstrap))
+        .route("/api/state", get(state))
+        .route("/api/cmd", post(cmd))
+        .route("/ws", get(ws))
+        .with_state(ctx)
+}
+
+fn forbidden() -> Response {
+    (StatusCode::FORBIDDEN, "pairing token required").into_response()
+}
+
+async fn panel(State(ctx): State<Ctx>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if !ctx.authorised(&q) {
+        return forbidden();
+    }
+    ([(header::CACHE_CONTROL, "no-store")], Html(PANEL_HTML)).into_response()
+}
+
+async fn bootstrap(State(ctx): State<Ctx>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if !ctx.authorised(&q) {
+        return forbidden();
+    }
+    Json(ctx.core.bootstrap()).into_response()
+}
+
+async fn state(State(ctx): State<Ctx>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if !ctx.authorised(&q) {
+        return forbidden();
+    }
+    Json(ctx.core.state_value()).into_response()
+}
+
+fn run_cmd(ctx: &Ctx, body: &Value) -> Value {
+    if !ctx.allowed(body) {
+        return json!({ "ok": false, "error": "command not available on the LAN panel" });
+    }
+    let core = ctx.core.clone();
+    match core.command(body) {
+        Ok(v) => json!({ "ok": true, "result": v }),
+        Err(e) => json!({ "ok": false, "error": e }),
+    }
+}
+
+async fn cmd(State(ctx): State<Ctx>, Query(q): Query<HashMap<String, String>>, Json(body): Json<Value>) -> Response {
+    if !ctx.authorised(&q) {
+        return forbidden();
+    }
+    let ctx2 = ctx.clone();
+    // Commands may block briefly (screenshots, media transport).
+    let out = tokio::task::spawn_blocking(move || run_cmd(&ctx2, &body)).await.unwrap_or_else(|e| json!({ "ok": false, "error": e.to_string() }));
+    let code = if out["ok"].as_bool() == Some(true) { StatusCode::OK } else { StatusCode::BAD_REQUEST };
+    (code, Json(out)).into_response()
+}
+
+#[derive(Deserialize)]
+struct WsQuery {
+    #[serde(default)]
+    frames: Option<String>,
+    #[serde(default)]
+    t: Option<String>,
+}
+
+async fn ws(State(ctx): State<Ctx>, Query(q): Query<WsQuery>, up: WebSocketUpgrade) -> Response {
+    let mut m = HashMap::new();
+    if let Some(t) = &q.t {
+        m.insert("t".to_string(), t.clone());
+    }
+    if !ctx.authorised(&m) {
+        return forbidden();
+    }
+    let frames = q.frames.as_deref() == Some("1");
+    up.on_upgrade(move |sock| ws_session(ctx, sock, frames))
+}
+
+async fn ws_session(ctx: Ctx, sock: WebSocket, frames: bool) {
+    let (mut tx, mut rx) = sock.split();
+    let mut bus = ctx.core.bus.subscribe();
+    let hello = json!({ "type": "hello", "bootstrap": ctx.core.bootstrap() }).to_string();
+    if tx.send(Message::Text(hello.into())).await.is_err() {
+        return;
+    }
+    loop {
+        tokio::select! {
+            ev = bus.recv() => {
+                let ev = match ev {
+                    Ok(ev) => ev,
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                };
+                if matches!(ev, OutEvent::Frame(_)) && !frames {
+                    continue;
+                }
+                let Ok(s) = serde_json::to_string(&ev) else { continue };
+                if tx.send(Message::Text(s.into())).await.is_err() {
+                    break;
+                }
+            }
+            msg = rx.next() => {
+                let Some(Ok(msg)) = msg else { break };
+                let Message::Text(t) = msg else { continue };
+                let Ok(body) = serde_json::from_str::<Value>(t.as_str()) else { continue };
+                // Replies are correlated by `req` (not `id`: `set` uses `id` for the parameter).
+                let req = body.get("req").cloned().unwrap_or(Value::Null);
+                let ctx2 = ctx.clone();
+                let mut out = tokio::task::spawn_blocking(move || run_cmd(&ctx2, &body)).await.unwrap_or_default();
+                out["type"] = json!("reply");
+                out["req"] = req;
+                if tx.send(Message::Text(out.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// The address other devices on the LAN can reach this machine at.
+/// (Connecting a UDP socket sends nothing; it only selects a route.)
+pub fn lan_ip() -> Option<IpAddr> {
+    let s = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    s.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
+    let ip = s.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
+}
+
+fn new_token() -> String {
+    const A: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+    let mut r = rand::rng();
+    (0..8).map(|_| A[r.random_range(0..A.len())] as char).collect()
+}
+
+pub async fn serve(core: Arc<AppCore>, port: u16) {
+    let local = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+    match tokio::net::TcpListener::bind(local).await {
+        Ok(l) => {
+            log::info!("command endpoint and panel on http://{local}/");
+            let app = router(Ctx { core: core.clone(), token: None });
+            tokio::spawn(async move {
+                if let Err(e) = axum::serve(l, app).await {
+                    log::error!("local server stopped: {e}");
+                }
+            });
+        }
+        Err(e) => log::error!("cannot bind {local}: {e}"),
+    }
+
+    // LAN panel, following the system.lan_panel parameter.
+    let mut lan_rx = core.lan.subscribe();
+    let mut running: Option<tokio::sync::oneshot::Sender<()>> = None;
+    loop {
+        let want = *lan_rx.borrow_and_update();
+        if want && running.is_none() {
+            let token = {
+                let mut st = core.store.lock().unwrap();
+                if st.lan_token.is_none() {
+                    st.set_lan_token(Some(new_token()));
+                }
+                st.lan_token.clone().unwrap()
+            };
+            match lan_ip() {
+                Some(ip) => {
+                    let addr = SocketAddr::new(ip, port + 1);
+                    match tokio::net::TcpListener::bind(addr).await {
+                        Ok(l) => {
+                            let (stop_tx, stop_rx) = tokio::sync::oneshot::channel::<()>();
+                            let app = router(Ctx { core: core.clone(), token: Some(token.clone()) });
+                            tokio::spawn(async move {
+                                let _ = axum::serve(l, app).with_graceful_shutdown(async move {
+                                    let _ = stop_rx.await;
+                                }).await;
+                            });
+                            *core.lan_url.lock().unwrap() = Some(format!("http://{addr}/?t={token}"));
+                            log::info!("LAN panel on http://{addr}/ (token required)");
+                            running = Some(stop_tx);
+                        }
+                        Err(e) => log::error!("cannot bind LAN panel on {addr}: {e}"),
+                    }
+                }
+                None => log::warn!("LAN panel requested but no LAN address found"),
+            }
+            core.publish_state();
+        } else if !want {
+            if let Some(stop) = running.take() {
+                let _ = stop.send(());
+                *core.lan_url.lock().unwrap() = None;
+                log::info!("LAN panel stopped");
+                core.publish_state();
+            }
+        }
+        if lan_rx.changed().await.is_err() {
+            break;
+        }
+    }
+}

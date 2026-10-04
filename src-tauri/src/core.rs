@@ -1,0 +1,492 @@
+//! App core: ties the registry, the parameter store and the engine together,
+//! executes commands from every control surface (Tauri, panel, HTTP), and
+//! publishes events to the face and to panel clients.
+
+use crate::engine::{Engine, MediaState, SourceRequest, SynthSpec, Transport};
+use crate::registry::Registry;
+use crate::store::{ParamStore, Values};
+use crate::testsignals;
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tokio::sync::{broadcast, watch};
+
+pub const FACES: &[&str] = &["debug"];
+const DEFAULT_FACE: &str = "debug";
+const STORE_FLUSH: Duration = Duration::from_millis(500);
+const ACK_HISTORY: usize = 256;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FrameMsg {
+    pub seq: u64,
+    pub clock_s: f64,
+    pub level: crate::engine::level::LevelReading,
+    pub position_s: f64,
+    pub playing: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum OutEvent {
+    Frame(FrameMsg),
+    Media { media: MediaState },
+    Params { seq: u64, values: Values },
+    State { state: Box<Value> },
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct FaceStats {
+    pub fps: f64,
+    pub frame_ms_p50: f64,
+    pub frame_ms_p999: f64,
+    pub dropped: u64,
+    pub frames: u64,
+    pub renderer: String,
+    pub output: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ApplyLatency {
+    pub seq: u64,
+    /// Server set → face reports the first frame rendered with it.
+    pub ms: f64,
+    /// Display frames between the face receiving the change and drawing it.
+    pub frames: u64,
+}
+
+pub type ScreenshotFn = Box<dyn Fn(&Path, &str) -> Result<(), String> + Send + Sync>;
+pub type SinkFn = Box<dyn Fn(&OutEvent) + Send + Sync>;
+
+pub struct AppCore {
+    pub reg: Arc<Registry>,
+    pub store: Mutex<ParamStore>,
+    pub engine: Engine,
+    pub dir: PathBuf,
+    pub bus: broadcast::Sender<OutEvent>,
+    pub lan: watch::Sender<bool>,
+    sink: Mutex<Option<SinkFn>>,
+    screenshot: Mutex<Option<ScreenshotFn>>,
+    param_seq: AtomicU64,
+    pending: Mutex<VecDeque<(u64, Instant)>>,
+    latency: Mutex<Option<ApplyLatency>>,
+    stats: Mutex<FaceStats>,
+    last_ab_ms: Mutex<Option<f64>>,
+    pub lan_url: Mutex<Option<String>>,
+    pub started: Instant,
+    last_frame: Mutex<Option<FrameMsg>>,
+}
+
+fn now_name() -> String {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    format!("{t}")
+}
+
+fn list_files(dir: &Path, ext: &str) -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir(dir)
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().and_then(|x| x.to_str()) == Some(ext))
+                .filter_map(|p| p.file_stem().and_then(|s| s.to_str()).map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+fn safe_file_name(s: &str) -> Option<String> {
+    crate::store::sanitize_name(s).map(|n| n.replace(' ', "_"))
+}
+
+impl AppCore {
+    pub fn new(dir: &Path, initial: Option<SourceRequest>) -> Arc<AppCore> {
+        let reg = Arc::new(Registry::load().expect("registry/params.toml is invalid"));
+        let store = ParamStore::open(reg.clone(), dir, DEFAULT_FACE);
+        let captures = dir.join("captures");
+        if let Err(e) = testsignals::ensure_test_captures(&captures) {
+            log::warn!("could not write test captures: {e}");
+        }
+        let engine = Engine::start(
+            initial.unwrap_or(SourceRequest::Live),
+            store.f64("engine.level_window_ms"),
+            store.f64("engine.metadata_poll_ms"),
+        );
+        let lan_on = store.bool("system.lan_panel");
+        let (bus, _) = broadcast::channel(1024);
+        let (lan, _) = watch::channel(lan_on);
+        let core = Arc::new(AppCore {
+            reg,
+            store: Mutex::new(store),
+            engine,
+            dir: dir.to_path_buf(),
+            bus,
+            lan,
+            sink: Mutex::new(None),
+            screenshot: Mutex::new(None),
+            param_seq: AtomicU64::new(0),
+            pending: Mutex::new(VecDeque::new()),
+            latency: Mutex::new(None),
+            stats: Mutex::new(FaceStats::default()),
+            last_ab_ms: Mutex::new(None),
+            lan_url: Mutex::new(None),
+            started: Instant::now(),
+            last_frame: Mutex::new(None),
+        });
+        core.spawn_loops();
+        core
+    }
+
+    pub fn set_sink(&self, f: SinkFn) {
+        *self.sink.lock().unwrap() = Some(f);
+    }
+
+    pub fn set_screenshot(&self, f: ScreenshotFn) {
+        *self.screenshot.lock().unwrap() = Some(f);
+    }
+
+    pub fn publish(&self, ev: OutEvent) {
+        if let Some(s) = self.sink.lock().unwrap().as_ref() {
+            s(&ev);
+        }
+        let _ = self.bus.send(ev);
+    }
+
+    fn spawn_loops(self: &Arc<Self>) {
+        // Analysis frames at the configured rate, plus media/state changes.
+        let c = self.clone();
+        std::thread::Builder::new()
+            .name("ls-frames".into())
+            .spawn(move || {
+                let mut seq = 0u64;
+                let mut last_media = u64::MAX;
+                let mut last_status = 0u64;
+                let mut next = Instant::now();
+                loop {
+                    let hz = c.store.lock().unwrap().f64("engine.frame_rate_hz").max(1.0);
+                    next += Duration::from_secs_f64(1.0 / hz);
+                    let now = Instant::now();
+                    if next > now {
+                        std::thread::sleep(next - now);
+                    } else if now - next > Duration::from_millis(250) {
+                        next = now;
+                    }
+                    let snap = c.engine.snapshot();
+                    seq += 1;
+                    let fm = FrameMsg { seq, clock_s: snap.clock_s, level: snap.level, position_s: snap.position_s, playing: snap.playing };
+                    *c.last_frame.lock().unwrap() = Some(fm.clone());
+                    c.publish(OutEvent::Frame(fm));
+                    if snap.media_seq != last_media {
+                        last_media = snap.media_seq;
+                        c.publish(OutEvent::Media { media: c.engine.media().0 });
+                    }
+                    if snap.status_seq != last_status {
+                        last_status = snap.status_seq;
+                        c.publish_state();
+                    }
+                }
+            })
+            .expect("spawn frame loop");
+
+        // Persist working values.
+        let c = self.clone();
+        std::thread::Builder::new()
+            .name("ls-store".into())
+            .spawn(move || loop {
+                std::thread::sleep(STORE_FLUSH);
+                if let Err(e) = c.store.lock().unwrap().flush() {
+                    log::warn!("state flush failed: {e}");
+                }
+            })
+            .expect("spawn store loop");
+    }
+
+    // ------------------------------------------------------------- state
+
+    pub fn bootstrap(&self) -> Value {
+        let st = self.store.lock().unwrap();
+        json!({
+            "registry": &*self.reg,
+            "values": st.values(),
+            "face": st.face,
+            "faces": FACES,
+            "media": self.engine.media().0,
+            "state": self.state_value_locked(&st),
+        })
+    }
+
+    pub fn state_value(&self) -> Value {
+        let st = self.store.lock().unwrap();
+        self.state_value_locked(&st)
+    }
+
+    fn state_value_locked(&self, st: &ParamStore) -> Value {
+        let scopes: serde_json::Map<String, Value> = st
+            .scopes
+            .iter()
+            .map(|(k, s)| (k.clone(), json!({ "presets": st.preset_names(k), "state": s })))
+            .collect();
+        let (media, changed_ago) = self.engine.media();
+        json!({
+            "face": st.face,
+            "faces": FACES,
+            "scopes": scopes,
+            "engine": self.engine.status(),
+            "media": { "title": media.title, "artist": media.artist, "album": media.album, "app": media.app,
+                        "playing": media.playing, "available": media.available, "changed_ago_s": changed_ago },
+            "level": self.last_frame.lock().unwrap().as_ref().map(|f| f.level),
+            "captures": list_files(&self.dir.join("captures"), "lscap"),
+            "frames": list_files(&self.dir.join("frames"), "png"),
+            "lan": { "enabled": st.bool("system.lan_panel"), "url": self.lan_url.lock().unwrap().clone() },
+            "latency": self.latency.lock().unwrap().clone(),
+            "ab_ms": *self.last_ab_ms.lock().unwrap(),
+            "face_stats": self.stats.lock().unwrap().clone(),
+            "data_dir": self.dir.display().to_string(),
+            "uptime_s": self.started.elapsed().as_secs_f64(),
+        })
+    }
+
+    pub fn publish_state(&self) {
+        let v = self.state_value();
+        self.publish(OutEvent::State { state: Box::new(v) });
+    }
+
+    fn publish_params(&self, values: Values) {
+        if values.is_empty() {
+            return;
+        }
+        let seq = self.param_seq.fetch_add(1, Ordering::SeqCst) + 1;
+        {
+            let mut p = self.pending.lock().unwrap();
+            p.push_back((seq, Instant::now()));
+            while p.len() > ACK_HISTORY {
+                p.pop_front();
+            }
+        }
+        // Engine-side params take effect here.
+        if let Some(v) = values.get("engine.level_window_ms").and_then(|v| v.as_f64()) {
+            self.engine.set_window_ms(v);
+        }
+        if let Some(v) = values.get("system.lan_panel").and_then(|v| v.as_bool()) {
+            let _ = self.lan.send(v);
+        }
+        self.publish(OutEvent::Params { seq, values });
+    }
+
+    // ---------------------------------------------------------- commands
+
+    /// Execute one command. Shapes: {"cmd": "...", ...}.
+    pub fn command(&self, c: &Value) -> Result<Value, String> {
+        let cmd = c.get("cmd").and_then(|v| v.as_str()).ok_or("missing cmd")?;
+        let s = |k: &str| c.get(k).and_then(|v| v.as_str()).map(str::to_string);
+        let need = |k: &str| s(k).ok_or(format!("{cmd}: missing {k}"));
+        let face_scope = || self.store.lock().unwrap().face.clone();
+        let scope = || s("scope").unwrap_or_else(face_scope);
+        match cmd {
+            "set" => {
+                let id = need("id")?;
+                let v = c.get("value").ok_or("set: missing value")?;
+                let nv = self.store.lock().unwrap().set(&id, v).ok_or(format!("set: bad id or value for {id}"))?;
+                self.publish_params([(id, nv.clone())].into_iter().collect());
+                self.publish_state();
+                Ok(nv)
+            }
+            "set_many" => {
+                let vals: Values = serde_json::from_value(c.get("values").cloned().unwrap_or_default()).map_err(|e| e.to_string())?;
+                let ch = self.store.lock().unwrap().apply(&vals);
+                let n = ch.len();
+                self.publish_params(ch);
+                self.publish_state();
+                Ok(json!({ "changed": n }))
+            }
+            "preset_save" => {
+                let n = self.store.lock().unwrap().save_preset(&scope(), &need("name")?)?;
+                self.publish_state();
+                Ok(json!(n))
+            }
+            "preset_load" => {
+                let t = Instant::now();
+                let ch = self.store.lock().unwrap().load_preset(&scope(), &need("name")?)?;
+                self.publish_params(ch);
+                self.publish_state();
+                Ok(json!({ "ms": t.elapsed().as_secs_f64() * 1e3 }))
+            }
+            "preset_delete" => {
+                self.store.lock().unwrap().delete_preset(&scope(), &need("name")?)?;
+                self.publish_state();
+                Ok(Value::Null)
+            }
+            "preset_default" => {
+                self.store.lock().unwrap().set_default(&scope(), &need("name")?)?;
+                self.publish_state();
+                Ok(Value::Null)
+            }
+            "preset_reload" => {
+                self.store.lock().unwrap().reload_presets();
+                self.publish_state();
+                Ok(Value::Null)
+            }
+            "ab_assign" => {
+                let slot = c.get("slot").and_then(|v| v.as_u64()).ok_or("ab_assign: missing slot")? as usize;
+                self.store.lock().unwrap().ab_assign(&scope(), slot, &need("name")?)?;
+                self.publish_state();
+                Ok(Value::Null)
+            }
+            "ab_toggle" => {
+                let t = Instant::now();
+                let ch = self.store.lock().unwrap().ab_toggle(&scope())?;
+                self.publish_params(ch);
+                let ms = t.elapsed().as_secs_f64() * 1e3;
+                *self.last_ab_ms.lock().unwrap() = Some(ms);
+                self.publish_state();
+                Ok(json!({ "ms": ms }))
+            }
+            "face" => {
+                let name = need("name")?;
+                let mut st = self.store.lock().unwrap();
+                let next = if name == "next" {
+                    let i = FACES.iter().position(|f| *f == st.face).map_or(0, |i| (i + 1) % FACES.len());
+                    FACES[i].to_string()
+                } else if FACES.contains(&name.as_str()) {
+                    name
+                } else {
+                    return Err(format!("unknown face {name}; available: {}", FACES.join(", ")));
+                };
+                st.set_face(&next);
+                drop(st);
+                self.publish_state();
+                Ok(json!(next))
+            }
+            "play" | "pause" | "toggle" | "next" | "previous" => {
+                let t: Transport = serde_json::from_value(json!(cmd)).unwrap();
+                self.engine.transport(t)?;
+                Ok(Value::Null)
+            }
+            "label_size" => {
+                // The Cover face (Phase 1) owns this parameter.
+                let v = c.get("value").cloned().ok_or("label_size: missing value")?;
+                self.command(&json!({ "cmd": "set", "id": "cover.label_size", "value": v }))
+                    .map_err(|_| "label_size needs the Cover face (Phase 1)".to_string())
+            }
+            "dim" | "wake" => Err(format!("{cmd}: idle dimming arrives in Phase 4")),
+            "source" => {
+                let kind = need("kind")?;
+                let req = match kind.as_str() {
+                    "live" => SourceRequest::Live,
+                    "replay" => {
+                        let name = safe_file_name(&need("name")?).ok_or("bad capture name")?;
+                        let p = self.dir.join("captures").join(format!("{name}.lscap"));
+                        if !p.exists() {
+                            return Err(format!("no capture {name}"));
+                        }
+                        SourceRequest::Replay(p)
+                    }
+                    "synthetic" => {
+                        let d = SynthSpec::default();
+                        SourceRequest::Synthetic(SynthSpec {
+                            freq_hz: c.get("freq_hz").and_then(|v| v.as_f64()).unwrap_or(d.freq_hz),
+                            dbfs: c.get("dbfs").and_then(|v| v.as_f64()).unwrap_or(d.dbfs),
+                            rate: c.get("rate").and_then(|v| v.as_u64()).map(|r| r as u32).unwrap_or(d.rate),
+                        })
+                    }
+                    k => return Err(format!("unknown source kind {k}")),
+                };
+                self.engine.set_source(req);
+                Ok(Value::Null)
+            }
+            "capture" => {
+                if self.engine.status().recording.is_some() {
+                    return Err("already recording".into());
+                }
+                let secs = c.get("seconds").and_then(|v| v.as_f64()).unwrap_or_else(|| self.store.lock().unwrap().f64("engine.capture_seconds"));
+                let name = s("name").and_then(|n| safe_file_name(&n)).unwrap_or_else(|| format!("capture-{}", now_name()));
+                let path = self.dir.join("captures").join(format!("{name}.lscap"));
+                self.engine.record(secs, path, name.clone());
+                Ok(json!(name))
+            }
+            "screenshot" => {
+                let name = format!("frame-{}", now_name());
+                let path = self.dir.join("frames").join(format!("{name}.png"));
+                let meta = self.reference_meta();
+                {
+                    let g = self.screenshot.lock().unwrap();
+                    let f = g.as_ref().ok_or("screenshots need the app window")?;
+                    f(&path, &meta)?;
+                }
+                self.publish_state();
+                Ok(json!({ "name": name, "path": path.display().to_string() }))
+            }
+            "restore_frame" => {
+                let name = safe_file_name(&need("name")?).ok_or("bad frame name")?;
+                let path = self.dir.join("frames").join(format!("{name}.png"));
+                let meta = crate::refframe::read_meta(&path)?;
+                let v: Value = serde_json::from_str(&meta).map_err(|e| e.to_string())?;
+                let vals: Values = serde_json::from_value(v.get("values").cloned().unwrap_or_default()).map_err(|e| e.to_string())?;
+                let ch = self.store.lock().unwrap().apply(&vals);
+                if let Some(f) = v.get("face").and_then(|f| f.as_str()) {
+                    self.store.lock().unwrap().set_face(f);
+                }
+                let n = ch.len();
+                self.publish_params(ch);
+                self.publish_state();
+                Ok(json!({ "changed": n }))
+            }
+            "ack" => {
+                let seq = c.get("seq").and_then(|v| v.as_u64()).ok_or("ack: missing seq")?;
+                let frames = c.get("frames").and_then(|v| v.as_u64()).unwrap_or(0);
+                let t = self.pending.lock().unwrap().iter().find(|(s, _)| *s == seq).map(|(_, t)| *t);
+                if let Some(t) = t {
+                    let ms = t.elapsed().as_secs_f64() * 1e3;
+                    log::debug!("param seq {seq} applied in {ms:.2} ms ({frames} frames)");
+                    *self.latency.lock().unwrap() = Some(ApplyLatency { seq, ms, frames });
+                }
+                Ok(Value::Null)
+            }
+            "stats" => {
+                let st: FaceStats = FaceStats {
+                    fps: c.get("fps").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    frame_ms_p50: c.get("p50").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    frame_ms_p999: c.get("p999").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    dropped: c.get("dropped").and_then(|v| v.as_u64()).unwrap_or(0),
+                    frames: c.get("frames").and_then(|v| v.as_u64()).unwrap_or(0),
+                    renderer: s("renderer").unwrap_or_default(),
+                    output: s("output").unwrap_or_default(),
+                    width: c.get("width").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                    height: c.get("height").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                };
+                *self.stats.lock().unwrap() = st;
+                self.publish_state();
+                Ok(Value::Null)
+            }
+            "level" => {
+                // For scripts: the most recent analysis frame (reading the meter
+                // here would steal the peak from the face).
+                let f = self.last_frame.lock().unwrap().clone();
+                Ok(json!({ "frame": f, "status": self.engine.status() }))
+            }
+            "state" => Ok(self.state_value()),
+            "bootstrap" => Ok(self.bootstrap()),
+            other => Err(format!("unknown command {other}")),
+        }
+    }
+
+    fn reference_meta(&self) -> String {
+        let st = self.store.lock().unwrap();
+        let (m, _) = self.engine.media();
+        json!({
+            "app": "listening-station",
+            "face": st.face,
+            "values": st.look_snapshot(),
+            "presets": st.scopes,
+            "media": { "title": m.title, "artist": m.artist, "album": m.album },
+            "source": self.engine.status().source_label,
+        })
+        .to_string()
+    }
+}

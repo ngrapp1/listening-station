@@ -1,0 +1,45 @@
+/* Base layer shared by every face. */
+
+:root {
+  font-family: "Inter Variable", sans-serif;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: black;
+  cursor: none;
+  user-select: none;
+}
+
+#gl {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+#face {
+  position: fixed;
+  inset: 0;
+}
+
+#error {
+  position: fixed;
+  left: var(--margin);
+  top: var(--margin);
+  font-family: monospace;
+  font-size: var(--t-engraved);
+  color: var(--c-primary);
+  white-space: pre-wrap;
+}
+
+#error:empty {
+  display: none;
+}

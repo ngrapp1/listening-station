@@ -1,0 +1,769 @@
+# Listening Station — parameter registry (PLAN.md §3b).
+#
+# Every tunable value is declared here exactly once. The Rust engine, the live
+# panel and the faces all read from this file; shaders and CSS receive these
+# values as uniforms / custom properties and must not contain their own numbers
+# (enforced by scripts/lint-literals.mjs).
+#
+# Fields
+#   id       unique, dotted; becomes `group_name` in shaders and `--p-group-name` in CSS
+#   label    shown in the panel
+#   group    one of the [[group]] ids below
+#   scope    "global" or a face name ("debug", "cover", ...)
+#   type     "float" | "int" | "bool" | "enum"
+#   min/max/step, options, default, unit
+#   preset   false for system settings that A/B and presets must not touch (default true)
+#
+# Groups without parameters yet (groove, palette, dimming) fill in with the
+# phases that need them; the panel hides empty groups.
+#
+# Values in presets and state files that are missing, unknown or out of range
+# fall back to the default or are clamped, so presets are safe to hand-edit.
+
+[[group]]
+id = "scale"
+label = "Scale and layout"
+
+[[group]]
+id = "ground"
+label = "Ground"
+
+[[group]]
+id = "light"
+label = "Light and material"
+
+[[group]]
+id = "groove"
+label = "Groove"
+
+[[group]]
+id = "motion"
+label = "Motion and ballistics"
+
+[[group]]
+id = "type"
+label = "Typography"
+
+[[group]]
+id = "palette"
+label = "Palette extraction"
+
+[[group]]
+id = "dimming"
+label = "Dimming"
+
+[[group]]
+id = "walkup"
+label = "Walk-up details"
+
+[[group]]
+id = "engine"
+label = "Engine"
+
+[[group]]
+id = "system"
+label = "System"
+
+# ---------------------------------------------------------------- scale / layout
+
+[[param]]
+id = "scale.viewing_distance_m"
+label = "Viewing distance"
+group = "scale"
+scope = "global"
+type = "float"
+min = 1.0
+max = 6.0
+step = 0.05
+default = 3.0
+unit = "m"
+
+[[param]]
+id = "scale.display_diagonal_in"
+label = "Display diagonal"
+group = "scale"
+scope = "global"
+type = "float"
+min = 13.0
+max = 100.0
+step = 0.5
+default = 50.0
+unit = "in"
+
+[[param]]
+id = "scale.display_aspect"
+label = "Display aspect (w/h)"
+group = "scale"
+scope = "global"
+type = "float"
+min = 1.0
+max = 2.5
+step = 0.001
+default = 1.778
+unit = ""
+
+[[param]]
+id = "scale.margin"
+label = "Screen margin"
+group = "scale"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.002
+default = 0.05
+unit = "of height"
+
+[[param]]
+id = "scale.stroke_min_px"
+label = "Minimum stroke at 4K"
+group = "scale"
+scope = "global"
+type = "float"
+min = 1.0
+max = 8.0
+step = 0.25
+default = 3.0
+unit = "px@2160"
+
+[[param]]
+id = "scale.aa_width_px"
+label = "Edge anti-alias width"
+group = "scale"
+scope = "global"
+type = "float"
+min = 0.5
+max = 3.0
+step = 0.05
+default = 1.0
+unit = "px"
+
+# ---------------------------------------------------------------------- ground
+
+[[param]]
+id = "ground.luma"
+label = "Ground luminance"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.08
+step = 0.0005
+default = 0.012
+unit = "linear"
+
+[[param]]
+id = "ground.tint_r"
+label = "Ground tint red"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "ground.tint_g"
+label = "Ground tint green"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "ground.tint_b"
+label = "Ground tint blue"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 1.06
+unit = "×"
+
+[[param]]
+id = "ground.vignette"
+label = "Ground falloff to edges"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.35
+unit = ""
+
+[[param]]
+id = "ground.variation_amp"
+label = "Slow variation amount"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.005
+default = 0.08
+unit = "of luma"
+
+[[param]]
+id = "ground.variation_period_s"
+label = "Slow variation period"
+group = "ground"
+scope = "global"
+type = "float"
+min = 10.0
+max = 600.0
+step = 1.0
+default = 120.0
+unit = "s"
+
+[[param]]
+id = "ground.variation_scale"
+label = "Slow variation spatial scale"
+group = "ground"
+scope = "global"
+type = "float"
+min = 0.1
+max = 4.0
+step = 0.01
+default = 0.8
+unit = "screens"
+
+# ------------------------------------------------------------ light / material
+
+[[param]]
+id = "light.grain"
+label = "Surface grain"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.1
+step = 0.001
+default = 0.015
+unit = "of luma"
+
+[[param]]
+id = "light.dither_lsb"
+label = "Blue-noise dither"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.05
+default = 1.0
+unit = "LSB"
+
+[[param]]
+id = "light.output_bits"
+label = "Output bit depth (for dither)"
+group = "light"
+scope = "global"
+type = "enum"
+options = ["8", "10"]
+default = "10"
+unit = "bit"
+
+[[param]]
+id = "light.emissive_peak"
+label = "Emissive peak luminance"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.05
+max = 1.0
+step = 0.01
+default = 0.55
+unit = "linear"
+
+[[param]]
+id = "motion.meter_freq_hz"
+label = "Meter display natural frequency"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.2
+max = 10.0
+step = 0.05
+default = 2.0
+unit = "Hz"
+
+[[param]]
+id = "motion.meter_damping"
+label = "Meter display damping ratio"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.3
+max = 2.0
+step = 0.01
+default = 1.0
+unit = "ζ"
+
+[[param]]
+id = "motion.sim_rate_hz"
+label = "Simulation timestep rate"
+group = "motion"
+scope = "global"
+type = "float"
+min = 60.0
+max = 1000.0
+step = 10.0
+default = 480.0
+unit = "Hz"
+
+[[param]]
+id = "type.title_arcmin"
+label = "Title cap height"
+group = "type"
+scope = "global"
+type = "float"
+min = 10.0
+max = 200.0
+step = 1.0
+default = 70.0
+unit = "arcmin"
+
+[[param]]
+id = "type.body_arcmin"
+label = "Body cap height"
+group = "type"
+scope = "global"
+type = "float"
+min = 5.0
+max = 80.0
+step = 0.5
+default = 24.0
+unit = "arcmin"
+
+[[param]]
+id = "type.engraved_arcmin"
+label = "Engraved label cap height"
+group = "type"
+scope = "global"
+type = "float"
+min = 1.0
+max = 30.0
+step = 0.25
+default = 6.0
+unit = "arcmin"
+
+[[param]]
+id = "type.cap_ratio"
+label = "Cap height / font size"
+group = "type"
+scope = "global"
+type = "float"
+min = 0.6
+max = 0.8
+step = 0.001
+default = 0.727
+unit = ""
+
+[[param]]
+id = "type.weight_regular"
+label = "Regular weight"
+group = "type"
+scope = "global"
+type = "int"
+min = 100
+max = 900
+step = 10
+default = 400
+unit = ""
+
+[[param]]
+id = "type.weight_strong"
+label = "Strong weight"
+group = "type"
+scope = "global"
+type = "int"
+min = 100
+max = 900
+step = 10
+default = 600
+unit = ""
+
+[[param]]
+id = "type.tracking_em"
+label = "Tracking"
+group = "type"
+scope = "global"
+type = "float"
+min = -0.05
+max = 0.3
+step = 0.002
+default = 0.01
+unit = "em"
+
+[[param]]
+id = "type.engraved_tracking_em"
+label = "Engraved label tracking"
+group = "type"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.4
+step = 0.005
+default = 0.12
+unit = "em"
+
+[[param]]
+id = "type.luma_primary"
+label = "Primary type luminance"
+group = "type"
+scope = "global"
+type = "float"
+min = 0.05
+max = 1.0
+step = 0.01
+default = 0.62
+unit = "linear"
+
+[[param]]
+id = "type.luma_secondary"
+label = "Secondary type luminance"
+group = "type"
+scope = "global"
+type = "float"
+min = 0.01
+max = 1.0
+step = 0.01
+default = 0.22
+unit = "linear"
+
+[[param]]
+id = "type.luma_engraved"
+label = "Engraved label luminance"
+group = "type"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.002
+default = 0.05
+unit = "linear"
+
+[[param]]
+id = "walkup.registration_marks_on"
+label = "Registration marks"
+group = "walkup"
+scope = "global"
+type = "bool"
+default = true
+
+[[param]]
+id = "walkup.registration_marks_luma"
+label = "Registration mark luminance"
+group = "walkup"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.002
+default = 0.04
+unit = "linear"
+
+[[param]]
+id = "walkup.registration_marks_len_px"
+label = "Registration mark length"
+group = "walkup"
+scope = "global"
+type = "float"
+min = 4.0
+max = 120.0
+step = 1.0
+default = 36.0
+unit = "px@2160"
+
+[[param]]
+id = "walkup.format_legend_on"
+label = "Format legend"
+group = "walkup"
+scope = "global"
+type = "bool"
+default = true
+
+# --------------------------------------------------------------------- debug face
+
+[[param]]
+id = "debug.meter_range_db"
+label = "Meter range"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 20.0
+max = 96.0
+step = 1.0
+default = 60.0
+unit = "dB"
+
+[[param]]
+id = "debug.meter_height"
+label = "Meter height"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 0.3
+max = 1.0
+step = 0.005
+default = 0.8
+unit = "of height"
+
+[[param]]
+id = "debug.meter_width"
+label = "Meter bar width"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 0.005
+max = 0.1
+step = 0.001
+default = 0.028
+unit = "of height"
+
+[[param]]
+id = "debug.meter_gap"
+label = "Gap between L and R"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 0.1
+step = 0.001
+default = 0.018
+unit = "of height"
+
+[[param]]
+id = "debug.meter_x"
+label = "Meter position"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.001
+default = 0.86
+unit = "of width"
+
+[[param]]
+id = "debug.meter_track_luma"
+label = "Meter track luminance"
+group = "light"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.001
+default = 0.025
+unit = "linear"
+
+[[param]]
+id = "debug.meter_fill_luma"
+label = "Meter fill luminance"
+group = "light"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.42
+unit = "linear"
+
+[[param]]
+id = "debug.meter_peak_luma"
+label = "Peak marker luminance"
+group = "light"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.55
+unit = "linear"
+
+[[param]]
+id = "debug.meter_tick_db"
+label = "Major tick spacing"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 1.0
+max = 20.0
+step = 1.0
+default = 6.0
+unit = "dB"
+
+[[param]]
+id = "debug.meter_tick_luma"
+label = "Tick luminance"
+group = "light"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.002
+default = 0.09
+unit = "linear"
+
+[[param]]
+id = "debug.artwork_size"
+label = "Artwork size"
+group = "scale"
+scope = "debug"
+type = "float"
+min = 0.1
+max = 0.9
+step = 0.005
+default = 0.5
+unit = "of height"
+
+[[param]]
+id = "debug.artwork_dim"
+label = "Artwork brightness"
+group = "light"
+scope = "debug"
+type = "float"
+min = 0.1
+max = 1.0
+step = 0.01
+default = 0.8
+unit = "×"
+
+[[param]]
+id = "debug.peak_hold_s"
+label = "Peak hold"
+group = "motion"
+scope = "debug"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.1
+default = 1.5
+unit = "s"
+
+[[param]]
+id = "debug.peak_fall_db_s"
+label = "Peak fall rate"
+group = "motion"
+scope = "debug"
+type = "float"
+min = 1.0
+max = 60.0
+step = 0.5
+default = 12.0
+unit = "dB/s"
+
+# ---------------------------------------------------------------------- engine
+
+[[param]]
+id = "engine.level_window_ms"
+label = "Level RMS window"
+group = "engine"
+scope = "global"
+type = "float"
+min = 10.0
+max = 3000.0
+step = 10.0
+default = 300.0
+unit = "ms"
+preset = false
+
+[[param]]
+id = "engine.frame_rate_hz"
+label = "Analysis frame rate"
+group = "engine"
+scope = "global"
+type = "float"
+min = 10.0
+max = 240.0
+step = 1.0
+default = 120.0
+unit = "Hz"
+preset = false
+
+[[param]]
+id = "engine.metadata_poll_ms"
+label = "Metadata poll interval"
+group = "engine"
+scope = "global"
+type = "float"
+min = 50.0
+max = 2000.0
+step = 10.0
+default = 200.0
+unit = "ms"
+preset = false
+
+[[param]]
+id = "engine.capture_seconds"
+label = "Capture length"
+group = "engine"
+scope = "global"
+type = "float"
+min = 5.0
+max = 300.0
+step = 5.0
+default = 60.0
+unit = "s"
+preset = false
+
+# ---------------------------------------------------------------------- system
+
+[[param]]
+id = "system.monitor"
+label = "Display (-1 = largest)"
+group = "system"
+scope = "global"
+type = "int"
+min = -1
+max = 8
+step = 1
+default = -1
+unit = ""
+preset = false
+
+[[param]]
+id = "system.autostart"
+label = "Start with Windows"
+group = "system"
+scope = "global"
+type = "bool"
+default = true
+preset = false
+
+[[param]]
+id = "system.lan_panel"
+label = "Panel on local network"
+group = "system"
+scope = "global"
+type = "bool"
+default = false
+preset = false
+
+[[param]]
+id = "system.renderer"
+label = "Renderer (face restarts on change)"
+group = "system"
+scope = "global"
+type = "enum"
+options = ["auto", "webgpu", "webgl2"]
+default = "auto"
+preset = false
+
+[[param]]
+id = "system.hide_cursor"
+label = "Hide cursor on the TV"
+group = "system"
+scope = "global"
+type = "bool"
+default = true
+preset = false

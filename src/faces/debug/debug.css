@@ -1,0 +1,110 @@
+/* Debug face annotation. Every size, colour and weight comes from registry
+   custom properties (--p-*) or values derived from them (--t-*, --c-*, --u,
+   --margin); scripts/lint-literals.mjs fails the build on stray numbers. */
+
+.face-debug {
+  position: absolute;
+  inset: 0;
+  color: var(--c-primary);
+  font-weight: var(--p-type-weight-regular);
+  letter-spacing: calc(var(--p-type-tracking-em) * 1em);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.face-debug .left {
+  position: absolute;
+  left: var(--margin);
+  top: var(--margin);
+  /* Stop above the legend line; the artwork shrinks to make room for text. */
+  bottom: calc(var(--margin) + var(--t-engraved) + var(--t-engraved));
+  width: calc(var(--p-debug-artwork-size) * 100vh);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--t-body) * var(--p-type-cap-ratio));
+}
+
+.face-debug .left > * {
+  flex-shrink: 0;
+}
+
+/* Only the artwork gives way when the column is short. */
+.face-debug .left > .art {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* Square, as large as the column allows. */
+.face-debug .art img {
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  filter: brightness(var(--p-debug-artwork-dim));
+}
+
+.face-debug .title {
+  font-size: var(--t-title);
+  font-weight: var(--p-type-weight-strong);
+  /* A 1em line box would put descenders outside the clip below. */
+  line-height: normal;
+  white-space: nowrap;
+  /* One line; never runs into the meter scale. */
+  width: var(--meter-clear);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.face-debug .sub {
+  font-size: var(--t-body);
+  color: var(--c-secondary);
+}
+
+.face-debug .signal,
+.face-debug .source,
+.face-debug .note {
+  font-size: var(--t-engraved);
+  letter-spacing: calc(var(--p-type-engraved-tracking-em) * 1em);
+  color: var(--c-secondary);
+}
+
+.face-debug .ticks span {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: var(--t-engraved);
+  color: var(--c-engraved);
+}
+
+.face-debug .readout {
+  position: absolute;
+  padding-top: calc(var(--t-engraved) * var(--p-type-cap-ratio));
+  font-size: var(--t-engraved);
+  color: var(--c-secondary);
+  white-space: pre;
+}
+
+.face-debug .readout.left-of {
+  transform: translateX(-100%);
+}
+
+.face-debug .legend,
+.face-debug .diag {
+  position: absolute;
+  font-size: var(--t-engraved);
+  letter-spacing: calc(var(--p-type-engraved-tracking-em) * 1em);
+  color: var(--c-engraved);
+  white-space: pre;
+}
+
+.face-debug .legend {
+  left: var(--margin);
+  bottom: var(--margin);
+  opacity: var(--p-walkup-format-legend-on);
+}
+
+.face-debug .diag {
+  right: var(--margin);
+  top: var(--margin);
+  text-align: right;
+}

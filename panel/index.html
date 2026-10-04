@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Listening Station · Tuning</title>
+<style>
+  /* The panel is a tool, not a face: its own look is not tuned from the TV. */
+  :root {
+    --bg: #111214; --panel: #1a1b1e; --line: #2a2c30; --text: #e6e6e6; --dim: #8b8e94;
+    --accent: #d8d8d8; --warn: #e0a040; --red: #e0281e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 8px 0 0; letter-spacing: .04em; }
+  main { padding: 12px 16px 80px; max-width: 1100px; margin: 0 auto; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
+  section > h2 { margin: 0; padding: 12px 14px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  section > h2 .n { color: var(--dim); font-weight: 400; }
+  section.closed > .body { display: none; }
+  .body { padding: 4px 14px 12px; }
+  .row { display: grid; grid-template-columns: minmax(150px, 1.2fr) 3fr 92px 30px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row label { font-size: 14px; }
+  .row label small { display: block; color: var(--dim); font-size: 11px; font-family: ui-monospace, monospace; }
+  .row.changed label { color: #fff; }
+  .row.changed label::after { content: " •"; color: var(--warn); }
+  input[type=range] { width: 100%; height: 34px; accent-color: var(--accent); }
+  input[type=number], input[type=text], select { width: 100%; background: #0d0e10; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; font-variant-numeric: tabular-nums; }
+  button { background: #26282c; color: var(--text); border: 1px solid #383b40; border-radius: 7px; padding: 8px 12px; font: inherit; cursor: pointer; min-height: 38px; }
+  button:active { background: #33363b; }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  button.reset { padding: 4px; min-height: 30px; color: var(--dim); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--dim); }
+  .mono { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .pill { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+  .pill.on { color: #111; background: var(--accent); }
+  .pill.rec { color: #fff; background: var(--red); border-color: var(--red); }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #2a2c30; padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  #toast.show { opacity: 1; }
+  .ab { display: flex; gap: 6px; align-items: center; }
+  .ab .slot { min-width: 120px; }
+  .ab button.toggle { font-size: 18px; min-width: 110px; }
+  .cur { outline: 2px solid var(--accent); }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr 70px 30px; } .row input[type=range] { grid-column: 1 / -1; order: 5; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>LISTENING STATION</h1>
+  <span id="conn" class="pill">connecting…</span>
+  <label>Face <select id="face"></select></label>
+  <span id="src" class="pill"></span>
+  <span id="rec" class="pill" hidden></span>
+  <input id="search" type="text" placeholder="Filter parameters…" style="max-width:220px">
+</header>
+<main>
+  <div class="grid2">
+    <section id="presets"><h2>Presets &amp; A/B <span class="n" id="abms"></span></h2><div class="body" id="presetsBody"></div></section>
+    <section id="status"><h2>Status</h2><div class="body"><div class="kv" id="kv"></div></div></section>
+  </div>
+  <section id="sources"><h2>Source, capture &amp; reference frames</h2><div class="body">
+    <div class="bar" style="margin:6px 0">
+      <button data-src="live">Live loopback</button>
+      <button data-src="synthetic">1 kHz −18 dBFS tone</button>
+      <select id="capsel"></select><button id="replay">Replay capture</button>
+    </div>
+    <div class="bar" style="margin:6px 0">
+      <input id="capname" type="text" placeholder="capture name (optional)" style="max-width:220px">
+      <input id="capsecs" type="number" min="5" max="300" step="5" style="max-width:90px" title="seconds">
+      <button id="capture">Record capture</button>
+    </div>
+    <div class="bar" style="margin:6px 0">
+      <button id="shot">Save reference frame</button>
+      <select id="framesel"></select><button id="restore">Restore look from frame</button>
+    </div>
+  </div></section>
+  <div id="params"></div>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const qs = new URLSearchParams(location.search);
+const token = qs.get("t");
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let reg = null, values = {}, state = null, ws = null, nextId = 1;
+const waiting = new Map();
+const controls = new Map();
+const closed = new Set(JSON.parse(localStorage.getItem("ls-closed") || "[]"));
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+function cmd(c) {
+  return new Promise((res, rej) => {
+    const id = nextId++;
+    waiting.set(id, (r) => r.ok ? res(r.result) : (toast(r.error), rej(new Error(r.error))));
+    ws.send(JSON.stringify({ ...c, req: id }));
+  });
+}
+
+// Coalesce slider drags to one message per animation frame per parameter.
+const pendingSet = new Map();
+let setScheduled = false;
+function setParam(id, value) {
+  pendingSet.set(id, value);
+  if (setScheduled) return;
+  setScheduled = true;
+  requestAnimationFrame(() => {
+    setScheduled = false;
+    for (const [i, v] of pendingSet) cmd({ cmd: "set", id: i, value: v }).catch(() => {});
+    pendingSet.clear();
+  });
+}
+
+function fmt(d, v) {
+  if (d.type !== "float") return v;
+  const dec = Math.max(0, Math.min(5, -Math.floor(Math.log10(d.step || 0.01))));
+  return Number(v).toFixed(dec);
+}
+
+function buildParams() {
+  const host = $("#params");
+  host.replaceChildren();
+  controls.clear();
+  const face = state?.face || "debug";
+  const filter = $("#search").value.trim().toLowerCase();
+  for (const g of reg.groups) {
+    const ps = reg.params.filter((p) => p.group === g.id && (p.scope === "global" || p.scope === face))
+      .filter((p) => !filter || p.label.toLowerCase().includes(filter) || p.id.includes(filter));
+    if (!ps.length) continue;
+    const sec = document.createElement("section");
+    if (closed.has(g.id) && !filter) sec.classList.add("closed");
+    sec.innerHTML = `<h2>${esc(g.label)} <span class="n">${ps.length}</span></h2><div class="body"></div>`;
+    sec.querySelector("h2").onclick = () => {
+      sec.classList.toggle("closed");
+      sec.classList.contains("closed") ? closed.add(g.id) : closed.delete(g.id);
+      localStorage.setItem("ls-closed", JSON.stringify([...closed]));
+    };
+    const body = sec.querySelector(".body");
+    for (const p of ps) body.appendChild(row(p));
+    host.appendChild(sec);
+  }
+}
+
+function row(p) {
+  const r = document.createElement("div");
+  r.className = "row";
+  const scope = p.scope === "global" ? "" : ` · ${p.scope}`;
+  r.innerHTML = `<label>${esc(p.label)}<small>${esc(p.id)}${esc(scope)}${p.preset ? "" : " · system"}</small></label><div class="ctl"></div><div class="num"></div><button class="reset" title="Reset to default">↺</button>`;
+  const ctl = r.querySelector(".ctl"), num = r.querySelector(".num");
+  let update;
+  if (p.type === "float" || p.type === "int") {
+    const s = document.createElement("input");
+    s.type = "range"; s.min = p.min; s.max = p.max; s.step = p.step ?? (p.type === "int" ? 1 : (p.max - p.min) / 1000);
+    const n = document.createElement("input");
+    n.type = "number"; n.min = p.min; n.max = p.max; n.step = s.step;
+    s.oninput = () => { n.value = fmt(p, s.value); setParam(p.id, Number(s.value)); };
+    n.onchange = () => { s.value = n.value; setParam(p.id, Number(n.value)); };
+    ctl.appendChild(s);
+    num.appendChild(n);
+    if (p.unit) { const u = document.createElement("small"); u.textContent = p.unit; u.style.color = "var(--dim)"; num.appendChild(u); }
+    update = (v) => { if (document.activeElement !== s) s.value = v; if (document.activeElement !== n) n.value = fmt(p, v); };
+  } else if (p.type === "bool") {
+    const c = document.createElement("input");
+    c.type = "checkbox"; c.style.width = "26px"; c.style.height = "26px";
+    c.onchange = () => setParam(p.id, c.checked);
+    ctl.appendChild(c);
+    update = (v) => (c.checked = !!v);
+  } else {
+    const sel = document.createElement("select");
+    for (const o of p.options) sel.add(new Option(o + (p.unit ? " " + p.unit : ""), o));
+    sel.onchange = () => setParam(p.id, sel.value);
+    ctl.appendChild(sel);
+    update = (v) => (sel.value = v);
+  }
+  r.querySelector(".reset").onclick = () => setParam(p.id, p.default);
+  const apply = (v) => { update(v); r.classList.toggle("changed", v !== p.default); };
+  controls.set(p.id, apply);
+  apply(values[p.id]);
+  return r;
+}
+
+function scopeBlock(scope) {
+  const sc = state.scopes[scope];
+  if (!sc) return "";
+  const st = sc.state, names = sc.presets;
+  const opts = (sel) => names.map((n) => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const active = st.active_preset ? `${esc(st.active_preset)}${st.modified ? " (modified)" : ""}` : "—";
+  return `<div style="border-top:1px solid var(--line);padding:8px 0" data-scope="${esc(scope)}">
+    <div class="bar" style="justify-content:space-between"><b>${scope === "global" ? "Global" : "Face: " + esc(scope)}</b>
+      <span class="pill">active: ${active} · default: ${esc(st.default_preset || "—")}</span></div>
+    <div class="bar" style="margin-top:6px">
+      <select class="psel">${opts(st.active_preset)}</select>
+      <button data-a="load">Load</button><button data-a="default">Make default</button><button data-a="delete">Delete</button>
+    </div>
+    <div class="bar" style="margin-top:6px">
+      <input class="pname" type="text" placeholder="save working values as…" style="max-width:220px"><button data-a="save" class="primary">Save</button>
+    </div>
+    <div class="ab" style="margin-top:8px">
+      <select class="slot ${st.ab_current === 0 ? "cur" : ""}" data-slot="0"><option value="">A…</option>${opts(st.ab[0])}</select>
+      <button class="toggle" data-a="ab">A ⇄ B</button>
+      <select class="slot ${st.ab_current === 1 ? "cur" : ""}" data-slot="1"><option value="">B…</option>${opts(st.ab[1])}</select>
+    </div></div>`;
+}
+
+function renderState() {
+  if (!state) return;
+  const face = state.face;
+  const fsel = $("#face");
+  fsel.innerHTML = state.faces.map((f) => `<option ${f === face ? "selected" : ""}>${esc(f)}</option>`).join("");
+  const e = state.engine;
+  $("#src").textContent = `${e.source_kind}: ${e.source_label}${e.error ? " — " + e.error : ""}`;
+  const rec = $("#rec");
+  rec.hidden = !e.recording;
+  if (e.recording) { rec.className = "pill rec"; rec.textContent = `REC ${e.recording.elapsed_s.toFixed(0)}/${e.recording.total_s.toFixed(0)} s`; }
+  const pb = $("#presetsBody");
+  if (!pb.contains(document.activeElement)) pb.innerHTML = scopeBlock("global") + scopeBlock(face);
+  $("#abms").textContent = state.ab_ms != null ? `last A/B ${state.ab_ms.toFixed(2)} ms` : "";
+  const fmtv = (v) => (v == null ? "—" : v);
+  const lv = state.level;
+  const db = (x) => (x <= -149 ? "−∞" : x.toFixed(2));
+  const fs = state.face_stats || {};
+  const f = e.format || {};
+  const kv = [
+    ["Media", state.media.available ? `${state.media.title} — ${state.media.artist}` : "nothing playing"],
+    ["Media changed", `${state.media.changed_ago_s.toFixed(1)} s ago`],
+    ["Device", `${f.device || "—"}`],
+    ["Mix format", f.sample_rate ? `${(f.sample_rate / 1000).toFixed(1)} kHz${f.device_bits ? " / " + f.device_bits + "-bit" : ""}, ${f.mix_channels} ch · ${f.locked ? "locked" : "not locked"}` : "—"],
+    ["Output volume", e.endpoint_volume != null ? `${(e.endpoint_volume * 100).toFixed(0)} % (${e.endpoint_volume_db.toFixed(1)} dB)${e.endpoint_mute ? " (muted)" : ""}` : "—"],
+    ["Level RMS", lv ? `L ${db(lv.rms_dbfs[0])}  R ${db(lv.rms_dbfs[1])} dBFS` : "—"],
+    ["Face", fs.renderer ? `${fs.renderer} · ${fs.output} · ${fs.width}×${fs.height}` : "not connected"],
+    ["Frame pacing", fs.frames ? `${fs.fps.toFixed(1)} fps · p50 ${fs.frame_ms_p50.toFixed(2)} ms · p99.9 ${fs.frame_ms_p999.toFixed(2)} ms · dropped ${fs.dropped}` : "—"],
+    ["Apply latency", state.latency ? `${state.latency.ms.toFixed(1)} ms · ${state.latency.frames} frame(s)` : "—"],
+    ["LAN panel", state.lan.enabled ? (state.lan.url || "starting…") : "off (System → Panel on local network)"],
+    ["Data folder", state.data_dir],
+  ];
+  $("#kv").innerHTML = kv.map(([k, v]) => `<div>${esc(k)}</div><div class="mono">${esc(fmtv(v))}</div>`).join("");
+  const keep = (sel, items) => {
+    const el = $(sel), cur = el.value;
+    el.innerHTML = items.map((n) => `<option>${esc(n)}</option>`).join("");
+    if (items.includes(cur)) el.value = cur;
+  };
+  keep("#capsel", state.captures);
+  keep("#framesel", [...state.frames].reverse());
+  if (!$("#capsecs").value) $("#capsecs").value = values["engine.capture_seconds"] ?? 60;
+}
+
+$("#presetsBody").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const blk = b.closest("[data-scope]"); const scope = blk.dataset.scope;
+  const name = blk.querySelector(".psel").value;
+  const a = b.dataset.a;
+  if (a === "load") cmd({ cmd: "preset_load", scope, name }).then((r) => toast(`Loaded ${name} in ${r.ms.toFixed(2)} ms`));
+  if (a === "default") cmd({ cmd: "preset_default", scope, name }).then(() => toast(`${name} is the default for ${scope}`));
+  if (a === "delete" && confirm(`Delete preset ${name}?`)) cmd({ cmd: "preset_delete", scope, name });
+  if (a === "save") { const n = blk.querySelector(".pname").value.trim(); if (n) cmd({ cmd: "preset_save", scope, name: n }).then((r) => toast(`Saved ${scope}/${r}`)); }
+  if (a === "ab") cmd({ cmd: "ab_toggle", scope }).then((r) => toast(`A/B switched in ${r.ms.toFixed(2)} ms`));
+});
+$("#presetsBody").addEventListener("change", (ev) => {
+  const s = ev.target.closest("select.slot"); if (!s || !s.value) return;
+  const scope = s.closest("[data-scope]").dataset.scope;
+  cmd({ cmd: "ab_assign", scope, slot: Number(s.dataset.slot), name: s.value });
+});
+$("#face").onchange = (e) => cmd({ cmd: "face", name: e.target.value });
+$("#search").oninput = () => buildParams();
+document.querySelectorAll("[data-src]").forEach((b) => (b.onclick = () => cmd({ cmd: "source", kind: b.dataset.src })));
+$("#replay").onclick = () => cmd({ cmd: "source", kind: "replay", name: $("#capsel").value });
+$("#capture").onclick = () => cmd({ cmd: "capture", name: $("#capname").value || undefined, seconds: Number($("#capsecs").value) || undefined }).then((n) => toast(`Recording ${n}`));
+$("#shot").onclick = () => cmd({ cmd: "screenshot" }).then((r) => toast(`Saved ${r.name}`));
+$("#restore").onclick = () => cmd({ cmd: "restore_frame", name: $("#framesel").value }).then((r) => toast(`Restored ${r.changed} value(s)`));
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/ws${token ? "?t=" + encodeURIComponent(token) : ""}`);
+  ws.onopen = () => { $("#conn").textContent = "connected"; $("#conn").className = "pill on"; };
+  ws.onclose = () => { $("#conn").textContent = "reconnecting…"; $("#conn").className = "pill"; setTimeout(connect, 1000); };
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === "hello") {
+      reg = msg.bootstrap.registry; values = msg.bootstrap.values; state = msg.bootstrap.state;
+      buildParams(); renderState();
+    } else if (msg.type === "reply") {
+      waiting.get(msg.req)?.(msg); waiting.delete(msg.req);
+    } else if (msg.type === "params") {
+      Object.assign(values, msg.values);
+      for (const [id, v] of Object.entries(msg.values)) controls.get(id)?.(v);
+    } else if (msg.type === "state") {
+      const faceChanged = state && state.face !== msg.state.face;
+      state = msg.state; renderState();
+      if (faceChanged) buildParams();
+    }
+  };
+}
+connect();
+</script>
+</body>
+</html>
