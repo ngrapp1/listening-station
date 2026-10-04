@@ -1,0 +1,41 @@
+# Phase 0 checks on Windows, 2026-10-04T21:51:06.043Z
+app: C:\dev\listening-station\src-tauri\target\release\listening-station.exe
+
+## Start
+face: webgpu · rgba16float · 3840×2160 · 142.9 fps · p99.9 20.90 ms · dropped 1
+source: live · loopback: Digital Audio (HDMI) (2- High Definition Audio Device)
+device: Digital Audio (HDMI) (2- High Definition Audio Device) · 48000 Hz / 16-bit · 2 ch · not locked
+output volume: -8.26 dB (muted)
+media: seamripper — LONOWN (Spotify.exe), paused
+
+## Tuning system
+  PASS  A/B toggle under 100 ms  —  10 toggles; engine max 0.175 ms, HTTP round trip max 14.9 ms; values alternated: true
+  PASS  Parameter visible within one frame  —  frames between receipt and first draw: 1, 1, 1, 1, 1; set→drawn 7.2, 7.2, 4.0, 4.0, 4.8 ms at 142.9 fps
+  PASS  Capture writes a file  —  check-1791150670319.lscap after 5.1 s
+  PASS  Replay runs from the capture  —  check-1791150670319 (5 s loop); level L -150.00 R -150.00 dBFS; media "seamripper"
+  PASS  LAN panel needs the pairing token  —  192.168.1.149:47801: no token → 403, token → 200; "next" over LAN → command not available on the LAN panel
+
+## Level: 1 kHz at −18 dBFS through loopback
+  Playing 8 s of 1 kHz at −18 dBFS through the default output (pause other audio)…
+  PASS  1 kHz sine at −18 dBFS reads −18 dBFS ±0.1  —  20 readings: L mean -18.000, R mean -18.000 dBFS, worst error 0.000 dB; device Digital Audio (HDMI) (2- High Definition Audio Device) 48000 Hz; output volume -8.26 dB (slider 58 %) MUTED
+  To learn whether output volume scales loopback on this device, run again with the volume slider at 50 % and compare.
+
+## Skip: metadata within 1 s
+  next → "TONIGHT" in 452 ms
+    next → "to rise higher" in 250 ms
+    next → "Cruelheart" in 233 ms
+    next → "622514 - Catslash Remix" in 250 ms
+    next → "Fox Throne" in 251 ms
+  PASS  Skip updates metadata within 1 s  —  5 skips, worst 452 ms (includes Spotify's own reaction time)
+
+## Reference frame from the TV
+  saved C:\Users\Nick\AppData\Roaming\com.listeningstation.app\frames\frame-1791150704.png → docs/evidence/phase0-windows-face.png
+
+## Persistence across restart
+  set ground.luma = 0.0333. Restart the app, then run: node scripts/phase0-check.mjs persist-verify
+  app restarted
+  PASS  Value persists across restart  —  ground.luma after restart = 0.0333
+
+## Autostart
+  Run key entry: Listening Station    REG_SZ    C:\dev\listening-station\src-tauri\target\release\listening-station.exe
+  Reboot to confirm it starts full screen on the TV with no prompts.
