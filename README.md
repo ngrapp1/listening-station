@@ -23,8 +23,16 @@ listening-station/
 
 The working copy belongs in a plain local folder such as `C:\dev\listening-station`, not in Google Drive: see "Where this lives" below.
 
+PowerShell blocks scripts by default, and `npm` is one. Allow local scripts once for your user account (no admin rights needed):
+
 ```powershell
-git clone <repo> C:\dev\listening-station
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+If you would rather not change the policy, use `npm.cmd` and `npx.cmd` in place of `npm` and `npx` below.
+
+```powershell
+git clone https://github.com/ngrapp1/listening-station C:\dev\listening-station
 cd C:\dev\listening-station
 npm install
 powershell -ExecutionPolicy Bypass -File scripts\check-toolchain.ps1   # Rust (MSVC), build tools, Node, WebView2, Tauri CLI
