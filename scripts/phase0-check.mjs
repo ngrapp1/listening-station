@@ -12,7 +12,7 @@
 // LS_PORT overrides the port (default 47800).
 
 import { execFile, spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -131,7 +131,11 @@ async function tuning() {
 // ------------------------------------------------------------- persistence
 
 const MARKER = 0.0333;
+// The owner's value is put back after the check, via this file.
+const ORIG_FILE = join(tmpdir(), "ls-persist-orig.json");
 async function persistSet() {
+  const orig = (await cmd({ cmd: "bootstrap" })).values["ground.luma"];
+  writeFileSync(ORIG_FILE, JSON.stringify(orig));
   await cmd({ cmd: "set", id: "ground.luma", value: MARKER });
   await sleep(1200); // state is flushed every 500 ms
   console.log(`set ground.luma = ${MARKER}. Restart the app, then run: node scripts/phase0-check.mjs persist-verify`);
@@ -139,6 +143,9 @@ async function persistSet() {
 async function persistVerify() {
   const v = (await cmd({ cmd: "bootstrap" })).values["ground.luma"];
   report("Value persists across restart", v === MARKER, `ground.luma after restart = ${v}`);
+  const orig = JSON.parse(readFileSync(ORIG_FILE, "utf8"));
+  await cmd({ cmd: "set", id: "ground.luma", value: orig });
+  console.log(`restored ground.luma = ${orig}`);
 }
 
 // ------------------------------------------------------------------- level

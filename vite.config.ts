@@ -12,6 +12,8 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: "127.0.0.1",
+    // Cargo's target folder holds locked files on Windows while the app runs.
+    watch: { ignored: ["**/src-tauri/**"] },
     proxy: {
       "/api": backend,
       "/ws": { target: backend.replace("http", "ws"), ws: true },

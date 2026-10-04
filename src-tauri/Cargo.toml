@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Full-screen hi-fi display for the TV"
 edition = "2021"
 rust-version = "1.80"
+default-run = "listening-station"
 
 [lib]
 name = "listening_station_lib"
