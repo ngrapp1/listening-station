@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highcraft Reference Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --ink:#151515; --dim:#5f5e5a; --faint:#9a9893; --rule:#dcdad5; --accent:#2a4bd6;
+  --chip:#ecebe7;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0d0d0d; --panel:#161616; --ink:#ecebe7; --dim:#a3a19c; --faint:#6b6a66; --rule:#2a2a2a; --accent:#7f9bff; --chip:#202020; }
+}
+:root[data-theme="dark"]{ --bg:#0d0d0d; --panel:#161616; --ink:#ecebe7; --dim:#a3a19c; --faint:#6b6a66; --rule:#2a2a2a; --accent:#7f9bff; --chip:#202020; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 16px 96px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}
+.kicker{font-size:12px;text-transform:uppercase;color:var(--dim)}
+h1{font-weight:300;font-size:clamp(34px,6vw,64px);line-height:1.02;margin:12px 0 18px;letter-spacing:-.02em}
+h2{font-weight:600;font-size:22px;margin:0 0 4px}
+.lede{max-width:760px;color:var(--dim);font-size:18px}
+section{margin-top:72px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-top:1px solid var(--ink);padding-top:14px;margin-bottom:22px;flex-wrap:wrap}
+.sechead p{margin:0;color:var(--dim);max-width:620px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.card h3 a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+.card h3 a:hover{border-color:var(--accent)}
+.meta{font-size:12px;color:var(--faint)}
+.card ul{margin:0;padding-left:18px;color:var(--dim);font-size:14.5px}
+.card li{margin:2px 0}
+.take{font-size:11px;text-transform:uppercase;color:var(--accent);margin-top:2px}
+.use{font-size:13.5px;border-top:1px dashed var(--rule);padding-top:8px;color:var(--ink)}
+.use b{font-weight:600}
+.strip{display:flex;height:10px;border-radius:2px;overflow:hidden}
+.strip i{flex:1}
+.src{display:inline-block;font-size:11px;padding:2px 7px;border-radius:2px;background:var(--chip);color:var(--dim)}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.rule{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:20px}
+.rule h3{margin:0 0 8px;font-size:13px;text-transform:uppercase}
+.rule p{margin:0 0 8px;color:var(--dim);font-size:15px}
+.rule p:last-child{margin:0}
+.rule strong{color:var(--ink);font-weight:600}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.face{border-left:2px solid var(--accent);padding:4px 0 4px 14px}
+.face h3{margin:0 0 4px;font-size:16px}
+.face p{margin:0;color:var(--dim);font-size:14.5px}
+.note{margin-top:28px;font-size:13.5px;color:var(--faint);max-width:760px}
+a{color:var(--accent)}
+.addform{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:8px;margin-bottom:12px}
+.addform textarea{grid-column:1/-1}
+.addform input,.addform select,.addform textarea,.note-in{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:8px 10px;width:100%}
+.addform button,.verdict button,.filters button{font:600 12px "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--rule);background:var(--panel);color:var(--dim);border-radius:3px;padding:7px 10px;cursor:pointer}
+.addform button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button[aria-pressed=true],.verdict button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.verdict{display:flex;gap:6px;align-items:center}
+.verdict .by{margin-left:auto}
+.card.drop{opacity:.45}
+.card.keep{border-color:var(--accent)}
+.note-in{font-size:13px;resize:vertical;min-height:34px}
+@media (max-width:640px){.addform{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker mono">Listening Station · Reference board · 5 Oct 2026</div>
+  <h1>Highcraft × the 1970s<br>space age</h1>
+  <p class="lede">Objects that are designed, not decorated. This library feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
+
+  <section>
+    <div class="sechead">
+      <h2>Add a reference</h2>
+      <p>Paste a link to anything that feels right, or wrong. It joins the library for both of us, and I'll read it on the next design pass.</p>
+    </div>
+    <form id="add" class="addform" hidden>
+      <input name="url" type="url" placeholder="https://… link" required>
+      <input name="title" placeholder="Name (optional)">
+      <select name="section"></select>
+      <textarea name="take" rows="3" placeholder="What to take from it, one point per line (optional)"></textarea>
+      <button type="submit">Add to library</button>
+      <span id="addmsg" class="meta"></span>
+    </form>
+    <p id="dbstate" class="meta">Loading the library…</p>
+    <div class="filters" id="filters"></div>
+  </section>
+  <div id="library"></div>
+
+  <!-- ============================================================ LANGUAGE -->
+  <section>
+    <div class="sechead">
+      <h2>The language, distilled</h2>
+      <p>My proposal for the rules every instrument follows. Each one is a starting point for you to push or reject.</p>
+    </div>
+    <div class="rules">
+      <div class="rule"><h3 class="mono">Form</h3>
+        <p><strong>Thin slabs and turned discs.</strong> Low, precise volumes (B&amp;O), with round elements that are turned rather than moulded (Esoteric).</p>
+        <p><strong>One soft gesture per object.</strong> A radius, a dome or a sculpted lid: the space-age curve (Brionvega, Teleavia), used once.</p></div>
+      <div class="rule"><h3 class="mono">Material</h3>
+        <p><strong>Billet over sheet.</strong> Thick edges, visible machining direction, turned beads on every disc.</p>
+        <p><strong>Three finishes at most per object:</strong> one satin body, one polished part, one glass. The roles map onto these.</p></div>
+      <div class="rule"><h3 class="mono">Colour</h3>
+        <p><strong>Colour in the material, never applied on top.</strong> Anodised, lacquered or tinted through.</p>
+        <p><strong>One accent, used once</strong> (Rams), except in Dopamine Deco, where the whole body is the colour (Brionvega).</p></div>
+      <div class="rule"><h3 class="mono">Light</h3>
+        <p><strong>Lit:</strong> one large soft key, with polished parts catching a clean highlight.</p>
+        <p><strong>Night:</strong> a low rim light that draws edges only (the Ricoh render). Emission comes from behind glass (McIntosh), or as a single line (Verč).</p></div>
+      <div class="rule"><h3 class="mono">Type</h3>
+        <p><strong>Engraved or printed, small, mono-weight.</strong> Caps labels on a grid (Designnina, Teenage Engineering). Track text stays on the screen; the body carries only legends.</p></div>
+      <div class="rule"><h3 class="mono">Detail</h3>
+        <p><strong>Honest mechanism.</strong> Show the arm's bearing, the carriage track, the fasteners (Revox, Turnbull).</p>
+        <p><strong>Small precise signals:</strong> a single red lens point, status LEDs, a dot grille on a module.</p></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ FACES -->
+  <section>
+    <div class="sechead">
+      <h2>What this suggests for the rethinks</h2>
+      <p>Starting points for the two faces you asked to rethink. Nothing is modelled yet.</p>
+    </div>
+    <div class="faces">
+      <div class="face"><h3>Instrument</h3><p>Make the record the hero. The plinth shrinks to a thin turned base, as on the Esoteric. The arm becomes a brushed bridge to a small control block (the Unnamed Turntable). The screen and the dot grille sit in that block, behind glass.</p></div>
+      <div class="face"><h3>Plate</h3><p>The record as an object, with the machine almost gone (PP-1). A milled disc of light under the record, lit from below. Artwork on the label. Hardly any hardware.</p></div>
+      <div class="face"><h3>Lathe</h3><p>A Revox-grade carriage on a straight track (Beogram 4000), with the cutting head visible.</p></div>
+      <div class="face"><h3>Needle and Scope</h3><p>Meter windows in black glass (McIntosh) and phosphor behind a graticule. Each is a tile in Designnina's grid language.</p></div>
+      <div class="face"><h3>Cover and Sleeve</h3><p>A 12-inch square object (SL-10). The record collection is part of the object (GRID).</p></div>
+    </div>
+    <p class="note">Sources: Behance, Dribbble and designboom, plus Wikipedia for the classics. I skipped Yanko Design because it blocks automated browsing with a bot check. No photos are copied here; each card links to the original. The colour strips are my own swatches of each source's palette, not samples taken from it.</p>
+  </section>
+</div>
+<script>
+const SECTIONS = [
+  ["canon", "The canon, 1965–1980", "The originals the style comes from: what high-tech looked like when hi-fi was new and space travel was on TV."],
+  ["today", "Highcraft today", "Current objects where the making is the message: solid billet, machined surfaces, mechanisms worth looking at."],
+  ["concepts", "Concepts on Behance", "Industrial-design concepts close to our brief: record players rendered as objects, most of them 3D renders like ours."],
+  ["panels", "Panels and screens", "Hardware panels seen face-on, the same view as our TV."],
+  ["cd", "CD players", "Inventive CD players: a candidate for a future face."],
+  ["finds", "Your finds", "References you added."],
+];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+const safeHex = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || "") ? c : null);
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+let refs = [], filter = "all", canWrite = false, db = null;
+try { filter = localStorage.getItem("refFilter") || "all"; } catch (e) {}
+const lib = document.getElementById("library"), state = document.getElementById("dbstate");
+
+function filters() {
+  const opts = [["all", "All"], ["keep", "Kept"], ["open", "Undecided"], ["drop", "Dropped"]];
+  document.getElementById("filters").innerHTML = opts.map(([k, l]) => `<button data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("");
+}
+function card(r) {
+  const sw = (r.swatches || []).map(safeHex).filter(Boolean);
+  const v = r.verdict === "keep" || r.verdict === "drop" ? r.verdict : "";
+  const dis = canWrite ? "" : "disabled";
+  return `<div class="card ${v}" data-id="${esc(r.id)}">
+    <span class="src mono">${esc(r.source || host(r.url))}</span>
+    <h3><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></h3>
+    ${r.meta ? `<div class="meta">${esc(r.meta)}</div>` : ""}
+    ${sw.length ? `<div class="strip">${sw.map((c) => `<i style="background:${c}"></i>`).join("")}</div>` : ""}
+    ${(r.take || []).length ? `<div class="take mono">Take</div><ul>${r.take.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${r.use ? `<div class="use"><b>Lands in:</b> ${esc(r.use)}</div>` : ""}
+    <div class="verdict">
+      <button data-v="keep" aria-pressed="${v === "keep"}" ${dis}>Keep</button>
+      <button data-v="drop" aria-pressed="${v === "drop"}" ${dis}>Drop</button>
+      <span class="meta by">${r.by === "you" ? "added by you" : ""}</span>
+    </div>
+    <textarea class="note-in" rows="1" placeholder="Your note" ${dis}>${esc(r.note || "")}</textarea>
+  </div>`;
+}
+function render() {
+  filters();
+  const show = (r) => filter === "all" || (filter === "open" ? !r.verdict : r.verdict === filter);
+  lib.innerHTML = SECTIONS.map(([k, h, p]) => {
+    const rs = refs.filter((r) => (SECTIONS.some((s) => s[0] === r.section) ? r.section : "finds") === k && show(r));
+    if (!rs.length) return "";
+    return `<section><div class="sechead"><h2>${esc(h)} <span class="meta">${rs.length}</span></h2><p>${esc(p)}</p></div><div class="grid">${rs.map(card).join("")}</div></section>`;
+  }).join("");
+}
+document.getElementById("filters").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-f]");
+  if (!b) return;
+  filter = b.dataset.f;
+  try { localStorage.setItem("refFilter", filter); } catch (err) {}
+  render();
+});
+lib.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b || !db) return;
+  const id = b.closest(".card").dataset.id, r = refs.find((x) => x.id === id);
+  const v = r.verdict === b.dataset.v ? "" : b.dataset.v;
+  try { await db.collection("refs").doc(id).update({ verdict: v }); }
+  catch (err) { state.textContent = "Couldn't save that (" + err.code + ")."; }
+});
+lib.addEventListener("change", async (e) => {
+  if (!e.target.classList.contains("note-in") || !db) return;
+  const id = e.target.closest(".card").dataset.id;
+  try { await db.collection("refs").doc(id).update({ note: e.target.value.trim() }); }
+  catch (err) { state.textContent = "Couldn't save that note (" + err.code + ")."; }
+});
+document.getElementById("add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, msg = document.getElementById("addmsg");
+  const url = f.url.value.trim();
+  if (!/^https?:\/\//i.test(url)) { msg.textContent = "Needs an http(s) link."; return; }
+  const take = f.take.value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const id = "u-" + Date.now().toString(36);
+  try {
+    await db.collection("refs").doc(id).set({ id, url, title: f.title.value.trim(), section: f.section.value, take, by: "you", added: new Date().toISOString(), verdict: "keep" });
+    f.reset();
+    f.section.value = "finds";
+    msg.textContent = "Added.";
+  } catch (err) {
+    msg.textContent = err.code === "quota_exceeded" ? "The library is full." : "Couldn't add it (" + err.code + ").";
+  }
+});
+
+render();
+(async () => {
+  db = await claude.use("db");
+  if (!db) { state.textContent = "The library isn't available in this view."; return; }
+  const user = await claude.use("user");
+  canWrite = (user ? await user.can("data.write") : null) !== false;
+  const form = document.getElementById("add");
+  form.section.innerHTML = SECTIONS.map(([k, h]) => `<option value="${k}" ${k === "finds" ? "selected" : ""}>${esc(h)}</option>`).join("");
+  form.hidden = !canWrite;
+  db.collection("refs").onSnapshot((snap) => {
+    refs = snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => String(a.added || "").localeCompare(String(b.added || "")));
+    const n = (v) => refs.filter((r) => r.verdict === v).length;
+    state.textContent = refs.length ? `${refs.length} references · ${n("keep")} kept · ${n("drop")} dropped` : "The library is empty.";
+    render();
+  }, (err) => { state.textContent = "The library stopped updating (" + err.code + "). Reload to reconnect."; });
+})();
+</script>
+</body>
+</html>

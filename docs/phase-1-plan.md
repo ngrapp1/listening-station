@@ -103,3 +103,5 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Rethink before detailing:** Instrument (the meter bridge read as dense and generic) and Plate (read like a chart).
 - **Themes:** the role system is right. Added roles: controls (knobs, dial, buttons, cue lever), trim and bezels, grille and perforation.
 - **Next:** a reference board of the Highcraft x 70s space-age language, for the owner to react to before any modelling.
+- **Reference library (5 October 2026):** a living board at https://claude.ai/artifact/3uyaCVXzcTXDq3KoX8gWyz. References live in the page's database (collection `refs`); `design/references.json` is the seed copy kept in git. The owner adds finds and marks keep or drop. Read the library, especially the kept cards and the owner's notes, before every design pass. Sources: Behance, Dribbble, designboom, Wikipedia. Yanko Design blocks automated browsing.
+- **CD players** are now a candidate for a future face (owner, 5 October 2026); they have their own section in the library.
