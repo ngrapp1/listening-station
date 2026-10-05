@@ -72,3 +72,15 @@ The Phase 0 soak dropped 2 frames in 10 minutes on the debug face. Milestone 1 m
 ## Live 3D (5 October 2026)
 
 The owner approved design v2's direction and chose to render the Blender model live in the app instead of 2D SDF shapes: export to glTF, a WebGPU 3D engine in the face, orthographic top-down. PLAN.md §3c is updated. Next: a spike proving the exported model renders at 4K within the frame budget with the dither and present pass intact, then continued form refinement in Blender.
+
+## Next: materials, lighting and effects (owner, 5 October 2026)
+
+With the 3D face wired, the owner wants a detail-oriented pass on materials and light before more form work:
+- physically based materials per finish (bead-blasted, satin anodised, polished, machined, black glass, vinyl)
+- contact shadows and ambient occlusion
+- reflections (screen-space, environment)
+- soft area-light shadows, and ray-traced effects where WebGPU allows
+- the face's dither and present pass on the 3D output
+- Night emissives (rim arcs) and the red playhead as real emissive materials
+
+Each step is measured against the 8 ms budget and the zero-drop soak.
