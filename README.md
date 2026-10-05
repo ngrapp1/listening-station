@@ -2,7 +2,7 @@
 
 A full-screen hi-fi display for the 50" TCL mini-LED TV: a top-down record-player instrument driven by whatever the PC plays. Tauri 2 app, Rust engine plus a WebView2 face. The specification is [PLAN.md](PLAN.md); [CLAUDE.md](CLAUDE.md) says how the work is done. The style references are in [references/](references/).
 
-**Status:** Phase 0 (skeleton and tuning system) passes every check on the PC except autostart at Windows start, which is under investigation. See [docs/phase-0.md](docs/phase-0.md).
+**Status:** Phase 0 (skeleton and tuning system) is done: every check passed on the PC. See [docs/phase-0.md](docs/phase-0.md). Next is Phase 1 (instrument renderer, Cover and Sleeve).
 
 ## Layout
 
