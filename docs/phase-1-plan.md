@@ -101,4 +101,5 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Family: separate instruments.** Each face is its own designed object, not a module in one plinth.
 - **Style direction for the whole family:** extremely high craft, "Highcraft", mixed with 1970s science-fiction space-age design. Objects are designed, not assembled.
 - **Rethink before detailing:** Instrument (the meter bridge read as dense and generic) and Plate (read like a chart).
-- **Themes:** the role system is right but needs more roles.
+- **Themes:** the role system is right. Added roles: controls (knobs, dial, buttons, cue lever), trim and bezels, grille and perforation.
+- **Next:** a reference board of the Highcraft x 70s space-age language, for the owner to react to before any modelling.
