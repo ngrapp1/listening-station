@@ -1,0 +1,61 @@
+# Phase 1 — Instrument renderer, Cover and Sleeve: build plan
+
+Scope (PLAN.md §5): the full instrument from §3c in Night and Lit, with the motion rules and checks from §3d, driving the Cover and Sleeve faces. Pressings are Phase 2b; the signal-cut groove and its cache are Phase 2.
+
+## The instrument, from the references
+
+Top-down plinth built from modular panels on a grid with hairline part lines (03, 09). Platter left of centre, near full height. Tonearm pivot upper right of the platter, on a turned bearing plate with an engraved scale (04). A pill-shaped black-glass display window with a dot-matrix readout and a dial below it, upper right (03, 07). Concentric machined ridges as surface texture (05, 06). Visible fasteners with concentric machining (06). Night state: body nearly black, light carried by the platter rim arcs, the dot-matrix and one red point (10). Brand marks from the references are not reproduced.
+
+## How it renders
+
+- **Two layers.**
+  - The static body (plinth, panels, fasteners, ridges, engraved labels) is rendered once into a cached `rgba16float` texture, and again only when a parameter, the light state or the colourway changes.
+  - The moving parts (disc, label, tonearm, emissives, dot-matrix) are drawn over it every frame.
+  - This is what keeps 4K under 8 ms.
+- **Every part is a 2D signed-distance shape with a height profile.** Normals come from the height, lit by one large area light, with contact occlusion from the height field (§3c). Edges are anti-aliased analytically.
+- **Artwork becomes a texture.**
+  - The label is drawn from a polar copy of the artwork with prefix sums along the angle. Rotational motion blur is then an exact box integral over the frame's exposure in two lookups: analytic, not sampled (§3d).
+  - Blur length scales with radius automatically.
+- **Rotation comes from the audio clock** (engine `clock_s`), interpolated between analysis frames, never from frame count.
+- **Motion is simulated bodies on the existing fixed-step loop** (`motion.ts`): platter (torque-limited spin-up, friction coast solved to land the label upright), tonearm (cue lift, swing, damped cue-down, inertial seeks), light (raise and lower over seconds), dot-matrix (per-dot response with stagger).
+- **Tonearm geometry is real.**
+  - *Pivoted:* effective length, pivot-to-spindle distance and offset angle, so the arm angle follows from the groove radius.
+  - *Linear:* a carriage along the radius.
+  - *None:* the red playhead mark on the groove.
+  - Track position maps to the groove radius between lead-in and lead-out. The plinth layout swaps the arm mount for a panel when the arm type changes, so nothing is left orphaned.
+- **Colourway:** for now, one tint from the artwork's mean colour in OKLab, crossfaded in OKLab over seconds. The full palette clustering arrives with Pressings in Phase 2b and replaces it.
+- **Every value is in the registry.** That includes layout grid, part dimensions, materials, light, physics constants and stimulation caps. The literal lint stays on.
+
+## Milestones (each ends with a look on the TV from the chair)
+
+1. **Skeleton and timing.** Instrument face, static-layer cache, artwork texture upload, GPU pass timing via WebGPU timestamp queries, shown in the panel. Plinth panels and the platter as flat shapes. *Measured:* GPU ms per frame at 4K.
+2. **Platter and disc.** Clock-driven rotation, spin-up and coast-to-upright, label with analytic blur, groove surface (pitch, ridges, the fixed reflection wedge). *Measured:* rpm against the audio clock, label angle at rest.
+3. **Tonearm.** All three types with their geometry and motion; the plinth adapts. *Judged:* motion quality from the chair.
+4. **Light and material.** Night and Lit, area light, bevels, grain, colourway tint and crossfade. *Judged:* look; *measured:* banding (dither) and luminance caps.
+5. **Display and detail.** Dot-matrix readout (track, format, state), engraved labels, strobe ring, registration marks, run-out inscription. *Judged:* walk-up detail.
+6. **Choreography and Sleeve.** Track-change sequence (about 4 s, one thing moves at a time, rapid skips collapse), the Sleeve face on pause, stimulation-budget logging. *Measured:* stimulation caps.
+7. **Acceptance.** `scripts/phase1-check.mjs`:
+   - Rotation: reference frames at timed intervals, label angle found by image analysis, then rpm.
+   - Upright stop to 0.1°.
+   - GPU frame time.
+   - A 10-minute soak for dropped frames and p99.9.
+
+## Phase 1 acceptance checks (PLAN.md §5 and §3d)
+
+- Rotation measured from screen captures is 33⅓ rpm ±0.5% (and ±0.1% against the audio clock).
+- Pause stops with the label upright, within 0.1°.
+- No visible judder at the rim (owner, from the chair).
+- Frame time under 8 ms at 4K (GPU timestamp).
+- 10 minutes of playback: zero dropped frames, p99.9 under 1.5× the frame period.
+- Default presets stay inside the stimulation caps.
+
+## Known risk
+
+The Phase 0 soak dropped 2 frames in 10 minutes on the debug face. Milestone 1 measures this again on the new face before anything heavy is added.
+
+## Owner decisions (5 October 2026)
+
+1. **WebGPU only for the instrument faces.** If WebGPU fails, the app falls back to the debug face, which keeps its WebGL2 twin, and says why.
+2. **Groove:** Phase 1 builds the physical groove surface. The signal-cut groove and its cache come in Phase 2.
+3. **Layout:** the reference's arrangement (platter left, pivoted arm, pill display and dial upper right, modular panels), designed as our own with every position in the registry and no brand marks.
+4. **Check-ins:** at milestones 2, 4 and 7.
