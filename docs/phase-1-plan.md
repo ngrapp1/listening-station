@@ -68,3 +68,7 @@ The Phase 0 soak dropped 2 frames in 10 minutes on the debug face. Milestone 1 m
 - **Form:** "it feels childish and cheap". The parts lack the references' craft: fasteners, recesses, engraved labels, a properly formed arm with bearing, headshell, cue lever and rest, layered covers. Lighting and colour tuning stop here.
 
 **Decision:** design the instrument first as a still in Blender, iterating with the owner until the form is right (Claude proposes, the owner judges). Then decide how the app renders it: baked top-down layers relit live, or SDF built to match. Milestones 5–7 wait for that.
+
+## Live 3D (5 October 2026)
+
+The owner approved design v2's direction and chose to render the Blender model live in the app instead of 2D SDF shapes: export to glTF, a WebGPU 3D engine in the face, orthographic top-down. PLAN.md §3c is updated. Next: a spike proving the exported model renders at 4K within the frame budget with the dither and present pass intact, then continued form refinement in Blender.

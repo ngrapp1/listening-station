@@ -104,7 +104,7 @@ Derived from the owner's reference set: monochrome industrial design with expose
 
 **Data carried by the object.** Rim light arcs show track progress. Strobe dots show sample-rate lock. The tonearm (or the bare playhead mark) is the track position, computed from the real geometry of the selected arm type.
 
-**Rendering approach.** No 3D engine. Every part is a 2D signed-distance shape with a height profile, giving normals for bevels and ridges, lit by one area light, with contact occlusion from the height field. Resolution-independent and fully parameterised.
+**Rendering approach.** (Owner decision, 5 October 2026; replaces "no 3D engine, 2D SDF parts".) The instrument is designed as a real-scale 3D model in Blender (`design/instrument_model.py`), exported as glTF and rendered live in the face by a WebGPU 3D engine with an orthographic top-down camera. Moving parts move the real geometry. One area light (Lit) and rim light plus emissives (Night) are real lights. Data-driven surfaces (the analytically blurred label, the groove, the rim arcs, the dot-matrix) are custom materials on those objects. The face keeps the 16-bit float target, dither and present pass.
 
 **Mini-LED note.** Night mode puts bright emissive shapes on near-black, the worst case for blooming. Give emissive elements soft falloff, keep the body slightly above black, and cap emissive peak luminance. Tune on the panel.
 
