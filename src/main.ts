@@ -63,13 +63,17 @@ async function main() {
       errBox.textContent = String(e);
       throw e;
     }
-    // Instrument faces need WebGPU: show the debug face and say why.
-    console.warn(`${face.name} face needs WebGPU:`, e);
+    // Instrument faces need WebGPU (no GLSL twin): show the debug face and
+    // say why. A fresh canvas, since the failed attempt may hold a context.
+    console.warn(`${face.name} face could not start:`, e);
     face.dispose();
     face = new DebugFace(host, params);
-    canvas = document.getElementById("gl") as HTMLCanvasElement;
+    const used = document.getElementById("gl") as HTMLCanvasElement;
+    canvas = used.cloneNode() as HTMLCanvasElement;
+    used.replaceWith(canvas);
     renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);
-    errBox.textContent = `The ${boot.face} face needs WebGPU, which is unavailable; showing the debug face.`;
+    errBox.textContent = `The ${boot.face} face could not start; showing the debug face.
+${e}`;
   }
   canvas = document.getElementById("gl") as HTMLCanvasElement;
 
@@ -93,6 +97,7 @@ async function main() {
     artworkBitmap(m)
       .then(async (img) => {
         if (h !== artHash) return;
+        face.onArtwork?.(img);
         renderer.setArtwork(img);
         const id = ++polarId;
         if (!polarWorker) return;

@@ -1,11 +1,12 @@
 // The instrument faces (PLAN.md §4: Cover, later Sleeve and Lathe). The
 // object is drawn in the shader; HTML carries only annotation.
-// Milestone 3: platter on the audio clock with analytic label blur, and the
-// tonearm (pivoted, linear or none) following the track position. Light and
-// display come in later milestones.
+// Milestone 4: platter on the audio clock with analytic label blur, the
+// tonearm following the track position, Night and Lit light states and the
+// artwork's colourway. The display comes in a later milestone.
 
 import "./instrument.css";
-import { AudioClock, FixedStep, Platter } from "../../motion";
+import { AudioClock, FixedStep, Platter, Spring } from "../../motion";
+import { Colourway } from "./colourway.ts";
 import { armAngle, offsetAngle, Tonearm } from "./arm.ts";
 import type { Params } from "../../params";
 import type { AppState, Frame, MediaState } from "../../types";
@@ -32,6 +33,9 @@ export class InstrumentFace implements Face {
   private sim = new FixedStep();
   private arm = new Tonearm(0);
   private armType = -1;
+  /// Light level: 0 Night, 1 Lit; raised and lowered like a physical light.
+  private light = new Spring(0);
+  private colourway = new Colourway();
   diagText = "";
 
   constructor(
@@ -86,6 +90,10 @@ export class InstrumentFace implements Face {
 
   onState(_s: AppState) {}
 
+  onArtwork(img: ImageBitmap | null) {
+    this.colourway.setArtwork(img);
+  }
+
   tick(frameDt: number): number[] {
     const P = this.params;
     const t = this.clock.tick(frameDt, performance.now(), P.num("motion.clock_lock_s"), P.num("motion.clock_max_slew"), CLOCK_JUMP_S);
@@ -120,16 +128,25 @@ export class InstrumentFace implements Face {
       seek: P.num("motion.arm_seek"),
       swingLift: P.num("motion.arm_swing_lift"),
     };
-    const alpha = this.sim.run(frameDt, P.num("motion.sim_rate_hz"), (dt) => this.arm.step(dt, arm.target, arm.travel, wantLift, motion));
+    // Critically damped light: within 5 % of its target after light.transition_s
+    // (a critically damped spring settles to 5 % in 4.74 / omega).
+    const lightHz = 4.74 / (2 * Math.PI * P.num("light.transition_s"));
+    const alpha = this.sim.run(frameDt, P.num("motion.sim_rate_hz"), (dt) => {
+      this.arm.step(dt, arm.target, arm.travel, wantLift, motion);
+      this.light.step(P.num("light.state"), dt, lightHz, 1);
+    });
+    const tint = this.colourway.step(frameDt, P.num("palette.tint_chroma"), P.num("palette.chroma_ref"), P.num("palette.tint_lightness"), P.num("palette.crossfade_s"));
+    const progress = this.duration > 0 ? Math.min(1, Math.max(0, this.position / this.duration)) : 0;
 
     this.diag.textContent = P.num("system.show_diagnostics") ? this.diagText : "";
-    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, 0];
+    const level = Math.min(1, Math.max(0, this.light.at(alpha)));
+    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, progress, level, ...tint];
   }
 
   /// Measured state for the acceptance checks (scripts/phase1-check.mjs).
   report() {
     const t = this.clock.now;
-    return { clock_s: t, engine_clock_s: this.clock.engine(performance.now()), revolutions: this.platter.angle(t) / (2 * Math.PI), rpm: (this.platter.omega(t) * 60) / (2 * Math.PI), playing: this.platter.playing, arm_pos: this.arm.pos.x, arm_lift: this.arm.lift };
+    return { clock_s: t, engine_clock_s: this.clock.engine(performance.now()), revolutions: this.platter.angle(t) / (2 * Math.PI), rpm: (this.platter.omega(t) * 60) / (2 * Math.PI), playing: this.platter.playing, arm_pos: this.arm.pos.x, arm_lift: this.arm.lift, light: this.light.x };
   }
 
   layout(_viewW: number, _viewH: number) {}

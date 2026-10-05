@@ -744,54 +744,6 @@ default = 3.0
 unit = "px@2160"
 
 [[param]]
-id = "instrument.part_line_luma"
-label = "Part line luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.05
-step = 0.0005
-default = 0.004
-unit = "linear"
-
-[[param]]
-id = "instrument.body_luma"
-label = "Body luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.02
-unit = "linear"
-
-[[param]]
-id = "instrument.strip_luma"
-label = "Lower strip luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.024
-unit = "linear"
-
-[[param]]
-id = "instrument.column_luma"
-label = "Right column luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.017
-unit = "linear"
-
-[[param]]
 id = "instrument.platter_x"
 label = "Platter centre x"
 group = "instrument"
@@ -826,18 +778,6 @@ max = 0.5
 step = 0.001
 default = 0.392
 unit = "of plinth height"
-
-[[param]]
-id = "instrument.platter_luma"
-label = "Platter luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.012
-unit = "linear"
 
 [[param]]
 id = "instrument.disc_r"
@@ -900,18 +840,6 @@ default = 0.007
 unit = "of plinth height"
 
 [[param]]
-id = "instrument.spindle_luma"
-label = "Spindle luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.5
-step = 0.001
-default = 0.05
-unit = "linear"
-
-[[param]]
 id = "instrument.pivot_x"
 label = "Tonearm pivot x"
 group = "instrument"
@@ -946,18 +874,6 @@ max = 0.2
 step = 0.001
 default = 0.12
 unit = "of plinth height"
-
-[[param]]
-id = "instrument.pivot_plate_luma"
-label = "Pivot plate luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.026
-unit = "linear"
 
 [[param]]
 id = "instrument.housing_x"
@@ -1008,18 +924,6 @@ default = 0.298
 unit = "of plinth height"
 
 [[param]]
-id = "instrument.housing_luma"
-label = "Display housing luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.022
-unit = "linear"
-
-[[param]]
 id = "instrument.window_y"
 label = "Display window centre y"
 group = "instrument"
@@ -1056,18 +960,6 @@ default = 0.18
 unit = "of plinth height"
 
 [[param]]
-id = "instrument.window_luma"
-label = "Display glass luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.05
-step = 0.0002
-default = 0.002
-unit = "linear"
-
-[[param]]
 id = "instrument.dial_y"
 label = "Dial centre y"
 group = "instrument"
@@ -1090,21 +982,6 @@ max = 0.12
 step = 0.001
 default = 0.065
 unit = "of plinth height"
-
-[[param]]
-id = "instrument.dial_luma"
-label = "Dial luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.2
-step = 0.0005
-default = 0.03
-unit = "linear"
-
-# ------------------------------------------------------- platter and groove
-# PLAN.md §3d (platter motion, audio clock) and §4 (groove, reflection wedge).
 
 [[param]]
 id = "motion.platter_rpm"
@@ -1372,42 +1249,6 @@ default = 0.012
 unit = "of plinth height"
 
 [[param]]
-id = "instrument.arm_luma"
-label = "Arm luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.3
-step = 0.001
-default = 0.05
-unit = "linear"
-
-[[param]]
-id = "instrument.headshell_luma"
-label = "Headshell luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.3
-step = 0.001
-default = 0.04
-unit = "linear"
-
-[[param]]
-id = "instrument.counter_luma"
-label = "Counterweight luminance"
-group = "instrument"
-scope = "global"
-type = "float"
-min = 0.0
-max = 0.3
-step = 0.001
-default = 0.045
-unit = "linear"
-
-[[param]]
 id = "instrument.arm_shadow"
 label = "Arm shadow strength"
 group = "instrument"
@@ -1634,6 +1475,605 @@ max = 1.0
 step = 0.01
 default = 0.85
 unit = "×"
+
+# ------------------------------------------------------- light and material
+# PLAN.md §3c: one large soft area light (Lit) or rim light and emissives
+# (Night), one material family separated by finish, monochrome colourway.
+# Part tones multiply the lit variant's albedo.
+
+[[param]]
+id = "light.state"
+label = "Light state"
+group = "light"
+scope = "global"
+type = "enum"
+options = ["night", "lit"]
+default = "night"
+
+[[param]]
+id = "light.variant"
+label = "Lit variant"
+group = "light"
+scope = "global"
+type = "enum"
+options = ["graphite", "white"]
+default = "graphite"
+
+[[param]]
+id = "light.transition_s"
+label = "Light raise/lower time"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.5
+max = 20.0
+step = 0.1
+default = 4.0
+unit = "s"
+
+[[param]]
+id = "light.graphite_albedo"
+label = "Graphite albedo"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.05
+unit = "×"
+
+[[param]]
+id = "light.white_albedo"
+label = "White albedo"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.5
+unit = "×"
+
+[[param]]
+id = "light.polished_albedo"
+label = "Polished metal albedo (arm, spindle)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.35
+unit = "×"
+
+[[param]]
+id = "light.glass_albedo"
+label = "Black glass albedo"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.001
+default = 0.01
+unit = "×"
+
+[[param]]
+id = "light.glass_reflect"
+label = "Black glass reflection"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.001
+default = 0.06
+unit = "linear"
+
+[[param]]
+id = "light.intensity"
+label = "Light intensity"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "light.ambient"
+label = "Ambient fill"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.25
+unit = "×"
+
+[[param]]
+id = "light.azimuth_deg"
+label = "Light direction"
+group = "light"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 1.0
+default = -125.0
+unit = "° screen, -90 = up"
+
+[[param]]
+id = "light.elevation_deg"
+label = "Light elevation"
+group = "light"
+scope = "global"
+type = "float"
+min = 5.0
+max = 89.0
+step = 1.0
+default = 55.0
+unit = "°"
+
+[[param]]
+id = "light.gradient"
+label = "Broad gradient across the object"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.35
+unit = "×"
+
+[[param]]
+id = "light.chamfer_px"
+label = "Chamfer width"
+group = "light"
+scope = "global"
+type = "float"
+min = 1.0
+max = 20.0
+step = 0.5
+default = 4.0
+unit = "px@2160"
+
+[[param]]
+id = "light.chamfer_angle_deg"
+label = "Chamfer angle"
+group = "light"
+scope = "global"
+type = "float"
+min = 5.0
+max = 85.0
+step = 1.0
+default = 45.0
+unit = "°"
+
+[[param]]
+id = "light.specular"
+label = "Chamfer highlight strength"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 0.5
+unit = "linear"
+
+[[param]]
+id = "light.shininess"
+label = "Chamfer highlight sharpness"
+group = "light"
+scope = "global"
+type = "float"
+min = 2.0
+max = 1000.0
+step = 1.0
+default = 80.0
+unit = "exponent"
+
+[[param]]
+id = "light.ao_px"
+label = "Contact shadow width"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 80.0
+step = 0.5
+default = 16.0
+unit = "px@2160"
+
+[[param]]
+id = "light.ao_strength"
+label = "Contact shadow strength"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.45
+unit = "×"
+
+[[param]]
+id = "light.ridge_pitch_px"
+label = "Machined ridge pitch"
+group = "light"
+scope = "global"
+type = "float"
+min = 1.0
+max = 12.0
+step = 0.1
+default = 3.0
+unit = "px@2160"
+
+[[param]]
+id = "light.ridge_contrast"
+label = "Machined ridge contrast"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.12
+unit = "×"
+
+[[param]]
+id = "light.night_body"
+label = "Night body luminance"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.05
+step = 0.0005
+default = 0.006
+unit = "linear"
+
+[[param]]
+id = "light.night_rim"
+label = "Night rim light on edges"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.001
+default = 0.05
+unit = "linear"
+
+[[param]]
+id = "light.night_rim_azimuth_deg"
+label = "Night rim light direction"
+group = "light"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 1.0
+default = 60.0
+unit = "° screen"
+
+[[param]]
+id = "light.night_rim_elevation_deg"
+label = "Night rim light elevation"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 60.0
+step = 0.5
+default = 12.0
+unit = "°"
+
+[[param]]
+id = "light.night_rim_power"
+label = "Night rim light falloff"
+group = "light"
+scope = "global"
+type = "float"
+min = 1.0
+max = 64.0
+step = 0.5
+default = 6.0
+unit = "exponent"
+
+[[param]]
+id = "light.night_record"
+label = "Record luminance at night"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.5
+unit = "×"
+
+[[param]]
+id = "light.night_label"
+label = "Label brightness at night"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.35
+unit = "×"
+
+[[param]]
+id = "light.emissive_night"
+label = "Emissive level, Night"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "light.emissive_lit"
+label = "Emissive level, Lit"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.35
+unit = "×"
+
+[[param]]
+id = "palette.tint_chroma"
+label = "Colourway chroma"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.15
+step = 0.001
+default = 0.035
+unit = "OKLab C"
+
+[[param]]
+id = "palette.chroma_ref"
+label = "Artwork chroma for full tint"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.01
+max = 0.3
+step = 0.005
+default = 0.08
+unit = "OKLab C"
+
+[[param]]
+id = "palette.tint_lightness"
+label = "Colourway lightness"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.95
+step = 0.01
+default = 0.75
+unit = "OKLab L"
+
+[[param]]
+id = "palette.crossfade_s"
+label = "Colourway crossfade time"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.5
+max = 20.0
+step = 0.1
+default = 4.0
+unit = "s"
+
+[[param]]
+id = "palette.ground_tint"
+label = "Colourway on the ground"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "instrument.tone_body"
+label = "Main deck tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "instrument.tone_strip"
+label = "Lower strip tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.12
+unit = "×"
+
+[[param]]
+id = "instrument.tone_column"
+label = "Right column tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 0.85
+unit = "×"
+
+[[param]]
+id = "instrument.tone_platter"
+label = "Platter tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 0.9
+unit = "×"
+
+[[param]]
+id = "instrument.tone_pivot"
+label = "Pivot plate tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.2
+unit = "×"
+
+[[param]]
+id = "instrument.tone_housing"
+label = "Display housing tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.05
+unit = "×"
+
+[[param]]
+id = "instrument.tone_dial"
+label = "Dial tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.3
+unit = "×"
+
+[[param]]
+id = "instrument.tone_arm"
+label = "Arm tone"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "instrument.part_line_dark"
+label = "Part line darkening"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.3
+unit = "×"
+
+[[param]]
+id = "instrument.rim_arc_r"
+label = "Rim arc radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.9
+max = 1.0
+step = 0.001
+default = 0.985
+unit = "of platter radius"
+
+[[param]]
+id = "instrument.rim_arc_w"
+label = "Rim arc half-width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.001
+max = 0.02
+step = 0.0005
+default = 0.004
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.rim_arc_gap_deg"
+label = "Gap between rim arcs"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 60.0
+step = 0.5
+default = 16.0
+unit = "°"
+
+[[param]]
+id = "instrument.rim_arc_luma"
+label = "Rim arc luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 0.6
+unit = "linear"
+
+[[param]]
+id = "instrument.rim_arc_unlit"
+label = "Rim arc ahead of the playhead"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.08
+unit = "× of lit"
+
+[[param]]
+id = "instrument.rim_arc_count"
+label = "Rim arcs"
+group = "instrument"
+scope = "global"
+type = "int"
+min = 1
+max = 12
+step = 1
+default = 4
+unit = ""
 
 # ---------------------------------------------------------------------- engine
 
