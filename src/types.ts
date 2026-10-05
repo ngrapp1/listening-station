@@ -49,6 +49,8 @@ export interface Frame {
   level: Level;
   position_s: number;
   playing: boolean;
+  /// Recent stereo samples for the scope, interleaved L, R.
+  scope: number[];
 }
 
 export interface EngineStatus {

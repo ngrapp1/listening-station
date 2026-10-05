@@ -8,6 +8,7 @@ import "./instrument.css";
 import { AudioClock, FixedStep, Platter, Spring } from "../../motion";
 import { armAngle, offsetAngle, Tonearm, type Pt } from "./arm.ts";
 import type { ModelGeometry } from "../../gpu/three-renderer";
+import type { ScreenInfo } from "../../gpu/screen";
 import type { Params } from "../../params";
 import type { AppState, Frame, MediaState } from "../../types";
 import type { Face } from "../face";
@@ -30,6 +31,9 @@ export class InstrumentFace implements Face {
   private rate = 0;
   private available = false;
   private position = 0;
+  private media: MediaState | null = null;
+  private format = "";
+  private scope: number[] = [];
   private sim = new FixedStep();
   private arm = new Tonearm(0);
   private armType = -1;
@@ -61,9 +65,26 @@ export class InstrumentFace implements Face {
     this.clock.onFrame(f.clock_s, performance.now());
     this.playing = f.playing;
     this.position = f.position_s;
+    this.scope = f.scope ?? [];
+  }
+
+  /// What the instrument's screen shows (3D face).
+  screenInfo(): ScreenInfo {
+    const m = this.media;
+    return {
+      title: m?.available ? m.title : "",
+      artist: m?.artist ?? "",
+      album: m?.album ?? "",
+      position: this.position,
+      duration: this.duration,
+      playing: this.playing,
+      format: this.format,
+      scope: this.scope,
+    };
   }
 
   onMedia(m: MediaState) {
+    this.media = m;
     this.available = m.available;
     this.duration = m.available ? m.duration_s : 0;
   }
@@ -105,7 +126,13 @@ export class InstrumentFace implements Face {
     return { target, rest, beta, travel: type === 0 ? len : 1 };
   }
 
-  onState(_s: AppState) {}
+  onState(s: AppState) {
+    const f = s.engine.format;
+    const rpm = this.params.num("motion.platter_rpm");
+    this.format = f.sample_rate
+      ? `${(f.sample_rate / 1000).toFixed(1)} kHz${f.device_bits ? ` · ${f.device_bits}-bit` : ""} · ${f.locked ? "locked" : "resampled"} · ${rpm.toFixed(rpm % 1 ? 2 : 0)} rpm`
+      : "";
+  }
 
 
   tick(frameDt: number): number[] {

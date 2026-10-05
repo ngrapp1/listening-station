@@ -28,6 +28,8 @@ pub struct FrameMsg {
     pub level: crate::engine::level::LevelReading,
     pub position_s: f64,
     pub playing: bool,
+    /// Recent stereo samples for the scope, interleaved L, R.
+    pub scope: Vec<f32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -128,6 +130,7 @@ impl AppCore {
             store.f64("engine.metadata_poll_ms"),
             store.bool("engine.volume_compensation"),
         );
+        engine.set_scope_lowpass(store.f64("engine.scope_lowpass_hz"));
         let lan_on = store.bool("system.lan_panel");
         let (bus, _) = broadcast::channel(1024);
         let (lan, _) = watch::channel(lan_on);
@@ -187,9 +190,13 @@ impl AppCore {
                     } else if now - next > Duration::from_millis(250) {
                         next = now;
                     }
-                    let snap = c.engine.snapshot();
+                    let (scope_ms, scope_points) = {
+                        let st = c.store.lock().unwrap();
+                        (st.f64("engine.scope_ms"), st.f64("engine.scope_points") as usize)
+                    };
+                    let snap = c.engine.snapshot(scope_ms, scope_points);
                     seq += 1;
-                    let fm = FrameMsg { seq, clock_s: snap.clock_s, level: snap.level, position_s: snap.position_s, playing: snap.playing };
+                    let fm = FrameMsg { seq, clock_s: snap.clock_s, level: snap.level, position_s: snap.position_s, playing: snap.playing, scope: snap.scope };
                     *c.last_frame.lock().unwrap() = Some(fm.clone());
                     c.publish(OutEvent::Frame(fm));
                     if snap.media_seq != last_media {
@@ -285,6 +292,9 @@ impl AppCore {
         }
         if let Some(v) = values.get("engine.volume_compensation").and_then(|v| v.as_bool()) {
             self.engine.set_volume_compensation(v);
+        }
+        if let Some(v) = values.get("engine.scope_lowpass_hz").and_then(|v| v.as_f64()) {
+            self.engine.set_scope_lowpass(v);
         }
         if let Some(v) = values.get("system.lan_panel").and_then(|v| v.as_bool()) {
             let _ = self.lan.send(v);

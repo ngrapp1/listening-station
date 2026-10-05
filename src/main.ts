@@ -62,6 +62,7 @@ async function main() {
       // The live 3D instrument: the model drawn by three.js (PLAN.md §3c).
       const r = await ThreeRenderer.create(canvas, params);
       (face as InstrumentFace).setModelGeometry(r.geometry);
+      r.setScreenSource(() => (face as InstrumentFace).screenInfo());
       renderer = r;
     } else {
       renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);

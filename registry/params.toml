@@ -61,6 +61,10 @@ id = "instrument"
 label = "Instrument"
 
 [[group]]
+id = "display"
+label = "Display screen"
+
+[[group]]
 id = "engine"
 label = "Engine"
 
@@ -2067,7 +2071,200 @@ step = 0.05
 default = 2.2
 unit = "×"
 
-# ---------------------------------------------------------------------- engine
+# ---------------------------------------------------------------- display
+# The instrument's screen (black glass in the display module).
+
+[[param]]
+id = "display.px_per_mm"
+label = "Screen resolution"
+group = "display"
+scope = "global"
+type = "float"
+min = 2.0
+max = 12.0
+step = 0.5
+default = 5.0
+unit = "px per mm"
+
+[[param]]
+id = "display.luma"
+label = "Screen brightness"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 0.45
+unit = "linear, capped by emissive peak"
+
+[[param]]
+id = "display.secondary"
+label = "Secondary text level"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.1
+max = 1.0
+step = 0.01
+default = 0.55
+unit = "×"
+
+[[param]]
+id = "display.margin_mm"
+label = "Screen margin"
+group = "display"
+scope = "global"
+type = "float"
+min = 1.0
+max = 15.0
+step = 0.5
+default = 8.0
+unit = "mm"
+
+[[param]]
+id = "display.title_mm"
+label = "Title size"
+group = "display"
+scope = "global"
+type = "float"
+min = 2.0
+max = 12.0
+step = 0.1
+default = 6.0
+unit = "mm"
+
+[[param]]
+id = "display.body_mm"
+label = "Body text size"
+group = "display"
+scope = "global"
+type = "float"
+min = 1.5
+max = 8.0
+step = 0.1
+default = 3.8
+unit = "mm"
+
+[[param]]
+id = "display.small_mm"
+label = "Small text size"
+group = "display"
+scope = "global"
+type = "float"
+min = 1.0
+max = 6.0
+step = 0.1
+default = 3.0
+unit = "mm"
+
+[[param]]
+id = "display.leading"
+label = "Line spacing"
+group = "display"
+scope = "global"
+type = "float"
+min = 1.0
+max = 2.5
+step = 0.05
+default = 1.5
+unit = "×"
+
+[[param]]
+id = "display.line_mm"
+label = "Progress line width"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.1
+max = 1.5
+step = 0.05
+default = 0.35
+unit = "mm"
+
+[[param]]
+id = "display.tick_mm"
+label = "Playhead tick height"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.5
+max = 6.0
+step = 0.1
+default = 2.4
+unit = "mm"
+
+[[param]]
+id = "display.scope_gain"
+label = "Scope gain"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.1
+max = 8.0
+step = 0.05
+default = 0.6
+unit = "×"
+
+[[param]]
+id = "display.scope_alpha"
+label = "Scope trace intensity"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.02
+max = 1.0
+step = 0.01
+default = 0.12
+unit = "×"
+
+[[param]]
+id = "display.scope_line_mm"
+label = "Scope line width"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.05
+max = 1.0
+step = 0.01
+default = 0.22
+unit = "mm"
+
+[[param]]
+id = "display.scope_persistence_s"
+label = "Scope persistence"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.02
+max = 3.0
+step = 0.01
+default = 0.35
+unit = "s"
+
+[[param]]
+id = "display.scope_agc_s"
+label = "Scope automatic gain time"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.2
+max = 20.0
+step = 0.1
+default = 2.0
+unit = "s"
+
+[[param]]
+id = "display.scope_floor"
+label = "Scope gain floor"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.001
+max = 0.5
+step = 0.001
+default = 0.02
+unit = "full scale"
 
 [[param]]
 id = "engine.level_window_ms"
@@ -2124,6 +2321,45 @@ preset = false
 # PLAN.md §6: on devices whose volume is applied in software, loopback is
 # scaled by the Windows volume slider. Measured on the owner's HDMI output:
 # a -18 dBFS tone read -26.26 at a -8.26 dB slider setting.
+[[param]]
+id = "engine.scope_ms"
+label = "Scope window"
+group = "engine"
+scope = "global"
+type = "float"
+min = 2.0
+max = 40.0
+step = 0.5
+default = 20.0
+unit = "ms"
+preset = false
+
+[[param]]
+id = "engine.scope_lowpass_hz"
+label = "Scope low-pass"
+group = "engine"
+scope = "global"
+type = "float"
+min = 20.0
+max = 4000.0
+step = 5.0
+default = 150.0
+unit = "Hz"
+preset = false
+
+[[param]]
+id = "engine.scope_points"
+label = "Scope points per frame"
+group = "engine"
+scope = "global"
+type = "int"
+min = 32
+max = 1024
+step = 1
+default = 256
+unit = ""
+preset = false
+
 [[param]]
 id = "engine.volume_compensation"
 label = "Undo Windows volume in loopback"

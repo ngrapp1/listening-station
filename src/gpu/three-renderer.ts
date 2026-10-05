@@ -6,11 +6,12 @@
 // lift the arm, and set the light level.
 
 import * as THREE from "three/webgpu";
-import { positionLocal, texture, vec2 } from "three/tsl";
+import { positionLocal, texture, uniform, vec2 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Params } from "../params";
 import type { FrameInputs, Renderer } from "./renderer";
+import { Screen, type ScreenInfo } from "./screen";
 
 const MM = 0.001;
 
@@ -54,6 +55,11 @@ export class ThreeRenderer implements Renderer {
   private labelMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.6 });
   private artTex: THREE.Texture | null = null;
   private gpu: number[] = [];
+  private screen?: Screen;
+  private screenTex?: THREE.CanvasTexture;
+  private screenSource?: () => ScreenInfo;
+  private screenLevel = uniform(0);
+  private lastDraw = 0;
 
   private constructor(
     canvas: HTMLCanvasElement,
@@ -102,6 +108,27 @@ export class ThreeRenderer implements Renderer {
     const label = gltf.scene.getObjectByName("label") as THREE.Mesh;
     label.material = this.labelMat;
     this.setArtwork(null);
+
+    // The screen: the display glass shows a canvas as emission, mapped over
+    // the glass's footprint (three's -z is up on screen).
+    const glass = gltf.scene.getObjectByName("display_glass") as THREE.Mesh;
+    glass.geometry.computeBoundingBox();
+    const b = glass.geometry.boundingBox!;
+    this.screen = new Screen((b.max.x - b.min.x) / MM, (b.max.z - b.min.z) / MM, this.params);
+    this.screenTex = new THREE.CanvasTexture(this.screen.canvas);
+    this.screenTex.colorSpace = THREE.SRGBColorSpace;
+    this.screenTex.flipY = false;
+    const uv = vec2(positionLocal.x.sub(b.min.x).div(b.max.x - b.min.x), positionLocal.z.sub(b.min.z).div(b.max.z - b.min.z));
+    // Self-lit: the environment must not grey out the black (a controlled
+    // glass reflection comes with the materials pass).
+    const screenMat = new THREE.MeshBasicNodeMaterial();
+    screenMat.colorNode = texture(this.screenTex, uv).rgb.mul(this.screenLevel);
+    glass.material = screenMat;
+  }
+
+  /// Where the screen's content comes from (the face).
+  setScreenSource(fn: () => ScreenInfo) {
+    this.screenSource = fn;
   }
 
   setShaders(): string | null {
@@ -169,6 +196,14 @@ export class ThreeRenderer implements Renderer {
     this.key.intensity = level * P.num("light.intensity") * P.num("light.key_strength");
     this.scene.environmentIntensity = THREE.MathUtils.lerp(P.num("light.env_night"), P.num("light.env_lit"), level);
     this.rim.intensity = (1 - level) * P.num("light.rim_strength");
+    if (this.screen && this.screenTex && this.screenSource) {
+      const now = performance.now();
+      const dt = this.lastDraw ? (now - this.lastDraw) / 1000 : 0;
+      this.lastDraw = now;
+      this.screen.draw(this.screenSource(), dt);
+      this.screenTex.needsUpdate = true;
+      this.screenLevel.value = Math.min(P.num("display.luma"), P.num("light.emissive_peak"));
+    }
     this.renderer.render(this.scene, this.camera);
     this.renderer.resolveTimestampsAsync(THREE.TimestampQuery.RENDER).then(() => {
       const t = this.renderer.info.render.timestamp;

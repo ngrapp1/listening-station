@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 
 /// Longest RMS window the meter ring is sized for (matches the registry max).
 const MAX_WINDOW_MS: f64 = 3000.0;
+/// Recent stereo frames kept for the scope (enough for 40 ms at 96 kHz).
+const SCOPE_KEEP: usize = 4096;
 /// How long to wait before retrying a live device that failed to open.
 const LIVE_RETRY: Duration = Duration::from_millis(1500);
 
@@ -101,6 +103,8 @@ pub struct Snapshot {
     pub playing: bool,
     pub media_seq: u64,
     pub status_seq: u64,
+    /// Recent stereo samples for the scope, interleaved L, R, oldest first.
+    pub scope: Vec<f32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,6 +142,7 @@ enum Cmd {
     Record { seconds: f64, path: PathBuf, name: String },
     Window(f64),
     VolumeCompensation(bool),
+    ScopeLowpass(f64),
 }
 
 pub(crate) struct MediaSlot {
@@ -184,6 +189,7 @@ pub(crate) struct Shared {
     pub replay_media: Mutex<MediaSlot>,
     pub clock_frames: AtomicU64,
     pub clock_rate: AtomicU64,
+    pub scope: Mutex<std::collections::VecDeque<[f32; 2]>>,
 }
 
 impl Shared {
@@ -221,6 +227,7 @@ impl Engine {
             replay_media: Mutex::new(MediaSlot::new()),
             clock_frames: AtomicU64::new(0),
             clock_rate: AtomicU64::new(44_100),
+            scope: Mutex::new(std::collections::VecDeque::with_capacity(SCOPE_KEEP)),
         });
         let (cmd_tx, cmd_rx) = mpsc::channel();
         let sh = shared.clone();
@@ -232,9 +239,25 @@ impl Engine {
         Engine { shared, cmd: cmd_tx, transport }
     }
 
-    pub fn snapshot(&self) -> Snapshot {
+    /// `scope_ms` of the most recent audio, decimated to `scope_points` pairs.
+    pub fn snapshot(&self, scope_ms: f64, scope_points: usize) -> Snapshot {
         let level = self.shared.meter.lock().unwrap().read();
         let rate = self.shared.clock_rate.load(Ordering::Relaxed).max(1) as f64;
+        let scope = {
+            let ring = self.shared.scope.lock().unwrap();
+            let n = ((scope_ms / 1000.0 * rate) as usize).clamp(1, ring.len().max(1)).min(ring.len());
+            let step = (n as f64 / scope_points.max(1) as f64).max(1.0);
+            let start = ring.len() - n;
+            let mut out = Vec::with_capacity(2 * scope_points);
+            let mut i = 0.0;
+            while (i as usize) < n {
+                let [l, r] = ring[start + i as usize];
+                out.push(l);
+                out.push(r);
+                i += step;
+            }
+            out
+        };
         let media = self.shared.effective_media();
         Snapshot {
             clock_s: self.shared.clock_frames.load(Ordering::Relaxed) as f64 / rate,
@@ -243,6 +266,7 @@ impl Engine {
             playing: media.state.playing,
             media_seq: media.seq + if self.status().source_kind == "live" { 0 } else { 1 << 32 },
             status_seq: self.shared.status_seq.load(Ordering::SeqCst),
+            scope,
         }
     }
 
@@ -271,6 +295,10 @@ impl Engine {
 
     pub fn set_volume_compensation(&self, on: bool) {
         let _ = self.cmd.send(Cmd::VolumeCompensation(on));
+    }
+
+    pub fn set_scope_lowpass(&self, hz: f64) {
+        let _ = self.cmd.send(Cmd::ScopeLowpass(hz));
     }
 
     pub fn transport(&self, t: Transport) -> Result<(), String> {
@@ -329,6 +357,10 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
     let mut buf: Vec<f32> = Vec::with_capacity(48_000);
     let mut silence_stamp = Instant::now();
     let mut last_media_seq = u64::MAX;
+    // Scope signal: two one-pole low-passes per channel (12 dB/octave), so
+    // the stereo trace draws smooth loops instead of jitter.
+    let mut scope_lp_hz = 250.0;
+    let mut scope_lp = [[0f32; 2]; 2];
 
     loop {
         while let Ok(c) = rx.try_recv() {
@@ -350,6 +382,7 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
                     sh.meter.lock().unwrap().set_window_ms(ms);
                 }
                 Cmd::VolumeCompensation(on) => volume_compensation = on,
+                Cmd::ScopeLowpass(hz) => scope_lp_hz = hz,
             }
         }
 
@@ -433,6 +466,23 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
             continue;
         }
         sh.meter.lock().unwrap().push(&buf);
+        {
+            let rate = sh.clock_rate.load(Ordering::Relaxed).max(1) as f64;
+            let a = (1.0 - (-2.0 * std::f64::consts::PI * scope_lp_hz / rate).exp()) as f32;
+            let mut ring = sh.scope.lock().unwrap();
+            for f in buf.chunks_exact(2) {
+                let mut out = [0f32; 2];
+                for c in 0..2 {
+                    scope_lp[0][c] += a * (f[c] - scope_lp[0][c]);
+                    scope_lp[1][c] += a * (scope_lp[0][c] - scope_lp[1][c]);
+                    out[c] = scope_lp[1][c];
+                }
+                if ring.len() == SCOPE_KEEP {
+                    ring.pop_front();
+                }
+                ring.push_back(out);
+            }
+        }
         sh.clock_frames.fetch_add((buf.len() / 2) as u64, Ordering::Relaxed);
 
         if let Some((rec, _)) = recorder.as_mut() {
