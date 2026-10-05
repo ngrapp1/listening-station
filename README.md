@@ -2,7 +2,7 @@
 
 A full-screen hi-fi display for the 50" TCL mini-LED TV: a top-down record-player instrument driven by whatever the PC plays. Tauri 2 app, Rust engine plus a WebView2 face. The specification is [PLAN.md](PLAN.md); [CLAUDE.md](CLAUDE.md) says how the work is done. The style references are in [references/](references/).
 
-**Status:** Phase 0 (skeleton and tuning system) is built, and its checks pass on the PC except the ones that need the owner (reboot, the TV from the chair, a decision on Spotify skip latency). See [docs/phase-0.md](docs/phase-0.md).
+**Status:** Phase 0 (skeleton and tuning system) passes every check on the PC except autostart at Windows start, which is under investigation. See [docs/phase-0.md](docs/phase-0.md).
 
 ## Layout
 
@@ -48,7 +48,7 @@ The release build registers itself to start with Windows (per-user Run key, no p
 
 - **Panel:** http://127.0.0.1:47800/ on the PC. To use it from a tablet, turn on *System → Panel on local network*. The panel then shows a LAN address with a pairing token, which is also printed on the face. Transport commands stay on 127.0.0.1.
 - **Presets:** named per scope (global and each face), stored as JSON in `%APPDATA%\com.listeningstation.app\presets\`. They are safe to hand-edit. You can mark one as the default and assign A/B slots.
-- **Captures:** *Record capture* stores 60 s of raw audio plus metadata and artwork. *Replay capture* loops it, so you can tune with no music playing. Three synthetic test signals are created on first run. The three musical references the plan asks for (a dense modern master, a dynamic acoustic recording, a near-silent passage) still need recording from real playback.
+- **Captures:** *Record capture* stores 60 s of raw audio plus metadata and artwork. *Replay capture* loops it, so you can tune with no music playing. Three synthetic test signals are created on first run. The three musical references the plan asks for are recorded on the owner's PC as `ref-dense-blinding-lights`, `ref-dynamic-bach-prelude` and `ref-quiet-spiegel`.
 - **Reference frames:** press `S` on the face or use the panel button. This saves a PNG with the full look embedded; *Restore look from frame* brings it back.
 - **Hot reload:** under `npm run tauri dev`, edits to `.wgsl`, `.glsl` and `.css` apply without restarting or losing state.
 - **No hard-coded visuals:** `npm run lint` fails on numbers in shader or CSS source that should be registry parameters.
