@@ -1103,6 +1103,165 @@ step = 0.0005
 default = 0.03
 unit = "linear"
 
+# ------------------------------------------------------- platter and groove
+# PLAN.md §3d (platter motion, audio clock) and §4 (groove, reflection wedge).
+
+[[param]]
+id = "motion.platter_rpm"
+label = "Platter speed"
+group = "motion"
+scope = "global"
+type = "float"
+min = 30.0
+max = 46.0
+step = 0.001
+default = 33.333
+unit = "rpm"
+
+[[param]]
+id = "motion.spinup_s"
+label = "Spin-up time (torque limited)"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.05
+default = 0.8
+unit = "s"
+
+[[param]]
+id = "motion.coast_s"
+label = "Coast time from speed (friction)"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.5
+max = 10.0
+step = 0.1
+default = 3.0
+unit = "s"
+
+[[param]]
+id = "motion.shutter"
+label = "Motion blur exposure"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 1.0
+unit = "of frame interval"
+
+[[param]]
+id = "motion.clock_lock_s"
+label = "Audio clock lock time constant"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.2
+max = 10.0
+step = 0.1
+default = 2.0
+unit = "s"
+
+[[param]]
+id = "motion.clock_max_slew"
+label = "Audio clock max rate correction"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.05
+step = 0.001
+default = 0.01
+unit = "×"
+
+[[param]]
+id = "groove.outer_r"
+label = "Groove band outer edge"
+group = "groove"
+scope = "global"
+type = "float"
+min = 0.8
+max = 1.0
+step = 0.001
+default = 0.96
+unit = "of record radius"
+
+[[param]]
+id = "groove.inner_r"
+label = "Groove band inner edge"
+group = "groove"
+scope = "global"
+type = "float"
+min = 0.2
+max = 0.8
+step = 0.001
+default = 0.4
+unit = "of record radius"
+
+[[param]]
+id = "groove.default_pitch_px"
+label = "Groove pitch when track length is unknown"
+group = "groove"
+scope = "global"
+type = "float"
+min = 1.0
+max = 12.0
+step = 0.1
+default = 3.0
+unit = "px@2160"
+
+[[param]]
+id = "groove.ridge_contrast"
+label = "Groove ridge contrast"
+group = "groove"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.25
+unit = "×"
+
+[[param]]
+id = "groove.wedge_azimuth_deg"
+label = "Reflection wedge direction"
+group = "groove"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 1.0
+default = -40.0
+unit = "° from up"
+
+[[param]]
+id = "groove.wedge_width_deg"
+label = "Reflection wedge width"
+group = "groove"
+scope = "global"
+type = "float"
+min = 1.0
+max = 60.0
+step = 0.5
+default = 10.0
+unit = "°"
+
+[[param]]
+id = "groove.wedge_luma"
+label = "Reflection wedge luminance"
+group = "groove"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.001
+default = 0.04
+unit = "linear"
+
 # ---------------------------------------------------------------------- engine
 
 [[param]]

@@ -18,6 +18,8 @@ import debugWgsl from "./faces/debug/debug.wgsl?raw";
 import debugGlsl from "./faces/debug/debug.glsl?raw";
 import instrumentWgsl from "./faces/instrument/instrument.wgsl?raw";
 
+import { POLAR_COLS, POLAR_ROWS } from "./gpu/polar";
+
 const STATS_PERIOD_MS = 1000;
 
 const shaders = {
@@ -74,14 +76,30 @@ async function main() {
   const applyCss = () => params.applyCss(document.documentElement, window.innerHeight);
   applyCss();
 
+  // Polar prefix sums for the instrument's label blur, built off the main thread.
+  const polarWorker = face.webgpuOnly ? new Worker(new URL("./gpu/polar.worker.ts", import.meta.url), { type: "module" }) : null;
   let artHash = -1;
+  let polarId = 0;
+  if (polarWorker) {
+    polarWorker.onmessage = (e: MessageEvent<{ id: number; data: Float32Array }>) => {
+      if (e.data.id === polarId) renderer.setPolar({ data: e.data.data, rows: POLAR_ROWS, cols: POLAR_COLS + 1 });
+    };
+  }
   const onMedia = (m: MediaState) => {
     face.onMedia(m);
     const h = m.artwork?.hash ?? 0;
     if (h === artHash) return;
     artHash = h;
     artworkBitmap(m)
-      .then((img) => h === artHash && renderer.setArtwork(img))
+      .then(async (img) => {
+        if (h !== artHash) return;
+        renderer.setArtwork(img);
+        const id = ++polarId;
+        if (!polarWorker) return;
+        if (!img) return renderer.setPolar(null);
+        const copy = await createImageBitmap(img);
+        polarWorker.postMessage({ id, img: copy }, [copy]);
+      })
       .catch((e) => console.warn("artwork decode failed", e));
   };
   onMedia(boot.media);
@@ -157,7 +175,7 @@ async function main() {
       const gpuText = gpuP50 != null ? ` · gpu ${gpuP50.toFixed(2)} ms (max ${gpuMax!.toFixed(2)})` : "";
       face.diagText = `${renderer.kind} · ${renderer.output} · ${canvas.width}×${canvas.height} · ${(1000 / (p50 || 1)).toFixed(1)} fps · p99.9 ${p999.toFixed(2)} ms · dropped ${stats.dropped}${gpuText}`;
       transport
-        .cmd({ cmd: "stats", fps: 1000 / (p50 || 1), p50, p999, dropped: stats.dropped, frames: stats.frames, renderer: renderer.kind, output: renderer.output, width: canvas.width, height: canvas.height, gpu_p50: gpuP50, gpu_max: gpuMax })
+        .cmd({ cmd: "stats", fps: 1000 / (p50 || 1), p50, p999, dropped: stats.dropped, frames: stats.frames, renderer: renderer.kind, output: renderer.output, width: canvas.width, height: canvas.height, gpu_p50: gpuP50, gpu_max: gpuMax, face: face.report?.() })
         .catch(() => {});
     }
     requestAnimationFrame(loop);

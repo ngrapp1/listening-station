@@ -43,6 +43,9 @@ export interface Renderer {
   resize(w: number, h: number): void;
   /// Album artwork for faces that draw it in the shader (null: none).
   setArtwork(img: ImageBitmap | null): void;
+  /// Polar prefix sums of the artwork (polar.worker.ts), for analytic
+  /// rotational blur. Uploaded a band of rows per frame, then swapped in.
+  setPolar(p: { data: Float32Array; rows: number; cols: number } | null): void;
   /// GPU milliseconds per frame measured since the last call (empty when the
   /// device cannot time passes).
   takeGpuTimes(): number[];
@@ -62,7 +65,12 @@ const WGSL_FRAME = `struct Frame {
 const WGSL_FACE_BINDINGS = `@group(0) @binding(2) var static_layer: texture_2d<f32>;
 @group(0) @binding(3) var art: texture_2d<f32>;
 @group(0) @binding(4) var art_smp: sampler;
+@group(0) @binding(5) var polar: texture_2d<f32>;
 `;
+
+/// Rows of the polar texture uploaded per frame (about 2 MB), so a track
+/// change never costs a frame.
+const POLAR_ROWS_PER_FRAME = 64;
 
 const GLSL_HEAD = `#version 300 es
 precision highp float;
@@ -118,6 +126,8 @@ class GpuRenderer implements Renderer {
   private dummy: GPUTexture;
   private artTex: GPUTexture;
   private artSmp: GPUSampler;
+  private polarTex: GPUTexture;
+  private polarNext?: { tex: GPUTexture; data: Float32Array; rows: number; cols: number; done: number };
   private timing?: { set: GPUQuerySet; resolve: GPUBuffer; free: GPUBuffer[]; ms: number[] };
   private paramVersion = -1;
   private w = 1;
@@ -154,12 +164,14 @@ class GpuRenderer implements Renderer {
         tex(2),
         { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
         { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+        tex(5),
       ],
     });
     this.presentLayout = device.createBindGroupLayout({ entries: [ub(0), ub(1), tex(2), tex(3)] });
     this.dummy = device.createTexture({ size: [1, 1], format: "rgba16float", usage: GPUTextureUsage.TEXTURE_BINDING });
     this.artTex = this.makeArt(null);
     this.artSmp = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    this.polarTex = device.createTexture({ size: [2, 1], format: "rgba32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     this.staticBind = this.makeFaceBind(this.dummy);
     if (device.features.has("timestamp-query")) {
       this.timing = {
@@ -197,6 +209,7 @@ class GpuRenderer implements Renderer {
         { binding: 2, resource: staticTex.createView() },
         { binding: 3, resource: this.artTex.createView() },
         { binding: 4, resource: this.artSmp },
+        { binding: 5, resource: this.polarTex.createView() },
       ],
     });
   }
@@ -313,6 +326,30 @@ class GpuRenderer implements Renderer {
     old.destroy();
   }
 
+  setPolar(p: { data: Float32Array; rows: number; cols: number } | null) {
+    this.polarNext?.tex.destroy();
+    this.polarNext = undefined;
+    if (!p) return;
+    const tex = this.device.createTexture({ size: [p.cols, p.rows], format: "rgba32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    this.polarNext = { tex, ...p, done: 0 };
+  }
+
+  private uploadPolarBand() {
+    const n = this.polarNext;
+    if (!n) return;
+    const rows = Math.min(POLAR_ROWS_PER_FRAME, n.rows - n.done);
+    const rowFloats = n.cols * 4;
+    const band = n.data.subarray(n.done * rowFloats, (n.done + rows) * rowFloats);
+    this.device.queue.writeTexture({ texture: n.tex, origin: [0, n.done] }, band, { bytesPerRow: rowFloats * 4 }, [n.cols, rows]);
+    n.done += rows;
+    if (n.done < n.rows) return;
+    const old = this.polarTex;
+    this.polarTex = n.tex;
+    this.polarNext = undefined;
+    this.rebind();
+    old.destroy();
+  }
+
   takeGpuTimes(): number[] {
     const t = this.timing;
     if (!t) return [];
@@ -331,6 +368,7 @@ class GpuRenderer implements Renderer {
     }
     packFrame(this.frameData, this.w, this.h, f);
     this.device.queue.writeBuffer(this.frameBuf, 0, this.frameData);
+    this.uploadPolarBand();
     const enc = this.device.createCommandEncoder();
     const t = this.timing;
     const pass = (view: GPUTextureView, pipe: GPURenderPipeline, bind: GPUBindGroup, timestampWrites?: GPURenderPassTimestampWrites) => {
@@ -501,6 +539,8 @@ void main() {
   }
 
   setArtwork() {}
+
+  setPolar() {}
 
   takeGpuTimes(): number[] {
     return [];

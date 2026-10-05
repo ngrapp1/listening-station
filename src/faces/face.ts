@@ -17,4 +17,6 @@ export interface Face {
   layout(viewW: number, viewH: number): void;
   /// Remove the face's HTML.
   dispose(): void;
+  /// Measured state for acceptance checks, reported with the frame statistics.
+  report?(): unknown;
 }
