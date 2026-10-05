@@ -33,7 +33,7 @@ export interface FrameInputs {
 }
 
 export interface Renderer {
-  readonly kind: "webgpu" | "webgl2";
+  readonly kind: "webgpu" | "webgl2" | "three";
   /// Description of the output surface, e.g. "rgba16float" or "rgba8 (8-bit)".
   readonly output: string;
   setShaders(s: FaceShaders): string | null;

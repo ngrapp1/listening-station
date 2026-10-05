@@ -2016,6 +2016,57 @@ step = 1
 default = 4
 unit = ""
 
+# 3D instrument light strengths (three.js units). Directions reuse
+# light.azimuth_deg / elevation_deg and the night rim light's.
+
+[[param]]
+id = "light.key_strength"
+label = "Key light strength (3D)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.05
+default = 2.2
+unit = "×"
+
+[[param]]
+id = "light.env_lit"
+label = "Environment light, Lit (3D)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 0.36
+unit = "×"
+
+[[param]]
+id = "light.env_night"
+label = "Environment light, Night (3D)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.06
+unit = "×"
+
+[[param]]
+id = "light.rim_strength"
+label = "Rim light strength, Night (3D)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.05
+default = 2.2
+unit = "×"
+
 # ---------------------------------------------------------------------- engine
 
 [[param]]

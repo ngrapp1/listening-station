@@ -26,7 +26,12 @@ PLATTER_H = 22.0          # above the deck
 LABEL_D = 100.0
 
 PIVOT_C = (420.0, 318.0)
-ARM_EFFECTIVE = 239.0     # pivot to stylus
+ARM_EFFECTIVE = 268.0     # pivot to stylus
+NULL_R = 90.0             # radius of zero tracking error
+REST_DEG = -98.0          # arm direction at rest (degrees, 0 = +x, ccw)
+CUE_HEIGHT = 6.0          # lift of the arm when cued up
+GROOVE_OUTER_R = 146.0    # lead-in
+GROOVE_INNER_R = 60.0     # lead-out
 
 DISPLAY_C = (555.0, 268.0)
 DISPLAY_W, DISPLAY_D = 96.0, 170.0
@@ -227,11 +232,66 @@ def tube_curve(name, pts_mm, z, radius, mat):
     return obj
 
 
+def empty(name, c, z):
+    o = bpy.data.objects.new(name, None)
+    o.location = P(c[0], c[1], z)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def parent_keep(child, parent):
+    child.parent = parent
+    child.matrix_parent_inverse = parent.matrix_world.inverted()
+
+
+def stylus_at(r):
+    """Stylus on the groove of radius r: arm circle meets groove circle, on
+    the front side (toward the viewer) of the pivot-to-spindle line."""
+    (px, py), (sx, sy), L = PIVOT_C, PLATTER_C, ARM_EFFECTIVE
+    dx, dy = sx - px, sy - py
+    d = math.hypot(dx, dy)
+    a = (L * L - r * r + d * d) / (2 * d)
+    h = math.sqrt(L * L - a * a)
+    bx, by = px + a * dx / d, py + a * dy / d
+    c1 = (bx - h * dy / d, by + h * dx / d)
+    c2 = (bx + h * dy / d, by - h * dx / d)
+    return c1 if c1[1] < c2[1] else c2
+
+
+def headshell_offset():
+    """Angle from the arm line to the cartridge axis, tangent at NULL_R."""
+    t = stylus_at(NULL_R)
+    ux, uy = (t[0] - PIVOT_C[0]) / ARM_EFFECTIVE, (t[1] - PIVOT_C[1]) / ARM_EFFECTIVE
+    tx, ty = -(PLATTER_C[1] - t[1]), PLATTER_C[0] - t[0]
+    if tx * ux + ty * uy < 0:
+        tx, ty = -tx, -ty
+    return math.atan2(ux * ty - uy * tx, ux * tx + uy * ty)
+
+
+def arm_angle(r):
+    t = stylus_at(r)
+    return math.atan2(t[1] - PIVOT_C[1], t[0] - PIVOT_C[0])
+
+
 # ------------------------------------------------------------------- build
+
+def collection(name):
+    c = bpy.data.collections.get(name) or bpy.data.collections.new(name)
+    if c.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(c)
+    return c
+
+
+def use_collection(c):
+    lc = bpy.context.view_layer.layer_collection.children[c.name]
+    bpy.context.view_layer.active_layer_collection = lc
+
 
 def build():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
+    instrument, studio = collection("instrument"), collection("studio")
+    use_collection(instrument)
 
     body = material("bead_blasted", (0.80, 0.80, 0.79), metallic=1.0, rough=0.42)
     add_grain(body)
@@ -263,62 +323,77 @@ def build():
         for (sx, sy) in ((x0 + 9, y0 + 9), (x1 - 9, y0 + 9), (x0 + 9, y1 - 9), (x1 - 9, y1 - 9)):
             screw((sx, sy), top, mat=machined, slot_mat=dark)
 
-    # Platter: machined rim, mat, record, label, spindle.
+    # Platter assembly under one pivot at the spindle, so the app turns it
+    # (empty "platter_rot"; rotation about z, clockwise when playing).
     cylinder("platter_well", PLATTER_C, PLATTER_D + 8, top - 2, top + 0.2, dark, edge=0.6)
-    cylinder("platter", PLATTER_C, PLATTER_D, top + 2, top + PLATTER_H - 3, machined, edge=1.2)
+    platter_rot = empty("platter_rot", PLATTER_C, top)
+    turning = [cylinder("platter", PLATTER_C, PLATTER_D, top + 2, top + PLATTER_H - 3, machined, edge=1.2)]
     for i in range(180):
         a = 2 * math.pi * i / 180
         cx = PLATTER_C[0] + (PLATTER_D / 2 - 2.4) * math.cos(a)
         cy = PLATTER_C[1] + (PLATTER_D / 2 - 2.4) * math.sin(a)
-        cylinder("strobe", (cx, cy), 1.6, top + PLATTER_H - 3.2, top + PLATTER_H - 2.8, dark, edge=0, verts=16)
-    cylinder("mat", PLATTER_C, RECORD_D - 4, top + PLATTER_H - 3, top + PLATTER_H - 1.5, rubber, edge=0.3)
-    cylinder("record", PLATTER_C, RECORD_D, top + PLATTER_H - 1.5, top + PLATTER_H, vinyl, edge=0.4)
-    cylinder("label", PLATTER_C, LABEL_D, top + PLATTER_H, top + PLATTER_H + 0.1, label, edge=0)
-    cylinder("spindle", PLATTER_C, 7.2, top + PLATTER_H, top + PLATTER_H + 14, polished, edge=1.5, verts=64)
+        turning.append(cylinder(f"strobe_{i}", (cx, cy), 1.6, top + PLATTER_H - 3.2, top + PLATTER_H - 2.8, dark, edge=0, verts=16))
+    turning.append(cylinder("mat", PLATTER_C, RECORD_D - 4, top + PLATTER_H - 3, top + PLATTER_H - 1.5, rubber, edge=0.3))
+    turning.append(cylinder("record", PLATTER_C, RECORD_D, top + PLATTER_H - 1.5, top + PLATTER_H, vinyl, edge=0.4))
+    turning.append(cylinder("label", PLATTER_C, LABEL_D, top + PLATTER_H, top + PLATTER_H + 0.1, label, edge=0))
+    turning.append(cylinder("spindle", PLATTER_C, 7.2, top + PLATTER_H, top + PLATTER_H + 14, polished, edge=1.5, verts=64))
+    for o in turning:
+        parent_keep(o, platter_rot)
 
-    # Tonearm: bearing stack on a machined plate, counterweight, J-curve tube,
-    # headshell with finger lift, cartridge, arm rest and cue lever.
+    # Tonearm: bearing stack on a machined plate (fixed); the moving arm under
+    # one pivot ("arm_rot", rotation about z), built pointing along +x with the
+    # stylus at ARM_EFFECTIVE. The headshell is turned by the offset angle that
+    # makes the cartridge tangent to the groove at the null radius.
     ring("pivot_plate", PIVOT_C, 92, 0, top, top + 2.5, machined)
     cylinder("bearing_base", PIVOT_C, 46, top + 2.5, top + 12, anod, edge=0.8)
-    cylinder("bearing_cap", PIVOT_C, 30, top + 12, top + 26, polished, edge=1.0)
-    stylus = (PLATTER_C[0] + 96 * math.cos(math.radians(-25)), PLATTER_C[1] + 96 * math.sin(math.radians(-25)))
-    ax, ay = stylus[0] - PIVOT_C[0], stylus[1] - PIVOT_C[1]
-    L = math.hypot(ax, ay)
-    ux, uy = ax / L, ay / L
-    nx, ny = -uy, ux
-    # J-shape: straight run, then a bend toward the headshell offset.
-    pts = [
-        (PIVOT_C[0], PIVOT_C[1]),
-        (PIVOT_C[0] + ux * L * 0.45, PIVOT_C[1] + uy * L * 0.45),
-        (PIVOT_C[0] + ux * L * 0.82 - nx * 9, PIVOT_C[1] + uy * L * 0.82 - ny * 9),
-        (stylus[0] - ux * 18 - nx * 4, stylus[1] - uy * 18 - ny * 4),
-    ]
-    tube_curve("arm_tube", pts, top + 24, 4.0, polished)
-    # Rear stub and counterweight on the arm axis behind the pivot. The weight
-    # is a machined cylinder lying along the axis, built at the world origin
-    # (plinth centre) then turned and moved into place.
-    tube_curve("arm_stub", [(PIVOT_C[0], PIVOT_C[1]), (PIVOT_C[0] - ux * 58, PIVOT_C[1] - uy * 58)], top + 24, 3.2, polished)
-    cw = (PIVOT_C[0] - ux * 44, PIVOT_C[1] - uy * 44)
+    arm_rot = empty("arm_rot", PIVOT_C, top)
+    beta = headshell_offset()
+    L = ARM_EFFECTIVE
+    px, py = PIVOT_C
+    stylus = (px + L, py)
+    hx, hy = math.cos(beta), math.sin(beta)
+    elbow = (stylus[0] - hx * 30, stylus[1] - hy * 30)
+    arm = [cylinder("bearing_cap", PIVOT_C, 30, top + 12, top + 26, polished, edge=1.0)]
+    arm.append(tube_curve("arm_tube", [(px, py), (px + L * 0.5, py), (elbow[0] - hx * 26, elbow[1] - hy * 26), elbow], top + 24, 4.0, polished))
+    arm.append(tube_curve("arm_stub", [(px, py), (px - 58, py)], top + 24, 3.2, polished))
     weight = cylinder("counterweight", (PLINTH_W / 2, PLINTH_D / 2), 30, -10, 10, machined, edge=1.2)
-    weight.rotation_euler = (0, math.radians(90), math.atan2(uy, ux))
-    weight.location = P(cw[0], cw[1], top + 24)
+    weight.rotation_euler = (0, math.radians(90), 0)
+    weight.location = P(px - 44, py, top + 24)
     grip = cylinder("counterweight_grip", (PLINTH_W / 2, PLINTH_D / 2), 31, -3, 3, dark, edge=0.4)
     grip.rotation_euler = weight.rotation_euler
     grip.location = weight.location
-    # Built around the world origin (the plinth centre), then rotated to the
-    # arm's headshell offset and moved to the stylus.
+    arm += [weight, grip]
+    # Headshell parts are built around the world origin (plinth centre), then
+    # turned to the headshell axis and moved to the stylus.
     cx, cy = PLINTH_W / 2, PLINTH_D / 2
-    hs = rounded_box("headshell", cx - 9, cy - 18, cx + 9, cy + 18, top + 21, top + 25, 3, anod, edge=0.5)
-    hs.rotation_euler.z = math.atan2(uy, ux) - math.pi / 2 + math.radians(-22)
-    hs.location = P(stylus[0], stylus[1], 0)
-    cart = rounded_box("cartridge", cx - 7, cy - 9, cx + 7, cy + 11, top + 15, top + 21, 1.5, dark, edge=0.4)
-    cart.rotation_euler.z = hs.rotation_euler.z
-    cart.location = hs.location
-    lift = rounded_box("finger_lift", cx + 8, cy - 4, cx + 22, cy, top + 23, top + 24.5, 2, polished, edge=0.4)
-    lift.rotation_euler.z = hs.rotation_euler.z
-    lift.location = hs.location
-    cylinder("stylus_point", stylus, 2.4, top + 25, top + 26, red, edge=0, verts=32)
-    rest = (PIVOT_C[0] - 12, PIVOT_C[1] - 138)
+    shell_rot = beta - math.pi / 2
+    for name, box, z0, z1, r, mat_, e in (
+        ("headshell", (cx - 9, cy - 22, cx + 9, cy + 8), top + 21, top + 25, 3, anod, 0.5),
+        ("cartridge", (cx - 7, cy - 14, cx + 7, cy + 4), top + 15, top + 21, 1.5, dark, 0.4),
+        ("finger_lift", (cx + 8, cy - 8, cx + 22, cy - 4), top + 23, top + 24.5, 2, polished, 0.4),
+    ):
+        o = rounded_box(name, *box, z0, z1, r, mat_, edge=e)
+        o.rotation_euler.z = shell_rot
+        o.location = P(stylus[0], stylus[1], 0)
+        arm.append(o)
+    arm.append(cylinder("stylus_point", stylus, 2.4, top + 25, top + 26, red, edge=0, verts=32))
+    for o in arm:
+        parent_keep(o, arm_rot)
+    # Geometry the app needs, carried as glTF extras on the arm pivot
+    # (plinth millimetres, origin front-left, y away from the viewer).
+    arm_rot["pivot_mm"] = list(PIVOT_C)
+    arm_rot["spindle_mm"] = list(PLATTER_C)
+    arm_rot["arm_length"] = L
+    arm_rot["record_r"] = RECORD_D / 2
+    arm_rot["groove_outer_r"] = GROOVE_OUTER_R
+    arm_rot["groove_inner_r"] = GROOVE_INNER_R
+    arm_rot["null_r"] = NULL_R
+    arm_rot["headshell_offset"] = beta
+    arm_rot["rest_angle"] = math.radians(REST_DEG)
+    arm_rot["cue_height"] = CUE_HEIGHT
+    arm_rot["plinth"] = [PLINTH_W, PLINTH_D, PLINTH_H]
+    # Arm rest under the parked arm, at 62 % of its length.
+    rest = (PIVOT_C[0] + math.cos(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE, PIVOT_C[1] + math.sin(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE)
     cylinder("arm_rest_post", rest, 9, top, top + 20, polished, edge=0.8, verts=64)
     cylinder("arm_rest_cup", rest, 14, top + 20, top + 24, rubber, edge=0.6, verts=64)
     cue = (PIVOT_C[0] + 46, PIVOT_C[1] - 34)
@@ -356,6 +431,8 @@ def build():
     text("model", "LISTENING STATION  /  01", (190, 18), top + 0.05, 3.6, engraved)
     text("arm_scale", "0   1   2   3   4", (PIVOT_C[0] + 30, PIVOT_C[1] + 40), top + 2.55, 2.6, engraved, rot=-30)
 
+    # Studio (not exported): camera, light, ground.
+    use_collection(studio)
     # Camera: orthographic, straight down; light: one very large soft area.
     bpy.ops.object.camera_add(location=(0, 0, 1.2), rotation=(0, 0, 0))
     cam = bpy.context.active_object
@@ -388,27 +465,21 @@ build()
 print("built", len(bpy.data.objects), "objects")
 
 
+def pose(play_r=None):
+    """Design renders: arm on the groove at radius play_r (rest if None)."""
+    arm = bpy.data.objects["arm_rot"]
+    arm.rotation_euler.z = arm_angle(play_r) if play_r else math.radians(REST_DEG)
+
+
 def export_glb(path=r"C:/dev/listening-station/public/models/instrument.glb"):
-    """glTF for the app: modifiers applied, curves and text converted to meshes
-    on copies, helpers (boolean cutters, camera, lights, ground) left out."""
+    """glTF for the app: the instrument collection with its hierarchy, modifiers
+    applied, extras carried; pivots exported at rotation 0 (the app sets them)."""
     import os
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.object.select_all(action="DESELECT")
-    copies = []
-    for o in list(bpy.data.objects):
-        if o.hide_render or o.type not in {"MESH", "CURVE", "FONT"} or o.name == "ground":
-            continue
-        dg = bpy.context.evaluated_depsgraph_get()
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
-        c = bpy.data.objects.new(o.name + "_x", me)
-        c.matrix_world = o.matrix_world.copy()
-        if me.materials == [] and o.data.materials:
-            for m in o.data.materials:
-                me.materials.append(m)
-        bpy.context.collection.objects.link(c)
-        c.select_set(True)
-        copies.append(c)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_apply=True, export_yup=True)
-    for c in copies:
-        bpy.data.objects.remove(c, do_unlink=True)
-    print("exported", len(copies), "objects to", path)
+    arm = bpy.data.objects["arm_rot"]
+    saved = arm.rotation_euler.z
+    arm.rotation_euler.z = 0.0
+    use_collection(bpy.data.collections["instrument"])
+    bpy.ops.export_scene.gltf(filepath=path, use_active_collection=True, use_visible=True, export_apply=True, export_extras=True, export_yup=True, export_cameras=False, export_lights=False)
+    arm.rotation_euler.z = saved
+    print("exported", path, os.path.getsize(path) // 1024, "KB")

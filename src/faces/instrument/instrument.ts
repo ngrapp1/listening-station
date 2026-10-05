@@ -6,7 +6,8 @@
 
 import "./instrument.css";
 import { AudioClock, FixedStep, Platter, Spring } from "../../motion";
-import { armAngle, offsetAngle, Tonearm } from "./arm.ts";
+import { armAngle, offsetAngle, Tonearm, type Pt } from "./arm.ts";
+import type { ModelGeometry } from "../../gpu/three-renderer";
 import type { Params } from "../../params";
 import type { AppState, Frame, MediaState } from "../../types";
 import type { Face } from "../face";
@@ -32,6 +33,9 @@ export class InstrumentFace implements Face {
   private sim = new FixedStep();
   private arm = new Tonearm(0);
   private armType = -1;
+  /// Arm geometry from the 3D model (plinth-height units, screen axes, y
+  /// down), replacing the 2D registry layout when the face draws the model.
+  private model: { pivot: Pt; spindle: Pt; len: number; outer: number; inner: number; nullR: number; rest: number } | null = null;
   /// Light level: 0 Night, 1 Lit; raised and lowered like a physical light.
   private light = new Spring(0);
   diagText = "";
@@ -66,8 +70,23 @@ export class InstrumentFace implements Face {
 
   /// Arm target and rest, in the arm type's own position unit: the arm angle
   /// for a pivoted arm, the stylus radius for a linear arm or a bare mark.
+  setModelGeometry(g: ModelGeometry) {
+    const d = g.plinth[1];
+    const pt = ([x, y]: [number, number]) => ({ x: x / d, y: (d - y) / d });
+    // The model's angles are counter-clockwise seen from above; screen angles
+    // here are clockwise (y down).
+    this.model = { pivot: pt(g.pivot_mm), spindle: pt(g.spindle_mm), len: g.arm_length / d, outer: g.groove_outer_r / d, inner: g.groove_inner_r / d, nullR: g.null_r / d, rest: -g.rest_angle };
+  }
+
   private armTarget(type: number) {
     const P = this.params;
+    const m = this.model;
+    if (m) {
+      const frac = this.duration > 0 ? Math.min(1, Math.max(0, this.position / this.duration)) : 0;
+      const r = m.outer - frac * (m.outer - m.inner);
+      const target = this.available ? (armAngle(m.pivot, m.spindle, m.len, r) ?? m.rest) : m.rest;
+      return { target, rest: m.rest, beta: offsetAngle(m.pivot, m.spindle, m.len, m.nullR), travel: m.len };
+    }
     const pivot = { x: P.num("instrument.pivot_x"), y: P.num("instrument.pivot_y") };
     const spindle = { x: P.num("instrument.platter_x"), y: P.num("instrument.platter_y") };
     const len = P.num("instrument.arm_length");
@@ -108,7 +127,8 @@ export class InstrumentFace implements Face {
     const pitch = revs > 1 ? band / revs : 0;
 
     // Tonearm: cue lifted while paused (and, with no arm, while nothing plays).
-    const type = P.num("instrument.arm_type");
+    // The 3D model has a pivoted arm.
+    const type = this.model ? 0 : P.num("instrument.arm_type");
     const arm = this.armTarget(type);
     if (type !== this.armType) {
       this.arm = new Tonearm(arm.rest);

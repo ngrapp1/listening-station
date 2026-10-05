@@ -12,6 +12,7 @@ import type { Face } from "./faces/face";
 import type { MediaState } from "./types";
 import { DebugFace } from "./faces/debug/debug";
 import { InstrumentFace } from "./faces/instrument/instrument";
+import { ThreeRenderer } from "./gpu/three-renderer";
 // Shader sources are imported here only, so a shader edit hot-reloads in place
 // instead of reloading the page through the face modules.
 import debugWgsl from "./faces/debug/debug.wgsl?raw";
@@ -47,14 +48,6 @@ const percentile = (xs: number[], p: number) => {
 async function main() {
   const transport = makeTransport();
   const boot = await transport.boot();
-  // Live 3D spike (temporary): runs instead of the faces and reports GPU time.
-  if (boot.face === "cover3d") {
-    (window as unknown as { __spikeReport: unknown }).__spikeReport = (r: { gpu_p50: number; gpu_max: number; fps: number; frames: number; meshes: number }) =>
-      transport.cmd({ cmd: "stats", fps: r.fps, p50: 1000 / r.fps, p999: 0, dropped: 0, frames: r.frames, renderer: "three-webgpu", output: `${r.meshes} meshes`, width: 3840, height: 2160, gpu_p50: r.gpu_p50, gpu_max: r.gpu_max }).catch(() => {});
-    transport.onEvent((ev) => ev.type === "state" && ev.state.face !== "cover3d" && location.reload());
-    await import("../spike/3d.ts");
-    return;
-  }
   const params = new Params(boot.registry, boot.values);
   const host = document.getElementById("face")!;
   let canvas = document.getElementById("gl") as HTMLCanvasElement;
@@ -65,7 +58,14 @@ async function main() {
   let face = makeFace(boot.face, host, params);
   let renderer: Renderer;
   try {
-    renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);
+    if (face.name === "cover3d") {
+      // The live 3D instrument: the model drawn by three.js (PLAN.md §3c).
+      const r = await ThreeRenderer.create(canvas, params);
+      (face as InstrumentFace).setModelGeometry(r.geometry);
+      renderer = r;
+    } else {
+      renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);
+    }
   } catch (e) {
     if (!face.webgpuOnly) {
       errBox.textContent = String(e);
