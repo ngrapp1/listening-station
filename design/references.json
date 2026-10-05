@@ -1,39 +1,1044 @@
 [
-  {"id":"jensen-beogram","section":"canon","source":"Wikipedia","title":"Jacob Jensen for Bang & Olufsen (Beogram 4000, 1972)","url":"https://en.wikipedia.org/wiki/Jacob_Jensen","swatches":["#c9cbcc","#a9acae","#1b1b1b","#2a2a2a"],"take":["A very thin slab: brushed aluminium on black","Parallel linear grooves as the grille and the graphic","The tangential arm runs straight, along a track","Controls are flush touch strips, not knobs"],"use":"The Instrument plinth's proportions, the Lathe's straight carriage, and every flush control."},
-  {"id":"brionvega","section":"canon","source":"Wikipedia","title":"Brionvega (Algol, RR126, Totem)","url":"https://en.wikipedia.org/wiki/Brionvega","swatches":["#e8e4da","#d2462f","#f0b323","#111111"],"take":["Objects with character: a tilted face, opening wings, speaker \"ears\"","Solid colour in the material itself, not paint on top","Hinges and lids are part of the show"],"use":"The Dopamine Deco theme, and the Needle meter box as an object with a face."},
-  {"id":"castiglioni-rr126","section":"canon","source":"Wikipedia","title":"Achille & Pier Giacomo Castiglioni (RR126 stereo, 1965)","url":"https://en.wikipedia.org/wiki/Achille_Castiglioni","swatches":["#f2efe7","#8a8a8a","#222222"],"take":["A stack of separate units that reads as one figure","Round speaker cones exposed as graphic circles","Wit in a serious machine"],"use":"The family as a whole: separate instruments that clearly belong together."},
-  {"id":"technics-sl10","section":"canon","source":"Wikipedia","title":"Technics SL-10 (1979)","url":"https://en.wikipedia.org/wiki/Technics_SL-10","swatches":["#b8bbbd","#2b2d2f","#47e0a0"],"take":["The whole machine is the size of the record sleeve","The linear-tracking mechanism lives in the lid","Small, precise LED status points"],"use":"The Sleeve face (an object exactly 12 inches square), and the status LEDs."},
-  {"id":"mcintosh","section":"canon","source":"Wikipedia","title":"McIntosh Laboratory","url":"https://en.wikipedia.org/wiki/McIntosh_Laboratory","swatches":["#050608","#1f6fff","#5cd6ff","#3bd16f"],"take":["Black glass faceplate, lit from behind","Blue meter windows: emission seen through glass","Green legends that glow only where needed"],"use":"The glass and emissive roles; the Needle face's meter window; Royal theme."},
-  {"id":"revox","section":"canon","source":"Wikipedia","title":"Revox / Studer tape machines","url":"https://en.wikipedia.org/wiki/Revox","swatches":["#c2c4c5","#6d7073","#141414"],"take":["Machined, engraved, knurled: tool-grade detail","The mechanism is visible and honest: reels, heads, guides","Mono-weight engraved legends"],"use":"The Lathe face; the trim and bezel and controls roles."},
-  {"id":"rams-braun","section":"canon","source":"Wikipedia","title":"Dieter Rams, Braun","url":"https://en.wikipedia.org/wiki/Dieter_Rams","swatches":["#ecebe6","#9fa1a0","#2f2f2f","#e8742b"],"take":["Grid order: every element on a module","A field of round perforations as the speaker","One colour accent, used only on the one control that matters"],"use":"The dot grille, the accent role (used once per instrument), the layout grid."},
-  {"id":"2001","section":"canon","source":"Wikipedia","title":"2001: A Space Odyssey (1968)","url":"https://en.wikipedia.org/wiki/2001:_A_Space_Odyssey_(film)","swatches":["#f6f6f4","#d9d9d7","#000000","#e11b1b"],"take":["White gloss against black void","HAL: a single red lens in a brushed bezel","Flat displays set flush into panels"],"use":"The lens island (one lens, one red point), the screen set flush into the body."},
-  {"id":"vitra-scifi","section":"canon","source":"designboom","title":"Science Fiction Design: From Space Age to Metaverse (Vitra, 2024)","url":"https://www.designboom.com/design/science-fiction-design-vitra-andres-reisinger-creative-direction-05-21-2024/","meta":"Exhibition, creative direction by Andrés Reisinger","take":["More than 100 space-age objects curated in one place: a shortlist for further looking","Staging: objects on soft, saturated, glowing ground"],"use":"The ground role, and how the instrument sits in its surround."},
-
-  {"id":"esoteric-t01","section":"today","source":"designboom","title":"Esoteric T-01 turntable","url":"https://www.designboom.com/technology/esoterics-t-01-turntable-magnets-spinning-magnedrive-system/","swatches":["#d6d8da","#b3b6b9","#0f0f10","#c7c9cb"],"take":["Mass as luxury: thick silver and black discs stacked in layers","Bright turned edges on every layer catch the light","A magnetic drive with no belt: nothing touches"],"use":"The record and platter edge (a turned bead, layered), and the polished role."},
-  {"id":"pp1","section":"today","source":"designboom","title":"PP-1 by Waiting for Ideas","url":"https://www.designboom.com/technology/aluminum-pp-1-turntable-waiting-for-ideas-plays-vinyl-records-without-tonearm-settings-02-26-2025/","swatches":["#c8cacb","#aeb0b1","#8e9091"],"take":["A monolith milled from a single block of aluminium","No tonearm and no settings: the record plays face down","One button, on the side"],"use":"The Plate rethink: the record as an object, with the machine almost gone."},
-  {"id":"turnbull-ojas","section":"today","source":"designboom","title":"Devon Turnbull / OJAS, HiFi Pursuit Listening Room Dream No. 3","url":"https://www.designboom.com/design/devon-turnbull-cooper-hewitt-gallery-handcrafted-hifi-pursuit-listening-room-dream-no-3-12-17-2025/","meta":"Cooper Hewitt, through 19 July 2026","take":["Handmade audio treated as architecture","Visible fasteners, sheet metal, workshop finishes","The room is part of the listening"],"use":"A counterweight to chrome: honest, made-by-hand detail in the controls and fasteners."},
-  {"id":"grid-wall","section":"today","source":"designboom","title":"GRID sound wall, Asaf Beiman","url":"https://www.designboom.com/design/aluminum-grid-sound-wall-modular-speaker-system-central-furniture-piece-asaf-beiman-08-12-2025/","take":["An aluminium grid that holds the speakers and the record collection","Mid-century console idea, made precise"],"use":"The Sleeve and Cover faces: the record collection as part of the object."},
-  {"id":"teleavia","section":"today","source":"designboom","title":"Teleavia P111 remake by PDF haus","url":"https://www.designboom.com/design/retro-futuristic-tv-remake-1960s-teleavia-p111-pdf-haus-11-24-2017/","take":["A 1966 space-age TV redrawn for today: round, soft volume","The original form kept, the details made modern"],"use":"A method: start from a period object and modernise it, rather than borrowing its surface."},
-  {"id":"teenage-engineering","section":"today","source":"Wikipedia","title":"Teenage Engineering","url":"https://en.wikipedia.org/wiki/Teenage_Engineering","swatches":["#d9d9d6","#ff4f12","#1a1a1a","#6c6c6a"],"take":["Anodised aluminium, small mono type, an orange accent","Tiny precise screens with graphic animations","Playful, but exactly made"],"use":"The screen's type and motion, and the scale of the labels."},
-
-  {"id":"nothing-turntable","section":"concepts","source":"Behance","title":"Turntable (1), Sungwoo Choi","url":"https://www.behance.net/gallery/252588743/Nothing-Turntable(1)","meta":"Concept in Nothing's design language; designboom article: https://www.designboom.com/design/transparent-turntable-vinyl-sungwoo-choi/","swatches":["#f4f4f2","#c6c8ca","#b9c8d6","#d71921"],"take":["White body, silver details, clear acrylic over the mechanism","Rounded control modules dropped into the body","The workings shown as graphics"],"use":"The glass role (clear, not only smoked), and the Silver theme."},
-  {"id":"aether","section":"concepts","source":"Behance","title":"AETHER","url":"https://www.behance.net/gallery/133690309/AETHER","meta":"Record player and Bluetooth speaker, in white and in black","take":["A compact square block with the platter set in a well","A field of perforations along one face","The same object offered in light and in dark"],"use":"How one instrument carries several themes without changing shape."},
-  {"id":"netic","section":"concepts","source":"Behance","title":"NETIC turntable","url":"https://www.behance.net/gallery/121177425/NETIC","swatches":["#2b2b2c","#3a3a3b","#c9c9c9"],"take":["A low dark slab with an inset platter","A stepped, textured panel beside it","One small chrome arm as the only bright part"],"use":"The Graphite theme: let a single polished part carry the light."},
-  {"id":"unnamed-turntable","section":"concepts","source":"Behance","title":"Unnamed Turntable (Render Weekly)","url":"https://www.behance.net/gallery/128570713/UNNAMED-TURNTABLE-Render-Weekly","swatches":["#0b0b0b","#d0d2d3","#3a3a3a","#e0261b"],"take":["The record floats on polished feet; the arm is a brushed bridge","A dark control box with round buttons and one red point","Hard, glossy reflections on black ground"],"use":"The Instrument rethink: the record as the hero, the machine reduced to a bridge."},
-  {"id":"ricoh-headphones","section":"concepts","source":"Behance","title":"Space Age Ricoh Headphones Redesign","url":"https://www.behance.net/gallery/233926533/Space-Age-RicohRedesign-3D-Render","swatches":["#000000","#2c2c2c","#e9e9e9"],"take":["Sculpted soft volumes, all in one material","A single low-key light raking across them","Form described by its highlight alone"],"use":"Night lighting: a rim light that draws the edges and leaves the body dark."},
-
-  {"id":"designnina-panels","section":"panels","source":"Dribbble","title":"Retro Futuristic Control Panel UI, Designnina","url":"https://dribbble.com/shots/27249674-Retro-Futuristic-Control-Panel-UI-Vol-1","meta":"Also Vol. 2 (https://dribbble.com/shots/27253122) and Vol. 3 (https://dribbble.com/shots/27260981)","swatches":["#1d1e20","#2c2d30","#7ff0c0","#ff8a3d","#8f7bff"],"take":["Dark modular tiles on a strict grid, each with a mono caps label","LCD readouts, a segmented level bar, one big knob per tile","Small coloured LEDs used as the only colour"],"use":"The Scope and Needle faces; the screen's label style."},
-  {"id":"analog-dreams","section":"panels","source":"Dribbble","title":"Analog Dreams, Giorgi Makatsaria","url":"https://dribbble.com/shots/27589607-Analog-Dreams-Retro-Futuristic-Audio-Interface-Exploration","swatches":["#2f8f3e","#1f6a2b","#0f2a14","#9df59a"],"take":["One colour all the way through: body, screen and light","A recessed green LCD bar display with a single knob below it"],"use":"Monochrome themes: the screen ink colour taken from the body colour."},
-  {"id":"verc-synth","section":"panels","source":"Dribbble","title":"Synth-Inspired Fictional Audio Gear, Jure Verč","url":"https://dribbble.com/shots/26237292-Details-from-the-Synth-Inspired-Fictional-Audio-Gear","swatches":["#6e6f70","#8b8c8d","#111111","#ff5a1f"],"take":["A satin grey block with large printed type on its face","A glowing orange filament line as the only light","Close-up detail renders that sell the material"],"use":"The emissive role as a line of light, not a blob; and close-up renders for judging materials."},
-  {"id":"oscilloscope","section":"panels","source":"Wikipedia","title":"The oscilloscope","url":"https://en.wikipedia.org/wiki/Oscilloscope","swatches":["#030503","#0d2a12","#58ff7a","#c9ffd4"],"take":["A phosphor trace with glow and decay","An engraved graticule over the CRT face","Bezel, hood and knobs framing a round or square glass"],"use":"The screen's scope (already live); a graticule as an option."},
-
-  {"id":"discman","section":"cd","source":"Wikipedia","title":"Sony Discman (D-50, 1984)","url":"https://en.wikipedia.org/wiki/Discman","swatches":["#c9c9c7","#2a2a2a","#5b8fd6"],"take":["A square body only slightly larger than the disc it plays","The disc's footprint sets the whole object"],"use":"A CD face where the object is the disc's footprint and nothing more."},
-  {"id":"fukasawa-muji","section":"cd","source":"Wikipedia","title":"Naoto Fukasawa, wall-mounted CD player for Muji (1999)","url":"https://en.wikipedia.org/wiki/Naoto_Fukasawa","swatches":["#f1f0ec","#d8d7d2","#9a9a96"],"take":["Hung on the wall like a ventilation fan; a pull cord starts it","The disc is fully exposed and spins in view","Almost nothing but the disc"],"use":"A CD face seen face-on, as on the TV: the spinning disc with a single cord or switch."},
-  {"id":"beosound-9000","section":"cd","source":"Wikipedia","title":"Bang & Olufsen BeoSound 9000 (1996)","url":"https://en.wikipedia.org/wiki/Bang_%26_Olufsen","swatches":["#cfd1d2","#9ea2a5","#1a1a1a"],"take":["Six CDs stand in a row behind glass","A single carriage travels along to the chosen disc","The collection is the display"],"use":"A CD face with a travelling mechanism: the album changing is a motion moment."},
-  {"id":"syitren-rm1","section":"cd","source":"designboom","title":"SYITREN RM1 transparent CD player","url":"https://www.designboom.com/technology/transparent-cd-player-syitren-album-artwork-motion-rm1/","swatches":["#e9eef2","#b9c4cc","#8a8f93"],"take":["Two acrylic panels held apart by metal corner posts","The disc clips onto an exposed hub and spins in full view","The printed disc art blurs into colour as it turns"],"use":"Our analytic rotational blur on disc artwork; the glass role as clear acrylic."},
-  {"id":"ensa-p1","section":"cd","source":"designboom","title":"ENSA P1 by Vladimir Dubrovin","url":"https://www.designboom.com/technology/modern-audio-player-restores-physical-form-music-disc-cartridges-vladimir-dubrovin-ensa-p1/","take":["Disc-shaped solid-state cartridges, one album each","A physical object to hold, flip and collect, with digital sound"],"use":"Permission to be honest: the display plays streams, but can still show a disc."},
-  {"id":"orion-cd","section":"cd","source":"Behance","title":"CD player «Orion», Vladimir Dubrovin","url":"https://www.behance.net/gallery/217486149/CD-player-Orion","swatches":["#d7d8d8","#bfc1c2","#3f7fd9","#f05a28"],"take":["A slim silver deck with the coloured disc visible in a window","Soft daylight on brushed metal"],"use":"The Silver theme in daylight; the disc as the only colour."},
-  {"id":"das-pod","section":"cd","source":"designboom","title":"CD-ROM Player 01 by das_POD","url":"https://www.designboom.com/technology/used-cd-rom-drives-modular-aluminum-audio-player-das-pod/","swatches":["#c3c5c6","#f0662a","#1c1c1c"],"take":["A flat laser-cut aluminium enclosure around a reused drive","Natural anodised, orange powder coat or matte black"],"use":"Three finishes on one form: a ready-made theme set."},
-  {"id":"vivia","section":"cd","source":"Behance","title":"Vivia: a turntable for compact discs","url":"https://www.behance.net/gallery/173448165/Vivia-Turntable-for-Compact-Discs","swatches":["#f2f2f0","#f07b1e","#1a1a1a"],"take":["A CD player treated as a turntable: platter, arm and ritual","An orange disc as the hero against white"],"use":"The bridge between our record faces and a future CD face."},
-  {"id":"cd-72","section":"cd","source":"Behance","title":"72′: a CD-displaying player","url":"https://www.behance.net/gallery/53934063/72-CD-displaying-player","take":["A shelf of players, each showing its CD like a framed print","Named for the 72-minute length of a CD"],"use":"The collection as a wall: a Cover or Sleeve face that shows several albums."}
+{
+"id": "jensen-beogram",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Jacob Jensen for Bang & Olufsen (Beogram 4000, 1972)",
+"url": "https://en.wikipedia.org/wiki/Jacob_Jensen",
+"swatches": [
+"#c9cbcc",
+"#a9acae",
+"#1b1b1b",
+"#2a2a2a"
+],
+"take": [
+"A very thin slab: brushed aluminium on black",
+"Parallel linear grooves as the grille and the graphic",
+"The tangential arm runs straight, along a track",
+"Controls are flush touch strips, not knobs"
+],
+"use": "The Instrument plinth's proportions, the Lathe's straight carriage, and every flush control."
+},
+{
+"id": "brionvega",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Brionvega (Algol, RR126, Totem)",
+"url": "https://en.wikipedia.org/wiki/Brionvega",
+"swatches": [
+"#e8e4da",
+"#d2462f",
+"#f0b323",
+"#111111"
+],
+"take": [
+"Objects with character: a tilted face, opening wings, speaker \"ears\"",
+"Solid colour in the material itself, not paint on top",
+"Hinges and lids are part of the show"
+],
+"use": "The Dopamine Deco theme, and the Needle meter box as an object with a face."
+},
+{
+"id": "castiglioni-rr126",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Achille & Pier Giacomo Castiglioni (RR126 stereo, 1965)",
+"url": "https://en.wikipedia.org/wiki/Achille_Castiglioni",
+"swatches": [
+"#f2efe7",
+"#8a8a8a",
+"#222222"
+],
+"take": [
+"A stack of separate units that reads as one figure",
+"Round speaker cones exposed as graphic circles",
+"Wit in a serious machine"
+],
+"use": "The family as a whole: separate instruments that clearly belong together."
+},
+{
+"id": "technics-sl10",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Technics SL-10 (1979)",
+"url": "https://en.wikipedia.org/wiki/Technics_SL-10",
+"swatches": [
+"#b8bbbd",
+"#2b2d2f",
+"#47e0a0"
+],
+"take": [
+"The whole machine is the size of the record sleeve",
+"The linear-tracking mechanism lives in the lid",
+"Small, precise LED status points"
+],
+"use": "The Sleeve face (an object exactly 12 inches square), and the status LEDs."
+},
+{
+"id": "mcintosh",
+"section": "canon",
+"source": "Wikipedia",
+"title": "McIntosh Laboratory",
+"url": "https://en.wikipedia.org/wiki/McIntosh_Laboratory",
+"swatches": [
+"#050608",
+"#1f6fff",
+"#5cd6ff",
+"#3bd16f"
+],
+"take": [
+"Black glass faceplate, lit from behind",
+"Blue meter windows: emission seen through glass",
+"Green legends that glow only where needed"
+],
+"use": "The glass and emissive roles; the Needle face's meter window; Royal theme."
+},
+{
+"id": "revox",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Revox / Studer tape machines",
+"url": "https://en.wikipedia.org/wiki/Revox",
+"swatches": [
+"#c2c4c5",
+"#6d7073",
+"#141414"
+],
+"take": [
+"Machined, engraved, knurled: tool-grade detail",
+"The mechanism is visible and honest: reels, heads, guides",
+"Mono-weight engraved legends"
+],
+"use": "The Lathe face; the trim and bezel and controls roles."
+},
+{
+"id": "rams-braun",
+"section": "canon",
+"source": "Wikipedia",
+"title": "Dieter Rams, Braun",
+"url": "https://en.wikipedia.org/wiki/Dieter_Rams",
+"swatches": [
+"#ecebe6",
+"#9fa1a0",
+"#2f2f2f",
+"#e8742b"
+],
+"take": [
+"Grid order: every element on a module",
+"A field of round perforations as the speaker",
+"One colour accent, used only on the one control that matters"
+],
+"use": "The dot grille, the accent role (used once per instrument), the layout grid."
+},
+{
+"id": "2001",
+"section": "canon",
+"source": "Wikipedia",
+"title": "2001: A Space Odyssey (1968)",
+"url": "https://en.wikipedia.org/wiki/2001:_A_Space_Odyssey_(film)",
+"swatches": [
+"#f6f6f4",
+"#d9d9d7",
+"#000000",
+"#e11b1b"
+],
+"take": [
+"White gloss against black void",
+"HAL: a single red lens in a brushed bezel",
+"Flat displays set flush into panels"
+],
+"use": "The lens island (one lens, one red point), the screen set flush into the body."
+},
+{
+"id": "vitra-scifi",
+"section": "canon",
+"source": "designboom",
+"title": "Science Fiction Design: From Space Age to Metaverse (Vitra, 2024)",
+"url": "https://www.designboom.com/design/science-fiction-design-vitra-andres-reisinger-creative-direction-05-21-2024/",
+"meta": "Exhibition, creative direction by Andrés Reisinger",
+"take": [
+"More than 100 space-age objects curated in one place: a shortlist for further looking",
+"Staging: objects on soft, saturated, glowing ground"
+],
+"use": "The ground role, and how the instrument sits in its surround."
+},
+{
+"id": "esoteric-t01",
+"section": "today",
+"source": "designboom",
+"title": "Esoteric T-01 turntable",
+"url": "https://www.designboom.com/technology/esoterics-t-01-turntable-magnets-spinning-magnedrive-system/",
+"swatches": [
+"#d6d8da",
+"#b3b6b9",
+"#0f0f10",
+"#c7c9cb"
+],
+"take": [
+"Mass as luxury: thick silver and black discs stacked in layers",
+"Bright turned edges on every layer catch the light",
+"A magnetic drive with no belt: nothing touches"
+],
+"use": "The record and platter edge (a turned bead, layered), and the polished role."
+},
+{
+"id": "pp1",
+"section": "today",
+"source": "designboom",
+"title": "PP-1 by Waiting for Ideas",
+"url": "https://www.designboom.com/technology/aluminum-pp-1-turntable-waiting-for-ideas-plays-vinyl-records-without-tonearm-settings-02-26-2025/",
+"swatches": [
+"#c8cacb",
+"#aeb0b1",
+"#8e9091"
+],
+"take": [
+"A monolith milled from a single block of aluminium",
+"No tonearm and no settings: the record plays face down",
+"One button, on the side"
+],
+"use": "The Plate rethink: the record as an object, with the machine almost gone."
+},
+{
+"id": "turnbull-ojas",
+"section": "today",
+"source": "designboom",
+"title": "Devon Turnbull / OJAS, HiFi Pursuit Listening Room Dream No. 3",
+"url": "https://www.designboom.com/design/devon-turnbull-cooper-hewitt-gallery-handcrafted-hifi-pursuit-listening-room-dream-no-3-12-17-2025/",
+"meta": "Cooper Hewitt, through 19 July 2026",
+"take": [
+"Handmade audio treated as architecture",
+"Visible fasteners, sheet metal, workshop finishes",
+"The room is part of the listening"
+],
+"use": "A counterweight to chrome: honest, made-by-hand detail in the controls and fasteners."
+},
+{
+"id": "grid-wall",
+"section": "today",
+"source": "designboom",
+"title": "GRID sound wall, Asaf Beiman",
+"url": "https://www.designboom.com/design/aluminum-grid-sound-wall-modular-speaker-system-central-furniture-piece-asaf-beiman-08-12-2025/",
+"take": [
+"An aluminium grid that holds the speakers and the record collection",
+"Mid-century console idea, made precise"
+],
+"use": "The Sleeve and Cover faces: the record collection as part of the object."
+},
+{
+"id": "teleavia",
+"section": "today",
+"source": "designboom",
+"title": "Teleavia P111 remake by PDF haus",
+"url": "https://www.designboom.com/design/retro-futuristic-tv-remake-1960s-teleavia-p111-pdf-haus-11-24-2017/",
+"take": [
+"A 1966 space-age TV redrawn for today: round, soft volume",
+"The original form kept, the details made modern"
+],
+"use": "A method: start from a period object and modernise it, rather than borrowing its surface."
+},
+{
+"id": "teenage-engineering",
+"section": "today",
+"source": "Wikipedia",
+"title": "Teenage Engineering",
+"url": "https://en.wikipedia.org/wiki/Teenage_Engineering",
+"swatches": [
+"#d9d9d6",
+"#ff4f12",
+"#1a1a1a",
+"#6c6c6a"
+],
+"take": [
+"Anodised aluminium, small mono type, an orange accent",
+"Tiny precise screens with graphic animations",
+"Playful, but exactly made"
+],
+"use": "The screen's type and motion, and the scale of the labels."
+},
+{
+"id": "nothing-turntable",
+"section": "concepts",
+"source": "Behance",
+"title": "Turntable (1), Sungwoo Choi",
+"url": "https://www.behance.net/gallery/252588743/Nothing-Turntable(1)",
+"meta": "Concept in Nothing's design language; designboom article: https://www.designboom.com/design/transparent-turntable-vinyl-sungwoo-choi/",
+"swatches": [
+"#f4f4f2",
+"#c6c8ca",
+"#b9c8d6",
+"#d71921"
+],
+"take": [
+"White body, silver details, clear acrylic over the mechanism",
+"Rounded control modules dropped into the body",
+"The workings shown as graphics"
+],
+"use": "The glass role (clear, not only smoked), and the Silver theme."
+},
+{
+"id": "aether",
+"section": "concepts",
+"source": "Behance",
+"title": "AETHER",
+"url": "https://www.behance.net/gallery/133690309/AETHER",
+"meta": "Record player and Bluetooth speaker, in white and in black",
+"take": [
+"A compact square block with the platter set in a well",
+"A field of perforations along one face",
+"The same object offered in light and in dark"
+],
+"use": "How one instrument carries several themes without changing shape."
+},
+{
+"id": "netic",
+"section": "concepts",
+"source": "Behance",
+"title": "NETIC turntable",
+"url": "https://www.behance.net/gallery/121177425/NETIC",
+"swatches": [
+"#2b2b2c",
+"#3a3a3b",
+"#c9c9c9"
+],
+"take": [
+"A low dark slab with an inset platter",
+"A stepped, textured panel beside it",
+"One small chrome arm as the only bright part"
+],
+"use": "The Graphite theme: let a single polished part carry the light."
+},
+{
+"id": "unnamed-turntable",
+"section": "concepts",
+"source": "Behance",
+"title": "Unnamed Turntable (Render Weekly)",
+"url": "https://www.behance.net/gallery/128570713/UNNAMED-TURNTABLE-Render-Weekly",
+"swatches": [
+"#0b0b0b",
+"#d0d2d3",
+"#3a3a3a",
+"#e0261b"
+],
+"take": [
+"The record floats on polished feet; the arm is a brushed bridge",
+"A dark control box with round buttons and one red point",
+"Hard, glossy reflections on black ground"
+],
+"use": "The Instrument rethink: the record as the hero, the machine reduced to a bridge."
+},
+{
+"id": "ricoh-headphones",
+"section": "concepts",
+"source": "Behance",
+"title": "Space Age Ricoh Headphones Redesign",
+"url": "https://www.behance.net/gallery/233926533/Space-Age-RicohRedesign-3D-Render",
+"swatches": [
+"#000000",
+"#2c2c2c",
+"#e9e9e9"
+],
+"take": [
+"Sculpted soft volumes, all in one material",
+"A single low-key light raking across them",
+"Form described by its highlight alone"
+],
+"use": "Night lighting: a rim light that draws the edges and leaves the body dark."
+},
+{
+"id": "designnina-panels",
+"section": "panels",
+"source": "Dribbble",
+"title": "Retro Futuristic Control Panel UI, Designnina",
+"url": "https://dribbble.com/shots/27249674-Retro-Futuristic-Control-Panel-UI-Vol-1",
+"meta": "Also Vol. 2 (https://dribbble.com/shots/27253122) and Vol. 3 (https://dribbble.com/shots/27260981)",
+"swatches": [
+"#1d1e20",
+"#2c2d30",
+"#7ff0c0",
+"#ff8a3d",
+"#8f7bff"
+],
+"take": [
+"Dark modular tiles on a strict grid, each with a mono caps label",
+"LCD readouts, a segmented level bar, one big knob per tile",
+"Small coloured LEDs used as the only colour"
+],
+"use": "The Scope and Needle faces; the screen's label style."
+},
+{
+"id": "analog-dreams",
+"section": "panels",
+"source": "Dribbble",
+"title": "Analog Dreams, Giorgi Makatsaria",
+"url": "https://dribbble.com/shots/27589607-Analog-Dreams-Retro-Futuristic-Audio-Interface-Exploration",
+"swatches": [
+"#2f8f3e",
+"#1f6a2b",
+"#0f2a14",
+"#9df59a"
+],
+"take": [
+"One colour all the way through: body, screen and light",
+"A recessed green LCD bar display with a single knob below it"
+],
+"use": "Monochrome themes: the screen ink colour taken from the body colour."
+},
+{
+"id": "verc-synth",
+"section": "panels",
+"source": "Dribbble",
+"title": "Synth-Inspired Fictional Audio Gear, Jure Verč",
+"url": "https://dribbble.com/shots/26237292-Details-from-the-Synth-Inspired-Fictional-Audio-Gear",
+"swatches": [
+"#6e6f70",
+"#8b8c8d",
+"#111111",
+"#ff5a1f"
+],
+"take": [
+"A satin grey block with large printed type on its face",
+"A glowing orange filament line as the only light",
+"Close-up detail renders that sell the material"
+],
+"use": "The emissive role as a line of light, not a blob; and close-up renders for judging materials."
+},
+{
+"id": "oscilloscope",
+"section": "panels",
+"source": "Wikipedia",
+"title": "The oscilloscope",
+"url": "https://en.wikipedia.org/wiki/Oscilloscope",
+"swatches": [
+"#030503",
+"#0d2a12",
+"#58ff7a",
+"#c9ffd4"
+],
+"take": [
+"A phosphor trace with glow and decay",
+"An engraved graticule over the CRT face",
+"Bezel, hood and knobs framing a round or square glass"
+],
+"use": "The screen's scope (already live); a graticule as an option."
+},
+{
+"id": "discman",
+"section": "cd",
+"source": "Wikipedia",
+"title": "Sony Discman (D-50, 1984)",
+"url": "https://en.wikipedia.org/wiki/Discman",
+"swatches": [
+"#c9c9c7",
+"#2a2a2a",
+"#5b8fd6"
+],
+"take": [
+"A square body only slightly larger than the disc it plays",
+"The disc's footprint sets the whole object"
+],
+"use": "A CD face where the object is the disc's footprint and nothing more."
+},
+{
+"id": "fukasawa-muji",
+"section": "cd",
+"source": "Wikipedia",
+"title": "Naoto Fukasawa, wall-mounted CD player for Muji (1999)",
+"url": "https://en.wikipedia.org/wiki/Naoto_Fukasawa",
+"swatches": [
+"#f1f0ec",
+"#d8d7d2",
+"#9a9a96"
+],
+"take": [
+"Hung on the wall like a ventilation fan; a pull cord starts it",
+"The disc is fully exposed and spins in view",
+"Almost nothing but the disc"
+],
+"use": "A CD face seen face-on, as on the TV: the spinning disc with a single cord or switch."
+},
+{
+"id": "beosound-9000",
+"section": "cd",
+"source": "Wikipedia",
+"title": "Bang & Olufsen BeoSound 9000 (1996)",
+"url": "https://en.wikipedia.org/wiki/Bang_%26_Olufsen",
+"swatches": [
+"#cfd1d2",
+"#9ea2a5",
+"#1a1a1a"
+],
+"take": [
+"Six CDs stand in a row behind glass",
+"A single carriage travels along to the chosen disc",
+"The collection is the display"
+],
+"use": "A CD face with a travelling mechanism: the album changing is a motion moment."
+},
+{
+"id": "syitren-rm1",
+"section": "cd",
+"source": "designboom",
+"title": "SYITREN RM1 transparent CD player",
+"url": "https://www.designboom.com/technology/transparent-cd-player-syitren-album-artwork-motion-rm1/",
+"swatches": [
+"#e9eef2",
+"#b9c4cc",
+"#8a8f93"
+],
+"take": [
+"Two acrylic panels held apart by metal corner posts",
+"The disc clips onto an exposed hub and spins in full view",
+"The printed disc art blurs into colour as it turns"
+],
+"use": "Our analytic rotational blur on disc artwork; the glass role as clear acrylic."
+},
+{
+"id": "ensa-p1",
+"section": "cd",
+"source": "designboom",
+"title": "ENSA P1 by Vladimir Dubrovin",
+"url": "https://www.designboom.com/technology/modern-audio-player-restores-physical-form-music-disc-cartridges-vladimir-dubrovin-ensa-p1/",
+"take": [
+"Disc-shaped solid-state cartridges, one album each",
+"A physical object to hold, flip and collect, with digital sound"
+],
+"use": "Permission to be honest: the display plays streams, but can still show a disc."
+},
+{
+"id": "orion-cd",
+"section": "cd",
+"source": "Behance",
+"title": "CD player «Orion», Vladimir Dubrovin",
+"url": "https://www.behance.net/gallery/217486149/CD-player-Orion",
+"swatches": [
+"#d7d8d8",
+"#bfc1c2",
+"#3f7fd9",
+"#f05a28"
+],
+"take": [
+"A slim silver deck with the coloured disc visible in a window",
+"Soft daylight on brushed metal"
+],
+"use": "The Silver theme in daylight; the disc as the only colour."
+},
+{
+"id": "das-pod",
+"section": "cd",
+"source": "designboom",
+"title": "CD-ROM Player 01 by das_POD",
+"url": "https://www.designboom.com/technology/used-cd-rom-drives-modular-aluminum-audio-player-das-pod/",
+"swatches": [
+"#c3c5c6",
+"#f0662a",
+"#1c1c1c"
+],
+"take": [
+"A flat laser-cut aluminium enclosure around a reused drive",
+"Natural anodised, orange powder coat or matte black"
+],
+"use": "Three finishes on one form: a ready-made theme set."
+},
+{
+"id": "vivia",
+"section": "cd",
+"source": "Behance",
+"title": "Vivia: a turntable for compact discs",
+"url": "https://www.behance.net/gallery/173448165/Vivia-Turntable-for-Compact-Discs",
+"swatches": [
+"#f2f2f0",
+"#f07b1e",
+"#1a1a1a"
+],
+"take": [
+"A CD player treated as a turntable: platter, arm and ritual",
+"An orange disc as the hero against white"
+],
+"use": "The bridge between our record faces and a future CD face."
+},
+{
+"id": "cd-72",
+"section": "cd",
+"source": "Behance",
+"title": "72′: a CD-displaying player",
+"url": "https://www.behance.net/gallery/53934063/72-CD-displaying-player",
+"take": [
+"A shelf of players, each showing its CD like a framed print",
+"Named for the 72-minute length of a CD"
+],
+"use": "The collection as a wall: a Cover or Sleeve face that shows several albums."
+},
+{
+"id": "vfd",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Vacuum fluorescent display (VFD)",
+"url": "https://en.wikipedia.org/wiki/Vacuum_fluorescent_display",
+"swatches": [
+"#05100f",
+"#0b2a28",
+"#5ff5e6",
+"#c8fff8"
+],
+"take": [
+"Phosphor segments lit through a fine mesh grid: the mesh is visible up close",
+"Fixed icons and legends printed into the glass, lit or unlit",
+"The 1980s hi-fi deck and car-stereo signature"
+],
+"use": "A screen style: cyan-teal glyphs with the mesh as texture. Glow is a separate dial you can turn to zero."
+},
+{
+"id": "nixie",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Nixie tube",
+"url": "https://en.wikipedia.org/wiki/Nixie_tube",
+"swatches": [
+"#0a0503",
+"#3a1a08",
+"#ff7a1a",
+"#ffd7a8"
+],
+"take": [
+"Stacked wire numerals, the unlit ones visible behind the lit one",
+"A warm orange glow in a glass tube"
+],
+"use": "Time digits with visible depth: the next numeral waiting behind. Probably too warm for the family; here as a counterpoint."
+},
+{
+"id": "seven-segment",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Seven-segment display",
+"url": "https://en.wikipedia.org/wiki/Seven-segment_display",
+"swatches": [
+"#c9cfc4",
+"#9aa394",
+"#20241e"
+],
+"take": [
+"Numbers built from seven bars, unlit segments faintly visible as 'ghosts'",
+"Readable at a distance, which matters from the armchair"
+],
+"use": "Elapsed and remaining time in every screen style; the ghost segments as a tuning parameter."
+},
+{
+"id": "dot-matrix",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Dot-matrix display",
+"url": "https://en.wikipedia.org/wiki/Dot-matrix_display",
+"swatches": [
+"#080808",
+"#2a1a05",
+"#ffb347",
+"#fff1d6"
+],
+"take": [
+"Every glyph made of the same round dot on a fixed grid",
+"Unlit dots form a quiet texture across the whole field"
+],
+"use": "A screen style where type and graphics share one grid of dots, matching the dot grille on the body."
+},
+{
+"id": "twopoint",
+"section": "displays",
+"source": "designboom",
+"title": "TwoPoint type system, MuirMcNeil",
+"url": "https://www.designboom.com/design/new-geometric-typefaces-and-posters-from-muirmcneil-11-04-2014/",
+"take": [
+"A monospaced geometric type system based on early dot-matrix and LED lettering",
+"A family of related dot systems, drawn with typographic care"
+],
+"use": "The dot-matrix screen's lettering: drawn with care, not a cheap bitmap font."
+},
+{
+"id": "apollo-dsky",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Apollo Guidance Computer: the DSKY",
+"url": "https://en.wikipedia.org/wiki/Apollo_Guidance_Computer",
+"swatches": [
+"#2c2f2c",
+"#1a1c1a",
+"#6dff9a",
+"#e9e3cf"
+],
+"take": [
+"Green electroluminescent numerals in labelled fields: PROG, VERB, NOUN",
+"Status lamps as a grid of labelled tiles",
+"A real space-age interface: terse and procedural"
+],
+"use": "The tile layout: every readout has a small fixed label above it."
+},
+{
+"id": "playdate",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Playdate (2.7-inch, 400×240, 1-bit)",
+"url": "https://en.wikipedia.org/wiki/Playdate_(console)",
+"swatches": [
+"#b1afa8",
+"#c9c7bf",
+"#312f2b",
+"#ffc62b"
+],
+"take": [
+"A reflective 1-bit screen: no backlight, lit by the room",
+"Fine dithering instead of greys",
+"Graphics drawn at the pixel, very crisp"
+],
+"use": "A screen that is lit by the room light rather than glowing; our light level would set its contrast."
+},
+{
+"id": "braun-et66",
+"section": "displays",
+"source": "Wikipedia",
+"title": "Braun ET 66 calculator, Dieter Rams and Dietrich Lubs (1987)",
+"url": "https://en.wikipedia.org/wiki/Dieter_Rams",
+"swatches": [
+"#2b2b2b",
+"#3a3a38",
+"#c6c8bd",
+"#e8b33a"
+],
+"take": [
+"A grey reflective LCD sunk in a black body",
+"Convex round keys, one colour for one function",
+"The reference behind Apple's iOS calculator"
+],
+"use": "The reflective LCD style, with the Rams accent used once."
+},
+{
+"id": "op1-field",
+"section": "panels",
+"source": "teenage.engineering",
+"title": "OP–1 field, teenage engineering",
+"url": "https://teenage.engineering/products/op-1",
+"swatches": [
+"#cfcfcb",
+"#a9a9a5",
+"#1b1b1b",
+"#ff5f1f"
+],
+"take": [
+"An all-glass, flush, high-resolution display",
+"Graphics reworked screen by screen: each mode is a small animated drawing",
+"A speaker behind a field of round perforations"
+],
+"use": "Our screen set flush under glass, and graphic motion that is playful but exact."
+},
+{
+"id": "tp7-reel",
+"section": "panels",
+"source": "teenage.engineering",
+"title": "TP–7 field recorder, teenage engineering",
+"url": "https://teenage.engineering/products/tp-7",
+"swatches": [
+"#c2c3c0",
+"#8f908d",
+"#202020",
+"#ff4a1c"
+],
+"take": [
+"A motorised tape reel is the centrepiece and the main control",
+"The reel gives gentle visual feedback while playing and recording",
+"A spinning disc as the interface itself"
+],
+"use": "Every record face: the turning disc is already our main feedback. Use it on purpose."
+},
+{
+"id": "monome",
+"section": "panels",
+"source": "Wikipedia",
+"title": "monome grid",
+"url": "https://en.wikipedia.org/wiki/Monome",
+"swatches": [
+"#bfbfbb",
+"#1b1b1b",
+"#ffd36b",
+"#fff5d1"
+],
+"take": [
+"A box with a grid of back-lit buttons, with no labels or icons",
+"Software decides what lights up; the grid becomes any display"
+],
+"use": "The dot grille could light up: a low-resolution level display living in the perforations."
+},
+{
+"id": "vu-meter",
+"section": "panels",
+"source": "Wikipedia",
+"title": "VU meter",
+"url": "https://en.wikipedia.org/wiki/VU_meter",
+"swatches": [
+"#f3e7c4",
+"#1b1b1b",
+"#c22a1f"
+],
+"take": [
+"A defined ballistic: about 300 ms rise, shows perceived loudness",
+"A paper-white scale with a red zone"
+],
+"use": "The Needle face's ballistics should follow the VU standard, not arbitrary smoothing."
+},
+{
+"id": "ppm",
+"section": "panels",
+"source": "Wikipedia",
+"title": "Peak programme meter (PPM)",
+"url": "https://en.wikipedia.org/wiki/Peak_programme_meter",
+"swatches": [
+"#141414",
+"#f2f2f2",
+"#7fd06b"
+],
+"take": [
+"A short integration time catches peaks; a slow fall",
+"A standardised behaviour (IEC 60268-10)"
+],
+"use": "A second needle or bar on the Needle face, for peaks."
+},
+{
+"id": "pulsar",
+"section": "panels",
+"source": "Wikipedia",
+"title": "Pulsar LED watch, Hamilton (1972)",
+"url": "https://en.wikipedia.org/wiki/Pulsar_(watch)",
+"swatches": [
+"#1a0505",
+"#3b0a0a",
+"#ff2a1a",
+"#c8c8c8"
+],
+"take": [
+"Red LED numerals behind a dark glass: invisible until called",
+"The first electronic digital watch"
+],
+"use": "Information that appears only when needed, such as the time on a track change, then sinks back into the black glass."
+},
+{
+"id": "citroen-cx",
+"section": "dash",
+"source": "Wikipedia",
+"title": "Citroën CX (1974): the 'spaceship' dashboard",
+"url": "https://en.wikipedia.org/wiki/Citro%C3%ABn_CX",
+"swatches": [
+"#1d1d1d",
+"#3a3a3a",
+"#e6e1d3",
+"#ff7a1a"
+],
+"take": [
+"Rotating drum instruments: the scale moves past a fixed index",
+"Instruments in a single pod"
+],
+"use": "The progress readout as a moving scale under a fixed index, instead of a bar that fills."
+},
+{
+"id": "citroen-gs",
+"section": "dash",
+"source": "Wikipedia",
+"title": "Citroën GS / GSA: magnifying drum speedometer",
+"url": "https://en.wikipedia.org/wiki/Citro%C3%ABn_GS",
+"swatches": [
+"#262626",
+"#3d3d3d",
+"#f2eee2",
+"#e0261b"
+],
+"take": [
+"A drum read through a magnifying lens, like bathroom scales",
+"Control 'satellites' within finger reach of the wheel"
+],
+"use": "A lens over a moving scale: our lens island and glass roles meeting the screen."
+},
+{
+"id": "lagonda",
+"section": "dash",
+"source": "Wikipedia",
+"title": "Aston Martin Lagonda (1976): LED, then CRT instruments",
+"url": "https://en.wikipedia.org/wiki/Aston_Martin_Lagonda",
+"swatches": [
+"#0d0d0d",
+"#1f1f1f",
+"#ff3020",
+"#7fffd0"
+],
+"take": [
+"An all-electronic dashboard: LED readouts and touch buttons",
+"The electronics cost four times the budget for the whole car"
+],
+"use": "A cautionary icon: a stunning space-age interface that failed in use. Ours must stay calm and reliable."
+},
+{
+"id": "split-flap",
+"section": "motion",
+"source": "Wikipedia",
+"title": "Split-flap display",
+"url": "https://en.wikipedia.org/wiki/Split-flap_display",
+"swatches": [
+"#141414",
+"#2b2b2b",
+"#f2f2f2"
+],
+"take": [
+"Each character flips through the alphabet to its target",
+"The sound and stagger of a departures board"
+],
+"use": "The track-change moment: the title flips letter by letter."
+},
+{
+"id": "flip-disc",
+"section": "motion",
+"source": "Wikipedia",
+"title": "Flip-disc display",
+"url": "https://en.wikipedia.org/wiki/Flip-disc_display",
+"swatches": [
+"#111111",
+"#f2d22b",
+"#2b2b2b"
+],
+"take": [
+"Each pixel is a physical disc flipped by a magnet",
+"Reflective: lit by the room, with a click when it changes"
+],
+"use": "A kinetic dot field, the dot grille as a physical display; a dot-matrix screen whose changes ripple."
+},
+{
+"id": "swiss-clock",
+"section": "motion",
+"source": "Wikipedia",
+"title": "Swiss railway clock, Hans Hilfiker",
+"url": "https://en.wikipedia.org/wiki/Swiss_railway_clock",
+"swatches": [
+"#f4f4f2",
+"#111111",
+"#c8102e"
+],
+"take": [
+"The second hand circles in about 58.5 s, then pauses at the top for the minute impulse",
+"Motion with a rhythm and a rest"
+],
+"use": "How the progress tick and track transitions should move: precise, with a deliberate pause."
+},
+{
+"id": "jazz-kissa",
+"section": "bars",
+"source": "Wikipedia",
+"title": "Jazz kissa: Japan's listening cafés (from the 1950s)",
+"url": "https://en.wikipedia.org/wiki/Jazz_kissa",
+"swatches": [
+"#1a120c",
+"#3b2617",
+"#8a5a33",
+"#e8c48a"
+],
+"take": [
+"Low lighting, walls of LP covers, shelves of records",
+"House rules: listen in silence; the sound system is the focus",
+"A small room arranged around the speakers"
+],
+"use": "The mood the TV must fit: quiet, dim and reverent. The screen recedes; the record and its cover lead."
+},
+{
+"id": "kissa-book",
+"section": "bars",
+"source": "designboom",
+"title": "Jazz Kissa: The Soul of Japanese Listening Culture, Katsumasa Kusunose",
+"url": "https://www.designboom.com/design/spaces-listening-japan-jazz-kissa-book-photographer-katsumasa-kusunose-10-03-2025/",
+"meta": "Book of more than fifteen years of photographs of jazz kissa interiors",
+"take": [
+"Dim rooms framed by record shelves; speaker systems set the layout",
+"Seating faces the sound system",
+"The book's paper recalls the texture of vintage Altec A7 speakers"
+],
+"use": "A source to study for lighting and material: wood, paper, worn metal and warm low light."
+},
+{
+"id": "jac-hifi",
+"section": "bars",
+"source": "designboom",
+"title": "JAÇ Hifi Café, Barcelona, Isern Serra",
+"url": "https://www.designboom.com/architecture/japanese-listening-bars-isern-serra-jac-hifi-cafe-barcelona-catalonia-spain-09-13-2025/",
+"swatches": [
+"#5a3a22",
+"#8b5e3c",
+"#d9cbb5",
+"#1c1a18"
+],
+"take": [
+"The kissa reimagined: rich walnut and custom audio cabinetry",
+"A sequence of zones, each with a different relationship to the music",
+"A Noguchi Akari lamp: soft paper light"
+],
+"use": "A walnut and warm-paper theme: a Kissa preset alongside Silver, Graphite, Royal and Deco."
+},
+{
+"id": "mogo",
+"section": "bars",
+"source": "designboom",
+"title": "MOGO hi-fi bar, Milan, Giorgia Longoni Studio",
+"url": "https://www.designboom.com/architecture/giorgia-longoni-studio-retro-japanese-jazz-cafes-360-degree-sound-bar-milan-mogo-04-30-2025/",
+"swatches": [
+"#8e9296",
+"#5b2a3a",
+"#7a5236",
+"#ffb25a"
+],
+"take": [
+"A handcrafted 360-degree sound station at the centre, wrapped in steel, velvet and carved wood",
+"A luminous ceiling that shifts colour through the day, warming to amber at night"
+],
+"use": "The light level follows the time of day and the room: this is the webcam ambient-light feature as an interior idea."
+},
+{
+"id": "midori",
+"section": "bars",
+"source": "designboom",
+"title": "MIDORI listening minibar, Tokyo",
+"url": "https://www.designboom.com/technology/interview-vintage-mini-car-off-grid-trailer-tokyo-listening-minibar-midori-03-31-2025/",
+"swatches": [
+"#2f8a4a",
+"#e9e4d6",
+"#1b1b1b"
+],
+"take": [
+"A bright green 1977 MINI Clubman with a trailer turned into a mobile listening bar",
+"Vinyl and CDs played wherever it parks"
+],
+"use": "Wit and a single strong body colour: a Dopamine Deco reading of the kissa."
+},
+{
+"id": "jbl-paragon",
+"section": "bars",
+"source": "Wikipedia",
+"title": "JBL Paragon (1957)",
+"url": "https://en.wikipedia.org/wiki/JBL_Paragon",
+"swatches": [
+"#4a2c1a",
+"#6e4426",
+"#c9a46b",
+"#151515"
+],
+"take": [
+"A one-piece stereo speaker almost 9 feet long, shaped like a curved cabinet",
+"Over a hundred hours of hand finishing",
+"The earliest production stereo loudspeaker for the home"
+],
+"use": "Furniture-grade craft: a speaker as a single sculpted object."
+},
+{
+"id": "public-records",
+"section": "bars",
+"source": "Wikipedia",
+"title": "Public Records, Gowanus, Brooklyn",
+"url": "https://en.wikipedia.org/wiki/Public_Records_(venue)",
+"take": [
+"Café and wine bar by day, listening room and club by night",
+"One room that changes character between day and night"
+],
+"use": "The Lit and Night modes as two characters of the same space."
+}
 ]

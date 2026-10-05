@@ -65,13 +65,82 @@ a{color:var(--accent)}
 .card.keep{border-color:var(--accent)}
 .note-in{font-size:13px;resize:vertical;min-height:34px}
 @media (max-width:640px){.addform{grid-template-columns:1fr}}
+.studybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.studybar button{font:600 12px "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:3px;padding:7px 12px;cursor:pointer}
+.studybar #st-pause{background:var(--panel);color:var(--ink)}
+.studybar label{display:flex;gap:8px;align-items:center;margin-left:8px}
+.studies{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.study canvas{width:100%;aspect-ratio:16/10;border-radius:3px;background:#000;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.study .meta b{font-weight:600;color:var(--dim)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="kicker mono">Listening Station · Reference board · 5 Oct 2026</div>
+  <div class="kicker mono">Listening Station · Reference library · since 5 Oct 2026</div>
   <h1>Highcraft × the 1970s<br>space age</h1>
-  <p class="lede">Objects that are designed, not decorated. This library feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
+  <p class="lede">Objects that are designed, not decorated. The screen studies at the top compare live screen styles. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
+
+  <section>
+    <div class="sechead">
+      <h2>Screen studies</h2>
+      <p>The same now-playing content drawn in six display technologies, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
+    </div>
+    <div class="studybar">
+      <button id="st-next">Change track</button>
+      <button id="st-pause" aria-pressed="false">Pause</button>
+      <label class="meta">Room light <input id="st-room" type="range" min="0" max="100" value="70"></label>
+    </div>
+    <div class="grid studies">
+      <div class="card study" data-sid="phosphor">
+        <canvas data-study="phosphor" aria-label="Phosphor screen study"></canvas>
+        <h3>Phosphor</h3>
+        <ul><li>What runs on the instrument now: an additive scope with persistence, Inter type below.</li></ul>
+        <div class="meta"><b>Lineage:</b> Oscilloscope, OP–1 field · <b>Build cost:</b> Live today</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="dots">
+        <canvas data-study="dots" aria-label="Dot matrix screen study"></canvas>
+        <h3>Dot matrix</h3>
+        <ul><li>One grid of round dots for type, meters and progress. Unlit dots stay faintly visible. Long titles scroll; a track change wipes in.</li></ul>
+        <div class="meta"><b>Lineage:</b> Dot-matrix display, TwoPoint, Technics SL-10, Rams' perforations · <b>Build cost:</b> Small: a 5×7 font and a grid</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="lcd">
+        <canvas data-study="lcd" aria-label="Reflective LCD screen study"></canvas>
+        <h3>Reflective LCD</h3>
+        <ul><li>No light of its own: dark ink with a slight shadow on a grey-green ground, lit by the room. Use the Room light slider. Ghost segments, character cells, a marquee title.</li></ul>
+        <div class="meta"><b>Lineage:</b> Braun ET 66, Playdate, seven-segment · <b>Build cost:</b> Small, and it reads the light level</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="vfd">
+        <canvas data-study="vfd" aria-label="Vacuum fluorescent screen study"></canvas>
+        <h3>Vacuum fluorescent</h3>
+        <ul><li>Cyan-teal segments with a visible mesh, fixed icons that light or stay dark, peak-hold level bars. Glow would be its own dial.</li></ul>
+        <div class="meta"><b>Lineage:</b> VFD, 1980s hi-fi decks · <b>Build cost:</b> Medium: glow costs a blur pass</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="tiles">
+        <canvas data-study="tiles" aria-label="Labelled tiles screen study"></canvas>
+        <h3>Labelled tiles</h3>
+        <ul><li>Each readout in its own tile with a mono caps label, LEDs as the only colour, and a split-flap title on track change.</li></ul>
+        <div class="meta"><b>Lineage:</b> Designnina panels, Apollo DSKY, split-flap boards · <b>Build cost:</b> Medium: layout and flap animation</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="oled">
+        <canvas data-study="oled" aria-label="Flush glass graphic screen study"></canvas>
+        <h3>Flush glass graphic</h3>
+        <ul><li>A crisp graphic screen: the disc drawn as a turning label, progress as an arc, playful bars. Spins up on a track change.</li></ul>
+        <div class="meta"><b>Lineage:</b> OP–1 field, TP–7 reel, Teenage Engineering · <b>Build cost:</b> Medium: hand-drawn graphics per mode</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
 
   <section>
     <div class="sechead">
@@ -141,6 +210,10 @@ const SECTIONS = [
   ["concepts", "Concepts on Behance", "Industrial-design concepts close to our brief: record players rendered as objects, most of them 3D renders like ours."],
   ["panels", "Panels and screens", "Hardware panels seen face-on, the same view as our TV."],
   ["cd", "CD players", "Inventive CD players: a candidate for a future face."],
+  ["displays", "Display technologies", "How a readout is physically made: each has its own light, texture and ghosting."],
+  ["dash", "Dashboards", "Space-age instrument clusters: readouts designed for a glance."],
+  ["motion", "Motion and timing", "How readouts change: flips, clicks and deliberate pauses."],
+  ["bars", "Hi-fi listening bars", "Rooms built for listening: the setting the TV lives in."],
   ["finds", "Your finds", "References you added."],
 ];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -223,19 +296,316 @@ document.getElementById("add").addEventListener("submit", async (e) => {
 
 render();
 (async () => {
-  db = await claude.use("db");
+  db = window.claude ? await claude.use("db") : null;
   if (!db) { state.textContent = "The library isn't available in this view."; return; }
   const user = await claude.use("user");
   canWrite = (user ? await user.can("data.write") : null) !== false;
   const form = document.getElementById("add");
   form.section.innerHTML = SECTIONS.map(([k, h]) => `<option value="${k}" ${k === "finds" ? "selected" : ""}>${esc(h)}</option>`).join("");
   form.hidden = !canWrite;
+  const studyEls = [...document.querySelectorAll(".study")];
+  studyEls.forEach((el) => {
+    el.querySelectorAll("button, textarea").forEach((b) => (b.disabled = !canWrite));
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-sv]");
+      if (!b) return;
+      const cur = el.dataset.v || "", v = cur === b.dataset.sv ? "" : b.dataset.sv;
+      try { await db.collection("studies").doc(el.dataset.sid).set({ verdict: v, note: el.querySelector("textarea").value.trim() }); }
+      catch (err) { state.textContent = "Couldn't save that (" + err.code + ")."; }
+    });
+    el.querySelector("textarea").addEventListener("change", async (e) => {
+      try { await db.collection("studies").doc(el.dataset.sid).set({ verdict: el.dataset.v || "", note: e.target.value.trim() }); }
+      catch (err) { state.textContent = "Couldn't save that note (" + err.code + ")."; }
+    });
+  });
+  db.collection("studies").onSnapshot((snap) => {
+    const by = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    studyEls.forEach((el) => {
+      const d = by.get(el.dataset.sid) || {}, v = d.verdict === "keep" || d.verdict === "drop" ? d.verdict : "";
+      el.dataset.v = v;
+      el.classList.toggle("keep", v === "keep"); el.classList.toggle("drop", v === "drop");
+      el.querySelectorAll("button[data-sv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sv === v));
+      const ta = el.querySelector("textarea");
+      if (document.activeElement !== ta) ta.value = d.note || "";
+    });
+  }, () => {});
   db.collection("refs").onSnapshot((snap) => {
     refs = snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => String(a.added || "").localeCompare(String(b.added || "")));
     const n = (v) => refs.filter((r) => r.verdict === v).length;
     state.textContent = refs.length ? `${refs.length} references · ${n("keep")} kept · ${n("drop")} dropped` : "The library is empty.";
     render();
   }, (err) => { state.textContent = "The library stopped updating (" + err.code + "). Reload to reconnect."; });
+})();
+</script>
+<script>
+// Screen studies: the same now-playing content drawn in six display
+// technologies. Invented tracks; synthetic stereo signal.
+(() => {
+  const TRACKS = [
+    { title: "Orbit of the Quiet Moon", artist: "The Lunar Choir", album: "Telemetry", dur: 247, fmt: "FLAC · 44.1 kHz · 24-bit", rate: "44.1", bits: 24 },
+    { title: "Lagonda Nights", artist: "Mira Vale", album: "Instrument Panel", dur: 198, fmt: "AAC · 48 kHz · 16-bit", rate: "48", bits: 16 },
+    { title: "Signal Decay", artist: "Kestrel Array", album: "Phosphor", dur: 312, fmt: "FLAC · 96 kHz · 24-bit", rate: "96", bits: 24 },
+  ];
+  const W = 480, H = 300;
+  let track = 0, pos = 41, changedAt = -1e9, paused = false, room = 0.7, last = 0, clock = 0;
+  try { paused = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  // ---- signal --------------------------------------------------------
+  const env = (t) => 0.55 + 0.3 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1) + 0.12 * Math.sin(t * 5.1);
+  function scope(t, n) {
+    const out = [], a = env(t), ph = 0.6 + 0.5 * Math.sin(t * 0.21);
+    for (let i = 0; i < n; i++) {
+      const u = t * 1.7 + i * 0.06;
+      out.push([a * 0.62 * Math.sin(u * 2) + a * 0.2 * Math.sin(u * 5.3), a * 0.62 * Math.sin(u * 2 + ph) + a * 0.2 * Math.sin(u * 3.1 + 2)]);
+    }
+    return out;
+  }
+  const levels = (t) => { const a = env(t); return [Math.min(1, a * (0.95 + 0.08 * Math.sin(t * 7))), Math.min(1, a * (0.9 + 0.1 * Math.sin(t * 6.1 + 1)))]; };
+  const fmtTime = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+  // ---- 5x7 font --------------------------------------------------------
+  const F = {
+    A:"01110100011000111111100011000110001",B:"11110100011000111110100011000111110",C:"01110100011000010000100001000101110",
+    D:"11110100011000110001100011000111110",E:"11111100001000011110100001000011111",F:"11111100001000011110100001000010000",
+    G:"01110100011000010111100011000101111",H:"10001100011000111111100011000110001",I:"01110001000010000100001000010001110",
+    J:"00111000100001000010000101001001100",K:"10001100101010011000101001001010001",L:"10000100001000010000100001000011111",
+    M:"10001110111010110101100011000110001",N:"10001100011100110101100111000110001",O:"01110100011000110001100011000101110",
+    P:"11110100011000111110100001000010000",Q:"01110100011000110001101011001001101",R:"11110100011000111110101001001010001",
+    S:"01111100001000001110000010000111110",T:"11111001000010000100001000010000100",U:"10001100011000110001100011000101110",
+    V:"10001100011000110001100010101000100",W:"10001100011000110101101011010101010",X:"10001100010101000100010101000110001",
+    Y:"10001100010101000100001000010000100",Z:"11111000010001000100010001000011111",
+    0:"01110100011001110101110011000101110",1:"00100011000010000100001000010001110",2:"01110100010000100010001000100011111",
+    3:"11111000100010000010000011000101110",4:"00010001100101010010111110001000010",5:"11111100001111000001000011000101110",
+    6:"00110010001000011110100011000101110",7:"11111000010001000100010000100001000",8:"01110100011000101110100011000101110",
+    9:"01110100011000101111000010001001100"," ":"00000000000000000000000000000000000",
+    ":":"00000011000110000000011000110000000","-":"00000000000000011111000000000000000",".":"00000000000000000000000000110001100",
+    "/":"00000000010001000100010001000000000","·":"00000000000000001100011000000000000",",":"00000000000000000000011000010001000",
+    "'":"01100001000100000000000000000000000","&":"01100100101010001000101011001001101","?":"01110100010000100010001000000000100",
+  };
+  const glyph = (c) => F[c] || F[c.toUpperCase()] || F[c === "−" ? "-" : "?"];
+  // Set cells of a grid (w columns) from text; returns columns used.
+  function stamp(grid, w, h, text, col, row, val = 1, scale = 1) {
+    let x = col;
+    for (const ch of text) {
+      const g = glyph(ch);
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === "1")
+        for (let sy = 0; sy < scale; sy++) for (let sx = 0; sx < scale; sx++) {
+          const gx = x + c * scale + sx, gy = row + r * scale + sy;
+          if (gx >= 0 && gx < w && gy >= 0 && gy < h) grid[gy * w + gx] = Math.max(grid[gy * w + gx], val);
+        }
+      x += 6 * scale;
+    }
+    return x - col;
+  }
+
+  // ---- seven-segment ---------------------------------------------------
+  const SEG = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g", " ": "" };
+  function seg7(ctx, x, y, w, h, ch, on, ghost, th) {
+    if (ch === ":") { for (const fy of [0.32, 0.68]) { ctx.fillStyle = on; ctx.fillRect(x + w * 0.15 - th / 2, y + h * fy - th / 2, th, th); } return w * 0.35; }
+    const lit = SEG[ch] ?? "", s = th, g = th * 0.18, hh = h / 2;
+    const bars = {
+      a: [x + s, y, w - 2 * s, s, 1], g: [x + s, y + hh - s / 2, w - 2 * s, s, 1], d: [x + s, y + h - s, w - 2 * s, s, 1],
+      f: [x, y + s, s, hh - 1.5 * s, 0], b: [x + w - s, y + s, s, hh - 1.5 * s, 0],
+      e: [x, y + hh + s / 2, s, hh - 1.5 * s, 0], c: [x + w - s, y + hh + s / 2, s, hh - 1.5 * s, 0],
+    };
+    for (const k in bars) {
+      const [bx, by, bw, bh, horiz] = bars[k];
+      ctx.fillStyle = lit.includes(k) ? on : ghost;
+      ctx.beginPath();
+      if (horiz) { ctx.moveTo(bx + g, by + bh / 2); ctx.lineTo(bx + bh / 2 + g, by); ctx.lineTo(bx + bw - bh / 2 - g, by); ctx.lineTo(bx + bw - g, by + bh / 2); ctx.lineTo(bx + bw - bh / 2 - g, by + bh); ctx.lineTo(bx + bh / 2 + g, by + bh); }
+      else { ctx.moveTo(bx + bw / 2, by + g); ctx.lineTo(bx + bw, by + bw / 2 + g); ctx.lineTo(bx + bw, by + bh - bw / 2 - g); ctx.lineTo(bx + bw / 2, by + bh - g); ctx.lineTo(bx, by + bh - bw / 2 - g); ctx.lineTo(bx, by + bw / 2 + g); }
+      ctx.fill();
+    }
+    return w + th * 1.2;
+  }
+  const segText = (ctx, s, x, y, w, h, on, ghost, th) => { for (const ch of s) x += seg7(ctx, x, y, w, h, ch, on, ghost, th); return x; };
+
+  // ---- studies -----------------------------------------------------------
+  const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3));
+  const STUDIES = {
+    phosphor(ctx, s, t, T, p, since) {
+      if (!s.trail) { s.trail = document.createElement("canvas"); s.trail.width = W * 2; s.trail.height = 170 * 2; s.tc = s.trail.getContext("2d"); s.tc.scale(2, 2); }
+      const tc = s.tc;
+      tc.globalCompositeOperation = "source-over"; tc.fillStyle = "rgba(0,0,0,0.14)"; tc.fillRect(0, 0, W, 170);
+      tc.globalCompositeOperation = "lighter"; tc.strokeStyle = "rgba(235,255,240,0.55)"; tc.lineWidth = 1.2; tc.beginPath();
+      scope(t, 90).forEach(([l, r], i) => { const x = W / 2 + (l - r) * 0.7071 * 70, y = 85 - (l + r) * 0.7071 * 70; i ? tc.lineTo(x, y) : tc.moveTo(x, y); });
+      tc.stroke();
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.drawImage(s.trail, 0, 0, W, 170);
+      const a = ease(since / 0.6);
+      ctx.globalAlpha = a; ctx.fillStyle = "#fff"; ctx.font = "600 17px Inter, sans-serif"; ctx.fillText(T.title, 24, 196);
+      ctx.fillStyle = "rgba(255,255,255,.62)"; ctx.font = "400 13px Inter, sans-serif"; ctx.fillText(T.artist, 24, 216);
+      ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.font = "400 11px Inter, sans-serif"; ctx.fillText(T.album, 24, 233); ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255,.2)"; ctx.fillRect(24, 252, W - 48, 1); ctx.fillStyle = "#fff"; ctx.fillRect(24, 252, (W - 48) * p, 1); ctx.fillRect(24 + (W - 48) * p - 1, 248, 2, 9);
+      ctx.fillStyle = "rgba(255,255,255,.62)"; ctx.font = "400 11px Inter, sans-serif"; ctx.fillText(fmtTime(pos), 24, 274);
+      ctx.textAlign = "right"; ctx.fillText("−" + fmtTime(T.dur - pos), W - 24, 274); ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.fillText(T.fmt, W / 2, 291); ctx.textAlign = "left";
+    },
+
+    dots(ctx, s, t, T, p, since) {
+      const cw = 96, ch = 60, d = W / cw, grid = new Float32Array(cw * ch);
+      const title = T.title.toUpperCase(), tw = title.length * 6;
+      const off = tw > cw - 4 ? Math.floor(((t * 14) % (tw + 30))) : 0;
+      stamp(grid, cw, ch, title + (off ? "      " + title : ""), 2 - off, 2, 1);
+      stamp(grid, cw, ch, T.artist.toUpperCase(), 2, 11, 0.55);
+      stamp(grid, cw, ch, fmtTime(pos), 2, 24, 1, 2);
+      stamp(grid, cw, ch, "-" + fmtTime(T.dur - pos), 2, 41, 0.55);
+      const lv = levels(t);
+      lv.forEach((v, k) => {
+        stamp(grid, cw, ch, k ? "R" : "L", 62, 21 + k * 9, 0.55);
+        const n = Math.round(v * 24); for (let i = 0; i < 24; i++) for (let y = 0; y < 5; y++) grid[(22 + k * 9 + y) * cw + 70 + i] = i < n ? 1 : 0;
+      });
+      for (let i = 0; i < 92; i++) grid[54 * cw + 2 + i] = i < p * 92 ? 1 : (i % 2 ? 0 : 0.18);
+      stamp(grid, cw, ch, T.rate + "K " + T.bits + "B", 62, 41, 0.55);
+      const wipe = since < 0.7 ? since / 0.7 * cw : cw;
+      ctx.fillStyle = "#0a0806"; ctx.fillRect(0, 0, W, H);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const v = x < wipe ? grid[y * cw + x] : 0;
+        ctx.fillStyle = v ? `rgba(255,179,71,${0.2 + 0.8 * v})` : "rgba(255,179,71,0.07)";
+        ctx.beginPath(); ctx.arc(x * d + d / 2, y * d + d / 2, d * 0.36, 0, 6.2832); ctx.fill();
+      }
+    },
+
+    lcd(ctx, s, t, T, p, since) {
+      const L = 0.35 + 0.65 * room, bg = (k) => Math.round(k * L);
+      const grd = ctx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, `rgb(${bg(190)},${bg(196)},${bg(178)})`); grd.addColorStop(1, `rgb(${bg(172)},${bg(178)},${bg(160)})`);
+      ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+      const ink = "rgba(28,32,26,0.92)", ghost = "rgba(28,32,26,0.06)", shadow = "rgba(28,32,26,0.13)";
+      const cells = 20, cx0 = 22, cy0 = 22, px = 2.4, cwid = 6 * px + 3.6;
+      const title = T.title.toUpperCase(); const sc = title.length > cells ? Math.floor(t * 3) % (title.length + 4) : 0;
+      const line = (title + "    " + title).slice(sc, sc + cells);
+      const flick = since < 0.25 && Math.floor(since * 40) % 2;
+      for (const [txt, row] of [[line, 0], [T.artist.toUpperCase().slice(0, cells).padEnd(cells), 1]]) {
+        for (let i = 0; i < cells; i++) {
+          const x0 = cx0 + i * cwid, y0 = cy0 + row * 26, g = glyph(txt[i] || " ");
+          for (let r = 0; r < 8; r++) for (let c = 0; c < 5; c++) {
+            const on = r < 7 && g[r * 5 + c] === "1" && !flick;
+            if (on) { ctx.fillStyle = shadow; ctx.fillRect(x0 + c * px + 1.4, y0 + r * px + 1.4, px - 0.4, px - 0.4); }
+            ctx.fillStyle = on ? ink : ghost; ctx.fillRect(x0 + c * px, y0 + r * px, px - 0.4, px - 0.4);
+          }
+        }
+      }
+      const tt = fmtTime(pos).padStart(5, " ");
+      segText(ctx, tt, 24 + 2, 100 + 2, 36, 70, shadow, "rgba(0,0,0,0)", 8);
+      segText(ctx, tt, 24, 100, 36, 70, ink, ghost, 8);
+      ctx.fillStyle = ink; ctx.font = "600 10px 'JetBrains Mono', monospace"; ctx.fillText("ELAPSED", 26, 92);
+      ctx.fillText("−" + fmtTime(T.dur - pos), 250, 168); ctx.fillText(T.rate + " kHz  " + T.bits + " BIT", 250, 150);
+      ctx.fillText("▶ PLAY", 250, 112);
+      for (let i = 0; i < 24; i++) { ctx.fillStyle = i < p * 24 ? ink : ghost; ctx.fillRect(24 + i * 18.2, 205, 15, 12); }
+      const lv = levels(t);
+      lv.forEach((v, k) => { for (let i = 0; i < 24; i++) { ctx.fillStyle = i < v * 24 ? ink : ghost; ctx.fillRect(24 + i * 18.2, 236 + k * 14, 15, 8); } });
+      ctx.fillStyle = ink; ctx.fillText("L", 6, 244); ctx.fillText("R", 6, 258);
+    },
+
+    vfd(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#040a0a"; ctx.fillRect(0, 0, W, H);
+      const glow = 7, on = "#6ff7e8", ghost = "rgba(111,247,232,0.05)";
+      ctx.shadowColor = on; ctx.shadowBlur = glow;
+      const a = ease(since / 0.5);
+      ctx.globalAlpha = a;
+      const cw = 80, ch = 18, grid = new Float32Array(cw * ch), d = 4.6;
+      // Long lines scroll, as on a deck's display.
+      const fit = (s, w) => { if (s.length <= w) return s; const sc = Math.floor(t * 4) % (s.length + 3); return (s + "   " + s).slice(sc, sc + w); };
+      stamp(grid, cw, ch, fit(T.title.toUpperCase(), 13), 1, 1, 1);
+      stamp(grid, cw, ch, fit(T.artist.toUpperCase(), 13), 1, 10, 0.6);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const v = grid[y * cw + x]; if (!v) continue; ctx.fillStyle = `rgba(111,247,232,${v})`; ctx.fillRect(22 + x * d, 22 + y * d, d - 1, d - 1); }
+      ctx.globalAlpha = 1;
+      segText(ctx, fmtTime(pos).padStart(5, " "), 26, 128, 30, 56, on, ghost, 6);
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
+      const icon = (txt, x, y, lit) => { ctx.fillStyle = lit ? on : "rgba(111,247,232,0.08)"; ctx.fillText(txt, x, y); };
+      icon("▶ PLAY", 250, 140, true); icon("❚❚", 310, 140, false); icon("DIGITAL", 250, 158, true); icon("REPEAT", 320, 158, false);
+      icon("44.1k", 250, 176, T.rate === "44.1"); icon("48k", 292, 176, T.rate === "48"); icon("96k", 322, 176, T.rate === "96"); icon("24BIT", 354, 176, T.bits === 24);
+      const lv = levels(t); s.peak = s.peak || [0, 0];
+      lv.forEach((v, k) => {
+        s.peak[k] = Math.max(v, s.peak[k] - 0.006);
+        for (let i = 0; i < 40; i++) { const lit = i < v * 40 || i === Math.floor(s.peak[k] * 40); ctx.fillStyle = lit ? on : ghost; ctx.fillRect(40 + i * 10, 214 + k * 18, 6, 10); }
+        icon(k ? "R" : "L", 22, 223 + k * 18, true);
+      });
+      for (let i = 0; i < 40; i++) { ctx.fillStyle = i < p * 40 ? on : ghost; ctx.fillRect(40 + i * 10, 262, 6, 3); }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(255,255,255,0.025)";
+      for (let x = 0; x < W; x += 3) ctx.fillRect(x, 0, 1, H);
+      for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    },
+
+    tiles(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#151617"; ctx.fillRect(0, 0, W, H);
+      const tile = (x, y, w, h, label) => {
+        ctx.fillStyle = "#1f2022"; ctx.strokeStyle = "#2e3033"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#7e8187"; ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.fillText(label, x + 10, y + 16);
+      };
+      tile(8, 8, W - 16, 112, "NOW PLAYING"); tile(8, 128, 200, 164, "ELAPSED"); tile(216, 128, 128, 164, "LEVEL"); tile(352, 128, 120, 164, "SIGNAL");
+      // Split-flap title: each cell flips through letters, staggered.
+      // Split-flap boards have fixed cells: break at a word that fits.
+      let title = "";
+      for (const w of T.title.toUpperCase().split(" ")) if ((title ? title + " " + w : w).length <= 22) title = title ? title + " " + w : w; else break;
+      title = title.padEnd(22);
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
+      for (let i = 0; i < 22; i++) {
+        const x = 18 + i * 20.2, y = 32, settle = 0.25 + i * 0.045;
+        let c = title[i];
+        if (since < settle) c = A[(Math.floor((since * 30) + i * 7)) % A.length];
+        ctx.fillStyle = "#0e0f10"; ctx.beginPath(); ctx.roundRect(x, y, 18, 28, 2); ctx.fill();
+        ctx.fillStyle = "#e9e9e6"; ctx.font = "600 17px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(c, x + 9, y + 20); ctx.textAlign = "left";
+        ctx.fillStyle = "#151617"; ctx.fillRect(x, y + 13.5, 18, 1);
+      }
+      ctx.fillStyle = "#9fa2a8"; ctx.font = "400 13px Inter, sans-serif"; ctx.fillText(T.artist + "  ·  " + T.album, 18, 84);
+      ctx.fillStyle = "#2e3033"; ctx.fillRect(18, 100, W - 36, 2); ctx.fillStyle = "#7ff0c0"; ctx.fillRect(18, 100, (W - 36) * p, 2);
+      ctx.fillStyle = "#e9e9e6"; ctx.font = "500 46px 'JetBrains Mono', monospace"; ctx.fillText(fmtTime(pos), 20, 206);
+      ctx.fillStyle = "#7e8187"; ctx.font = "500 14px 'JetBrains Mono', monospace"; ctx.fillText("−" + fmtTime(T.dur - pos) + " REMAIN", 20, 234);
+      ctx.fillText("TRACK " + String(track % TRACKS.length + 1).padStart(2, "0"), 20, 274);
+      const lv = levels(t);
+      lv.forEach((v, k) => { for (let i = 0; i < 16; i++) { const lit = i < v * 16; ctx.fillStyle = lit ? (i > 13 ? "#ff5a4a" : i > 10 ? "#ff8a3d" : "#7ff0c0") : "#2a2b2e"; ctx.beginPath(); ctx.roundRect(240 + k * 44, 272 - i * 8.6, 34, 6, 1.5); ctx.fill(); } });
+      ctx.fillStyle = "#7e8187"; ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.fillText("L", 253, 287); ctx.fillText("R", 297, 287);
+      const led = (label, x, y, on, col) => { ctx.fillStyle = on ? col : "#2a2b2e"; ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.2832); ctx.fill(); ctx.fillStyle = on ? "#c9cbd0" : "#5b5e63"; ctx.fillText(label, x + 10, y + 3); };
+      [["44.1", T.rate === "44.1"], ["48", T.rate === "48"], ["96", T.rate === "96"], ["16 BIT", T.bits === 16], ["24 BIT", T.bits === 24]].forEach(([l, on], i) => led(l, 368, 154 + i * 20, on, "#7ff0c0"));
+      led("LIVE", 368, 264, Math.floor(t * 1.2) % 2 === 0, "#ff8a3d");
+    },
+
+    oled(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      s.ang = (s.ang || 0) + (0.9 + 9 * Math.max(0, 1 - since / 0.8)) * (1 / 60);
+      const cx = 110, cy = 150, R = 92;
+      ctx.strokeStyle = "#262626"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R + 12, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = "#ff5f1f"; ctx.beginPath(); ctx.arc(cx, cy, R + 12, -Math.PI / 2, -Math.PI / 2 + p * 6.2832); ctx.stroke();
+      ctx.fillStyle = "#e8e8e4"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1; for (let r = R - 6; r > 40; r -= 6) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.stroke(); }
+      ctx.fillStyle = "#ff5f1f"; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#000"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 34, s.ang, s.ang + 0.5); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 6.2832); ctx.fill();
+      const sl = 18 * (1 - ease(since / 0.5));
+      ctx.globalAlpha = ease(since / 0.5);
+      ctx.fillStyle = "#fff"; ctx.font = "600 17px Inter, sans-serif"; ctx.fillText(T.title.length > 22 ? T.title.slice(0, 21) + "…" : T.title, 236 + sl, 72);
+      ctx.fillStyle = "#8c8c88"; ctx.font = "400 13px Inter, sans-serif"; ctx.fillText(T.artist, 236 + sl, 94);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#fff"; ctx.font = "500 30px 'JetBrains Mono', monospace"; ctx.fillText(fmtTime(pos), 236, 150);
+      ctx.fillStyle = "#8c8c88"; ctx.font = "500 12px 'JetBrains Mono', monospace"; ctx.fillText("−" + fmtTime(T.dur - pos), 236, 172);
+      const lv = levels(t);
+      for (let i = 0; i < 12; i++) { const v = Math.max(0.08, Math.min(1, (lv[i % 2] * (0.7 + 0.3 * Math.sin(t * 3 + i * 1.7))))); const h = 8 + v * 60; ctx.fillStyle = i % 4 === 0 ? "#ff5f1f" : "#e8e8e4"; ctx.beginPath(); ctx.roundRect(236 + i * 18, 262 - h, 12, h, 6); ctx.fill(); }
+      ctx.fillStyle = "#5c5c58"; ctx.font = "500 10px 'JetBrains Mono', monospace"; ctx.fillText(T.fmt.toLowerCase(), 236, 284);
+    },
+  };
+
+  // ---- loop ----------------------------------------------------------------
+  const canvases = [...document.querySelectorAll("canvas[data-study]")];
+  const state = new Map(canvases.map((c) => [c, {}]));
+  const visible = new Set();
+  canvases.forEach((c) => { c.width = W * 2; c.height = H * 2; const ctx = c.getContext("2d"); ctx.scale(2, 2); state.get(c).ctx = ctx; });
+  try { const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))); canvases.forEach((c) => io.observe(c)); } catch (e) { canvases.forEach((c) => visible.add(c)); }
+  function frame(now) {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    if (!paused) { clock += dt; pos += dt; }
+    const T = TRACKS[track % TRACKS.length];
+    if (pos >= T.dur) { track++; pos = 0; changedAt = clock; }
+    const p = pos / T.dur, since = clock - changedAt;
+    for (const c of canvases) if (visible.has(c) || !last) { const s = state.get(c); STUDIES[c.dataset.study](s.ctx, s, clock, T, p, since); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  document.getElementById("st-next").addEventListener("click", () => { track++; pos = 0; changedAt = clock; });
+  const pb = document.getElementById("st-pause");
+  const sync = () => { pb.textContent = paused ? "Play" : "Pause"; pb.setAttribute("aria-pressed", paused); };
+  pb.addEventListener("click", () => { paused = !paused; sync(); }); sync();
+  document.getElementById("st-room").addEventListener("input", (e) => { room = e.target.value / 100; });
 })();
 </script>
 </body>
