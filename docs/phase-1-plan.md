@@ -84,3 +84,12 @@ With the 3D face wired, the owner wants a detail-oriented pass on materials and 
 - Night emissives (rim arcs) and the red playhead as real emissive materials
 
 Each step is measured against the 8 ms budget and the zero-drop soak.
+
+## Step back: the bigger picture (owner, 5 October 2026)
+
+The owner judged that the work went too deep, too fast into one face without sketching the overall idea. Building interfaces as 3D models in Blender is the right tool and stays; detailed iteration pauses until the whole family is sketched.
+
+New requirements:
+- **Themes.** The colours of materials (metals, finishes), lights and the screen's ink are user-customisable: from a royal-blue high-fidelity luxury metal to a "dopamine deco" palette. Materials are defined by role (body metal, accent metal, polished parts, glass, screen ink, emissive, ground), so a theme fills the roles.
+- **Speaker grille:** a minimal dot (perforated) grille instead of the wave fins.
+- **All faces first:** Cover, Sleeve, Lathe, Scope, Needle, Plate and Instrument are sketched together as 3D blockouts before any one is detailed.
