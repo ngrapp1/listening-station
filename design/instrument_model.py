@@ -273,6 +273,68 @@ def arm_angle(r):
     return math.atan2(t[1] - PIVOT_C[1], t[0] - PIVOT_C[0])
 
 
+# Lower-right panel: a small speaker behind embossed fins, and the light
+# sensor's lens island beside it.
+GRILLE = (482.0, 14.0, 578.0, 102.0)    # x0, y0, x1, y1
+GRILLE_FINS = 24
+LENS_ISLAND = (590.0, 14.0, 628.0, 102.0)
+
+
+def speaker_grille(top, mats):
+    """Raised fins over a dark recess. Each fin bends around the hidden
+    driver (a smooth bump in x), the embossed-wave reference."""
+    x0, y0, x1, y1 = GRILLE
+    # A real opening in the panel, with a dark well below the fins.
+    panel = bpy.data.objects["column_low"]
+    cut = rounded_box("grille_cut", x0, y0, x1, y1, top - 6, top + 1, 6, mats["dark"], edge=0)
+    cut.hide_render = cut.hide_viewport = True
+    mod = panel.modifiers.new("grille_cut", "BOOLEAN")
+    mod.object = cut
+    mod.operation = "DIFFERENCE"
+    panel.modifiers.move(panel.modifiers.find("grille_cut"), 0)
+    rounded_ring("grille_frame", x0 - 3, y0 - 3, x1 + 3, y1 + 3, 3, top, top + 1.2, 8, mats["satin"], edge=0.5)
+    # Just above the base tray (which ends at top - 4), so the tray cannot show.
+    rounded_box("grille_well", x0, y0, x1, y1, top - 3.9, top - 3.6, 6, mats["dark"], edge=0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    driver_r = (y1 - y0) * 0.34
+    pitch = (x1 - x0) / (GRILLE_FINS + 1)
+    for i in range(GRILLE_FINS):
+        fx = x0 + pitch * (i + 1)
+        pts = []
+        steps = 24
+        for k in range(steps + 1):
+            fy = y0 + 4 + (y1 - y0 - 8) * k / steps
+            d = (fy - cy) / driver_r
+            # Fins part around the driver: displaced away from the centre line.
+            bump = math.exp(-d * d * 1.6) * (fx - cx) / (x1 - x0) * pitch * 2.2
+            pts.append((fx + bump, fy))
+        tube_curve(f"grille_fin_{i}", pts, top - 1.4, 1.35, mats["satin"])
+
+
+def lens_island(top, mats):
+    """Machined pill with concentric ridges around it and two coated lenses
+    under black glass (the camera reference)."""
+    x0, y0, x1, y1 = LENS_ISLAND
+    for k in range(5):
+        g = 2.0 + k * 1.6
+        rounded_ring(f"lens_ridge_{k}", x0 - g, y0 - g, x1 + g, y1 + g, 0.7, top, top + 0.6, (x1 - x0) / 2 + g, mats["satin"], edge=0.25)
+    rounded_box("lens_bezel", x0, y0, x1, y1, top, top + 3.0, (x1 - x0) / 2, mats["satin"], edge=0.8)
+    rounded_box("lens_black", x0 + 3, y0 + 3, x1 - 3, y1 - 3, top + 3.0, top + 3.4, (x1 - x0) / 2 - 3, mats["glass"], edge=0.3)
+    cx = (x0 + x1) / 2
+    for name, cy, d in (("lens_a", y1 - 22, 24.0), ("lens_b", y0 + 26, 17.0)):
+        cylinder(name + "_barrel", (cx, cy), d, top + 3.0, top + 3.8, mats["dark"], edge=0.3, verts=96)
+        for j, (dd, z) in enumerate(((d * 0.82, 4.0), (d * 0.62, 4.3), (d * 0.42, 4.6))):
+            cylinder(f"{name}_ring_{j}", (cx, cy), dd, top + 3.8, top + z, mats["lens_ring"], edge=0.2, verts=96)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=d * 0.24 * MM, location=P(cx, cy, top + 4.6))
+        dome = bpy.context.active_object
+        dome.name = name + "_glass"
+        dome.scale.z = 0.45
+        link(dome, mats["lens_glass"])
+        for poly in dome.data.polygons:
+            poly.use_smooth = True
+    cylinder("sensor_led", (cx, y0 + 46), 2.0, top + 3.0, top + 3.6, mats["red"], edge=0, verts=32)
+
+
 # ------------------------------------------------------------------- build
 
 def collection(name):
@@ -308,6 +370,13 @@ def build():
     engraved = material("engraved", (0.30, 0.30, 0.30), metallic=1.0, rough=0.55)
     red = material("playhead_red", (0.8, 0.02, 0.01), rough=0.4, emission=((1.0, 0.03, 0.01), 2.0))
     rubber = material("rubber", (0.05, 0.05, 0.05), rough=0.8)
+    satin = material("satin_fins", (0.70, 0.70, 0.70), metallic=1.0, rough=0.35)
+    lens_ring = material("lens_ring", (0.02, 0.02, 0.025), metallic=0.6, rough=0.25)
+    lens_glass = material("lens_glass", (0.01, 0.02, 0.06), rough=0.02, coat=1.0)
+    lg = next(n for n in lens_glass.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    lg.inputs["Thin Film Thickness"].default_value = 420.0
+    lg.inputs["Thin Film IOR"].default_value = 1.38
+    parts = {"machined": machined, "dark": dark, "satin": satin, "glass": glass, "lens_ring": lens_ring, "lens_glass": lens_glass, "red": red}
 
     # Base tray and modular top panels with hairline gaps.
     rounded_box("base", 0, 0, PLINTH_W, PLINTH_D, 0, PLINTH_H - 4, PLINTH_R, anod, edge=1.5)
@@ -430,6 +499,9 @@ def build():
     text("speed_45", "45", (400, 82), top + 0.05, 4.2, engraved)
     text("model", "LISTENING STATION  /  01", (190, 18), top + 0.05, 3.6, engraved)
     text("arm_scale", "0   1   2   3   4", (PIVOT_C[0] + 30, PIVOT_C[1] + 40), top + 2.55, 2.6, engraved, rot=-30)
+
+    speaker_grille(top, parts)
+    lens_island(top, parts)
 
     # Studio (not exported): camera, light, ground.
     use_collection(studio)
