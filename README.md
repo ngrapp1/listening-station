@@ -50,7 +50,7 @@ The release build registers itself to start with Windows (per-user Run key, no p
 - **Presets:** named per scope (global and each face), stored as JSON in `%APPDATA%\com.listeningstation.app\presets\`. They are safe to hand-edit. You can mark one as the default and assign A/B slots.
 - **Captures:** *Record capture* stores 60 s of raw audio plus metadata and artwork. *Replay capture* loops it, so you can tune with no music playing. Three synthetic test signals are created on first run. The three musical references the plan asks for are recorded on the owner's PC as `ref-dense-blinding-lights`, `ref-dynamic-bach-prelude` and `ref-quiet-spiegel`.
 - **Reference frames:** press `S` on the face or use the panel button. This saves a PNG with the full look embedded; *Restore look from frame* brings it back.
-- **Hot reload:** under `npm run tauri dev`, edits to `.wgsl`, `.glsl` and `.css` apply without restarting or losing state.
+- **Hot reload:** under `npm run tauri dev`, edits to `.wgsl`, `.glsl` and `.css` apply without restarting or losing state. Edits to `registry/params.toml` do not: the engine embeds the registry, so restart `npm run tauri dev` after adding or changing parameters, or the face reports a missing struct member.
 - **No hard-coded visuals:** `npm run lint` fails on numbers in shader or CSS source that should be registry parameters.
 
 ## Checks
