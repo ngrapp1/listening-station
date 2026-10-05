@@ -21,6 +21,21 @@ pub fn write_png_with_meta(path: &Path, rgba: &[u8], w: u32, h: u32, meta: &str)
     wr.finish().map_err(|e| e.to_string())
 }
 
+/// Decode a PNG (as a browser canvas encodes it) to 8-bit RGBA.
+pub fn decode_rgba8(bytes: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
+    let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
+    dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16 | png::Transformations::ALPHA);
+    let mut reader = dec.read_info().map_err(|e| e.to_string())?;
+    let mut buf = vec![0; reader.output_buffer_size().ok_or("png too large")?];
+    let info = reader.next_frame(&mut buf).map_err(|e| e.to_string())?;
+    buf.truncate(info.buffer_size());
+    match info.color_type {
+        png::ColorType::Rgba => Ok((buf, info.width, info.height)),
+        png::ColorType::Rgb => Ok((buf.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(), info.width, info.height)),
+        other => Err(format!("unexpected png colour type {other:?}")),
+    }
+}
+
 pub fn read_meta(path: &Path) -> Result<String, String> {
     let f = fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let dec = png::Decoder::new(std::io::BufReader::new(f));

@@ -1262,6 +1262,379 @@ step = 0.001
 default = 0.03
 unit = "linear"
 
+# ---------------------------------------------------------------- tonearm
+# PLAN.md §3c (three arm types, plinth adapts) and §3d (cue, swing, damped
+# cue down; seeks with inertia).
+
+[[param]]
+id = "instrument.arm_type"
+label = "Tonearm"
+group = "instrument"
+scope = "global"
+type = "enum"
+options = ["pivoted", "linear", "none"]
+default = "pivoted"
+
+[[param]]
+id = "instrument.arm_length"
+label = "Arm effective length (pivot to stylus)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.5
+max = 1.0
+step = 0.001
+default = 0.75
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.arm_null_r"
+label = "Arm null point (zero tracking error)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.95
+step = 0.005
+default = 0.6
+unit = "of record radius"
+
+[[param]]
+id = "instrument.arm_rest_deg"
+label = "Arm rest direction"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 180.0
+step = 0.5
+default = 100.0
+unit = "° screen, 0 = right, 90 = down"
+
+[[param]]
+id = "instrument.arm_tube_r"
+label = "Arm tube radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.002
+max = 0.02
+step = 0.0005
+default = 0.006
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.arm_counter_len"
+label = "Counterweight length"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.02
+max = 0.15
+step = 0.001
+default = 0.07
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.arm_counter_r"
+label = "Counterweight radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.005
+max = 0.05
+step = 0.0005
+default = 0.022
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.headshell_len"
+label = "Headshell length"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.02
+max = 0.12
+step = 0.001
+default = 0.06
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.headshell_w"
+label = "Headshell half-width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.005
+max = 0.04
+step = 0.0005
+default = 0.012
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.arm_luma"
+label = "Arm luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.001
+default = 0.05
+unit = "linear"
+
+[[param]]
+id = "instrument.headshell_luma"
+label = "Headshell luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.001
+default = 0.04
+unit = "linear"
+
+[[param]]
+id = "instrument.counter_luma"
+label = "Counterweight luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.001
+default = 0.045
+unit = "linear"
+
+[[param]]
+id = "instrument.arm_shadow"
+label = "Arm shadow strength"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.6
+unit = "×"
+
+[[param]]
+id = "instrument.arm_shadow_px"
+label = "Arm shadow offset, lowered"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 40.0
+step = 0.5
+default = 6.0
+unit = "px@2160"
+
+[[param]]
+id = "instrument.arm_lift_shadow_px"
+label = "Extra shadow offset, lifted"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 80.0
+step = 0.5
+default = 22.0
+unit = "px@2160"
+
+[[param]]
+id = "instrument.arm_shadow_deg"
+label = "Shadow direction"
+group = "instrument"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 1.0
+default = 60.0
+unit = "° screen"
+
+[[param]]
+id = "instrument.linear_rail_deg"
+label = "Linear arm rail direction"
+group = "instrument"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 0.5
+default = -35.0
+unit = "° screen from spindle"
+
+[[param]]
+id = "instrument.linear_rail_w"
+label = "Linear rail half-width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.005
+max = 0.05
+step = 0.0005
+default = 0.016
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.linear_rest"
+label = "Linear arm rest beyond the rim"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.001
+default = 0.06
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.carriage_w"
+label = "Linear carriage half-size"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.01
+max = 0.06
+step = 0.0005
+default = 0.024
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.playhead_angle_deg"
+label = "Playhead mark direction (no arm)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 0.5
+default = 0.0
+unit = "° screen"
+
+[[param]]
+id = "instrument.playhead_r"
+label = "Playhead mark radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.002
+max = 0.02
+step = 0.0005
+default = 0.006
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.playhead_red"
+label = "Playhead red"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.35
+unit = "linear"
+
+[[param]]
+id = "instrument.playhead_green"
+label = "Playhead green"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.012
+unit = "linear"
+
+[[param]]
+id = "instrument.playhead_blue"
+label = "Playhead blue"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.008
+unit = "linear"
+
+[[param]]
+id = "motion.arm_freq_hz"
+label = "Arm swing natural frequency"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.1
+max = 3.0
+step = 0.01
+default = 0.6
+unit = "Hz"
+
+[[param]]
+id = "motion.arm_damping"
+label = "Arm swing damping ratio"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.3
+max = 2.0
+step = 0.01
+default = 1.0
+unit = "ζ"
+
+[[param]]
+id = "motion.arm_raise_s"
+label = "Cue lift time constant"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.05
+max = 2.0
+step = 0.01
+default = 0.35
+unit = "s"
+
+[[param]]
+id = "motion.arm_lower_s"
+label = "Cue down time constant (hydraulic)"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.2
+max = 5.0
+step = 0.05
+default = 1.6
+unit = "s"
+
+[[param]]
+id = "motion.arm_seek"
+label = "Distance that triggers a lift and swing"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.001
+max = 0.1
+step = 0.001
+default = 0.012
+unit = "of plinth height"
+
+[[param]]
+id = "motion.arm_swing_lift"
+label = "Lift needed before swinging"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.1
+max = 1.0
+step = 0.01
+default = 0.85
+unit = "×"
+
 # ---------------------------------------------------------------------- engine
 
 [[param]]

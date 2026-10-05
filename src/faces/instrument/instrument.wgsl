@@ -51,9 +51,10 @@ fn fs_static(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let part_h = abs(u.y - P.instrument_split_y) * h - lw;
   col = mix(col, vec3f(P.instrument_part_line_luma), cover(min(part_v, part_h)));
 
-  // Tonearm pivot plate.
+  // Tonearm pivot plate, only under a pivoted arm (the plinth adapts).
   let pivot = u - vec2f(P.instrument_pivot_x, P.instrument_pivot_y);
-  col = mix(col, vec3f(P.instrument_pivot_plate_luma), cover_u(sd_circle(pivot, P.instrument_pivot_plate_r)));
+  let has_pivot = select(0.0, 1.0, round(P.instrument_arm_type) == 0.0);
+  col = mix(col, vec3f(P.instrument_pivot_plate_luma), has_pivot * cover_u(sd_circle(pivot, P.instrument_pivot_plate_r)));
 
   // Display housing, its black-glass window and the dial.
   let hc = vec2f(P.instrument_housing_x, P.instrument_housing_y);
@@ -149,6 +150,88 @@ fn groove(p: vec2f, r_disc: f32) -> vec3f {
   return vec3f(P.instrument_disc_luma + wedge * cover_u(band)) * mix(1.0, ridge, cover_u(band));
 }
 
+// ------------------------------------------------------------- the tonearm
+// F.dyn1 = (position, lift, headshell offset, 0). Position is the arm angle
+// (pivoted) or the stylus radius (linear, none); lift 0 = down, 1 = cued up.
+
+fn dir(a: f32) -> vec2f {
+  return vec2f(cos(a), sin(a));
+}
+
+fn sd_segment(p: vec2f, a: vec2f, b: vec2f, r: f32) -> f32 {
+  let pa = p - a;
+  let ba = b - a;
+  let h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+
+// Rounded box centred at c, its x half-size along the unit vector `axis`.
+fn sd_obox(p: vec2f, c: vec2f, axis: vec2f, half: vec2f, r: f32) -> f32 {
+  let q = p - c;
+  return sd_round_box(vec2f(dot(q, axis), dot(q, vec2f(-axis.y, axis.x))), half, r);
+}
+
+struct Arm {
+  tube: f32,
+  head: f32,
+  counter: f32,
+  tip: vec2f,
+}
+
+// Signed distances (plinth units) of the arm's parts at plinth point u.
+fn arm_parts(u: vec2f) -> Arm {
+  let kind = round(P.instrument_arm_type);
+  let spindle = vec2f(P.instrument_platter_x, P.instrument_platter_y);
+  let r_disc = P.instrument_disc_r * P.instrument_platter_r;
+  var a: Arm;
+  a.tube = 1.0;
+  a.head = 1.0;
+  a.counter = 1.0;
+  if (kind == 0.0) {
+    let pv = vec2f(P.instrument_pivot_x, P.instrument_pivot_y);
+    let ud = dir(F.dyn1.x);
+    let tip = pv + P.instrument_arm_length * ud;
+    let hd = dir(F.dyn1.x + F.dyn1.z);
+    let elbow = tip - P.instrument_headshell_len * hd;
+    a.tube = sd_segment(u, pv, elbow, P.instrument_arm_tube_r);
+    a.head = sd_obox(u, 0.5 * (elbow + tip), hd, vec2f(0.5 * P.instrument_headshell_len, P.instrument_headshell_w), 0.5 * P.instrument_headshell_w);
+    a.counter = sd_segment(u, pv, pv - P.instrument_arm_counter_len * ud, P.instrument_arm_counter_r);
+    a.tip = tip;
+  } else if (kind == 1.0) {
+    let rd = dir(radians(P.instrument_linear_rail_deg));
+    let far = r_disc + P.instrument_linear_rest + P.instrument_carriage_w;
+    a.tube = sd_segment(u, spindle + rd * P.groove_inner_r * r_disc, spindle + rd * far, P.instrument_linear_rail_w);
+    a.tip = spindle + rd * F.dyn1.x;
+    a.head = sd_obox(u, a.tip, rd, vec2f(P.instrument_carriage_w), 0.5 * P.instrument_carriage_w);
+  } else {
+    a.tip = spindle + dir(radians(P.instrument_playhead_angle_deg)) * F.dyn1.x;
+  }
+  return a;
+}
+
+// Arm, its shadow (offset and softened with lift: the only cue to height in
+// a top-down view) and the red playhead at the stylus.
+fn draw_arm(col_in: vec3f, u: vec2f) -> vec3f {
+  var col = col_in;
+  let lift = F.dyn1.y;
+  let h = plinth_px();
+  let off_px = (P.instrument_arm_shadow_px + lift * P.instrument_arm_lift_shadow_px) * F.unit;
+  let sh = arm_parts(u - dir(radians(P.instrument_arm_shadow_deg)) * off_px / h);
+  let ds = min(min(sh.tube, sh.head), sh.counter) * h;
+  let soft = P.scale_aa_width_px + 0.5 * off_px;
+  col *= 1.0 - P.instrument_arm_shadow * clamp(0.5 - ds / soft, 0.0, 1.0);
+
+  let a = arm_parts(u);
+  col = mix(col, vec3f(P.instrument_counter_luma), cover_u(a.counter));
+  col = mix(col, vec3f(P.instrument_arm_luma), cover_u(a.tube));
+  col = mix(col, vec3f(P.instrument_headshell_luma), cover_u(a.head));
+  // Red means "now" (PLAN.md §3c). A bare mark fades while cued up.
+  let red = vec3f(P.instrument_playhead_red, P.instrument_playhead_green, P.instrument_playhead_blue);
+  let fade = select(1.0, 1.0 - lift, round(P.instrument_arm_type) == 2.0);
+  col = mix(col, red, fade * cover_u(sd_circle(u - a.tip, P.instrument_playhead_r)));
+  return col;
+}
+
 // --------------------------------------------------------------- per frame
 
 @fragment
@@ -166,6 +249,7 @@ fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   col = mix(col, groove(p, r_disc), cover_u(sd_circle(p, r_disc)));
   col = mix(col, label_colour(p, r_label) * P.instrument_label_luma, cover_u(sd_circle(p, r_label)));
   col = mix(col, vec3f(P.instrument_spindle_luma), cover_u(sd_circle(p, P.instrument_spindle_r)));
+  col = draw_arm(col, u);
 
   return vec4f(col, 1.0);
 }

@@ -85,4 +85,5 @@ export type OutEvent =
   | ({ type: "frame" } & Frame)
   | { type: "media"; media: MediaState }
   | { type: "params"; seq: number; values: Record<string, ParamValue> }
-  | { type: "state"; state: AppState };
+  | { type: "state"; state: AppState }
+  | { type: "capture"; name: string };

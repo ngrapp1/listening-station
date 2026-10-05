@@ -7,6 +7,7 @@ use crate::registry::Registry;
 use crate::store::{ParamStore, Values};
 use crate::testsignals;
 use serde::Serialize;
+use base64::Engine as _;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -36,6 +37,9 @@ pub enum OutEvent {
     Media { media: MediaState },
     Params { seq: u64, values: Values },
     State { state: Box<Value> },
+    /// Ask the face for its rendered frame (reference frames when the screen
+    /// cannot be captured, e.g. the TV is off). It replies with `frame_png`.
+    Capture { name: String },
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -422,14 +426,32 @@ impl AppCore {
             "screenshot" => {
                 let name = format!("frame-{}", now_name());
                 let path = self.dir.join("frames").join(format!("{name}.png"));
-                let meta = self.reference_meta();
-                {
+                // The screen as shown; or, on request or when the screen cannot be
+                // read (display off), the face's own rendered frame, written shortly.
+                let screen = if c.get("source").and_then(|v| v.as_str()) == Some("face") {
+                    Err("face capture requested".to_string())
+                } else {
+                    let meta = self.reference_meta();
                     let g = self.screenshot.lock().unwrap();
                     let f = g.as_ref().ok_or("screenshots need the app window")?;
-                    f(&path, &meta)?;
+                    f(&path, &meta)
+                };
+                if let Err(e) = screen {
+                    self.publish(OutEvent::Capture { name: name.clone() });
+                    return Ok(json!({ "name": name, "path": path.display().to_string(), "via": "face", "screen": e }));
                 }
                 self.publish_state();
-                Ok(json!({ "name": name, "path": path.display().to_string() }))
+                Ok(json!({ "name": name, "path": path.display().to_string(), "via": "screen" }))
+            }
+            "frame_png" => {
+                let name = safe_file_name(&need("name")?).ok_or("bad frame name")?;
+                let b64 = need("png")?;
+                let bytes = base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()).map_err(|e| e.to_string())?;
+                let (rgba, w, h) = crate::refframe::decode_rgba8(&bytes)?;
+                let path = self.dir.join("frames").join(format!("{name}.png"));
+                crate::refframe::write_png_with_meta(&path, &rgba, w, h, &self.reference_meta())?;
+                self.publish_state();
+                Ok(json!({ "path": path.display().to_string() }))
             }
             "restore_frame" => {
                 let name = safe_file_name(&need("name")?).ok_or("bad frame name")?;

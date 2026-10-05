@@ -105,6 +105,18 @@ async function main() {
   onMedia(boot.media);
   face.onState(boot.state);
 
+  // A reference frame requested from the face (the screen could not be read):
+  // encoded right after the next draw, while the canvas still holds it.
+  let captureName: string | null = null;
+  const sendCapture = (name: string) =>
+    canvas.toBlob(async (blob) => {
+      if (!blob) return console.warn("frame capture failed");
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      transport.cmd({ cmd: "frame_png", name, png: btoa(bin) }).catch((e) => console.warn("frame_png", e));
+    }, "image/png");
+
   // A parameter change is acknowledged after the first frame drawn with it.
   let frameNo = 0;
   let pendingAck: { seq: number; frame: number } | null = null;
@@ -123,6 +135,9 @@ async function main() {
         params.set(ev.values);
         applyCss();
         pendingAck = { seq: ev.seq, frame: frameNo };
+        break;
+      case "capture":
+        captureName = ev.name;
         break;
       case "state":
         // Another face selected: start it fresh.
@@ -159,6 +174,10 @@ async function main() {
     // Wrap time on a multiple of the ground period to keep shader precision.
     const wrap = params.num("ground.variation_period_s") * 64;
     renderer.draw({ time: ((now - t0) / 1000) % wrap, frame: frameNo, unit: canvas.height / REF_HEIGHT_PX, dyn });
+    if (captureName) {
+      sendCapture(captureName);
+      captureName = null;
+    }
     if (pendingAck) {
       const { seq, frame } = pendingAck;
       pendingAck = null;
