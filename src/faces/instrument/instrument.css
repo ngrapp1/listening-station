@@ -1,0 +1,19 @@
+/* Instrument face annotation. Sizes and colours come from registry custom
+   properties (--p-*) and values derived from them (--t-*, --c-*, --margin). */
+
+.face-instrument {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.face-instrument .diag {
+  position: absolute;
+  right: var(--margin);
+  top: var(--margin);
+  font-size: var(--t-engraved);
+  letter-spacing: calc(var(--p-type-engraved-tracking-em) * 1em);
+  color: var(--c-engraved);
+  white-space: pre;
+}

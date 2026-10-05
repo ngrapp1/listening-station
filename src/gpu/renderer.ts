@@ -41,6 +41,11 @@ export interface Renderer {
   rebuild(): void;
   draw(f: FrameInputs): void;
   resize(w: number, h: number): void;
+  /// Album artwork for faces that draw it in the shader (null: none).
+  setArtwork(img: ImageBitmap | null): void;
+  /// GPU milliseconds per frame measured since the last call (empty when the
+  /// device cannot time passes).
+  takeGpuTimes(): number[];
 }
 
 const WGSL_FRAME = `struct Frame {
@@ -49,6 +54,14 @@ const WGSL_FRAME = `struct Frame {
 };
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<uniform> F: Frame;
+`;
+
+// Extra bindings every WGSL face may use. The static layer is what the face's
+// optional fs_static entry point drew (redrawn only when parameters, size or
+// artwork change); art is the album artwork, sampled as linear RGB.
+const WGSL_FACE_BINDINGS = `@group(0) @binding(2) var static_layer: texture_2d<f32>;
+@group(0) @binding(3) var art: texture_2d<f32>;
+@group(0) @binding(4) var art_smp: sampler;
 `;
 
 const GLSL_HEAD = `#version 300 es
@@ -96,8 +109,16 @@ class GpuRenderer implements Renderer {
   private presentPipe!: GPURenderPipeline;
   private scene?: GPUTexture;
   private noise: GPUTexture;
-  private faceBind!: GPUBindGroup;
+  private faceBind?: GPUBindGroup;
+  private staticBind!: GPUBindGroup;
   private presentBind?: GPUBindGroup;
+  private staticPipe?: GPURenderPipeline;
+  private staticTex?: GPUTexture;
+  private staticDirty = true;
+  private dummy: GPUTexture;
+  private artTex: GPUTexture;
+  private artSmp: GPUSampler;
+  private timing?: { set: GPUQuerySet; resolve: GPUBuffer; free: GPUBuffer[]; ms: number[] };
   private paramVersion = -1;
   private w = 1;
   private h = 1;
@@ -126,15 +147,28 @@ class GpuRenderer implements Renderer {
     this.frameBuf = device.createBuffer({ size: FRAME_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const ub = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: GPUShaderStage.FRAGMENT | GPUShaderStage.VERTEX, buffer: { type: "uniform" } });
     const tex = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "unfilterable-float" } });
-    this.faceLayout = device.createBindGroupLayout({ entries: [ub(0), ub(1)] });
-    this.presentLayout = device.createBindGroupLayout({ entries: [ub(0), ub(1), tex(2), tex(3)] });
-    this.faceBind = device.createBindGroup({
-      layout: this.faceLayout,
+    this.faceLayout = device.createBindGroupLayout({
       entries: [
-        { binding: 0, resource: { buffer: this.paramBuf } },
-        { binding: 1, resource: { buffer: this.frameBuf } },
+        ub(0),
+        ub(1),
+        tex(2),
+        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+        { binding: 4, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
       ],
     });
+    this.presentLayout = device.createBindGroupLayout({ entries: [ub(0), ub(1), tex(2), tex(3)] });
+    this.dummy = device.createTexture({ size: [1, 1], format: "rgba16float", usage: GPUTextureUsage.TEXTURE_BINDING });
+    this.artTex = this.makeArt(null);
+    this.artSmp = device.createSampler({ magFilter: "linear", minFilter: "linear" });
+    this.staticBind = this.makeFaceBind(this.dummy);
+    if (device.features.has("timestamp-query")) {
+      this.timing = {
+        set: device.createQuerySet({ type: "timestamp", count: 2 }),
+        resolve: device.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }),
+        free: [0, 1, 2].map(() => device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })),
+        ms: [],
+      };
+    }
     const bn = blueNoise();
     this.noise = device.createTexture({ size: [BLUE_NOISE_SIZE, BLUE_NOISE_SIZE], format: "r32float", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     device.queue.writeTexture({ texture: this.noise }, bn, { bytesPerRow: BLUE_NOISE_SIZE * 4 }, [BLUE_NOISE_SIZE, BLUE_NOISE_SIZE]);
@@ -142,11 +176,42 @@ class GpuRenderer implements Renderer {
 
   private last?: FaceShaders;
 
+  /// Artwork texture; without artwork, one mid-grey texel.
+  private makeArt(img: ImageBitmap | null): GPUTexture {
+    const t = this.device.createTexture({
+      size: img ? [img.width, img.height] : [1, 1],
+      format: "rgba8unorm-srgb",
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+    if (img) this.device.queue.copyExternalImageToTexture({ source: img }, { texture: t }, [img.width, img.height]);
+    else this.device.queue.writeTexture({ texture: t }, new Uint8Array([128, 128, 128, 255]), {}, [1, 1]);
+    return t;
+  }
+
+  private makeFaceBind(staticTex: GPUTexture): GPUBindGroup {
+    return this.device.createBindGroup({
+      layout: this.faceLayout,
+      entries: [
+        { binding: 0, resource: { buffer: this.paramBuf } },
+        { binding: 1, resource: { buffer: this.frameBuf } },
+        { binding: 2, resource: staticTex.createView() },
+        { binding: 3, resource: this.artTex.createView() },
+        { binding: 4, resource: this.artSmp },
+      ],
+    });
+  }
+
+  private rebind() {
+    if (this.staticTex) this.faceBind = this.makeFaceBind(this.staticTex);
+    this.staticBind = this.makeFaceBind(this.dummy);
+    this.staticDirty = true;
+  }
+
   private prelude() {
     return this.params.wgslStruct(this.face) + WGSL_FRAME + src.commonWgsl;
   }
 
-  private async compile(code: string, layout: GPUBindGroupLayout, format: GPUTextureFormat): Promise<GPURenderPipeline> {
+  private async compile(code: string, layout: GPUBindGroupLayout, format: GPUTextureFormat, entryPoint = "fs"): Promise<GPURenderPipeline> {
     this.device.pushErrorScope("validation");
     const module = this.device.createShaderModule({ code });
     const info = await module.getCompilationInfo();
@@ -154,7 +219,7 @@ class GpuRenderer implements Renderer {
     const pipe = this.device.createRenderPipeline({
       layout: this.device.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module, entryPoint: "vs" },
-      fragment: { module, entryPoint: "fs", targets: [{ format }] },
+      fragment: { module, entryPoint, targets: [{ format }] },
       primitive: { topology: "triangle-list" },
     });
     const err = await this.device.popErrorScope();
@@ -195,7 +260,10 @@ class GpuRenderer implements Renderer {
   async setShadersAsync(s: FaceShaders): Promise<string | null> {
     this.last = s;
     try {
-      this.facePipe = await this.compile(this.prelude() + s.wgsl, this.faceLayout, "rgba16float");
+      const code = this.prelude() + WGSL_FACE_BINDINGS + s.wgsl;
+      this.facePipe = await this.compile(code, this.faceLayout, "rgba16float");
+      this.staticPipe = /\bfn\s+fs_static\b/.test(s.wgsl) ? await this.compile(code, this.faceLayout, "rgba16float", "fs_static") : undefined;
+      this.staticDirty = true;
       return null;
     } catch (e) {
       return String(e);
@@ -224,6 +292,9 @@ class GpuRenderer implements Renderer {
     this.canvas.height = this.h;
     this.scene?.destroy();
     this.scene = this.device.createTexture({ size: [this.w, this.h], format: "rgba16float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+    this.staticTex?.destroy();
+    this.staticTex = this.device.createTexture({ size: [this.w, this.h], format: "rgba16float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+    this.rebind();
     this.presentBind = this.device.createBindGroup({
       layout: this.presentLayout,
       entries: [
@@ -235,26 +306,61 @@ class GpuRenderer implements Renderer {
     });
   }
 
+  setArtwork(img: ImageBitmap | null) {
+    const old = this.artTex;
+    this.artTex = this.makeArt(img);
+    this.rebind();
+    old.destroy();
+  }
+
+  takeGpuTimes(): number[] {
+    const t = this.timing;
+    if (!t) return [];
+    const ms = t.ms;
+    t.ms = [];
+    return ms;
+  }
+
   draw(f: FrameInputs) {
-    if (!this.facePipe || !this.scene || !this.presentBind) return;
+    if (!this.facePipe || !this.scene || !this.presentBind || !this.faceBind) return;
     if (this.paramVersion !== this.params.version) {
       this.params.pack(this.face, this.paramData);
       this.device.queue.writeBuffer(this.paramBuf, 0, this.paramData);
       this.paramVersion = this.params.version;
+      this.staticDirty = true;
     }
     packFrame(this.frameData, this.w, this.h, f);
     this.device.queue.writeBuffer(this.frameBuf, 0, this.frameData);
     const enc = this.device.createCommandEncoder();
-    const pass = (view: GPUTextureView, pipe: GPURenderPipeline, bind: GPUBindGroup) => {
-      const p = enc.beginRenderPass({ colorAttachments: [{ view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }] });
+    const t = this.timing;
+    const pass = (view: GPUTextureView, pipe: GPURenderPipeline, bind: GPUBindGroup, timestampWrites?: GPURenderPassTimestampWrites) => {
+      const p = enc.beginRenderPass({ colorAttachments: [{ view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }], timestampWrites });
       p.setPipeline(pipe);
       p.setBindGroup(0, bind);
       p.draw(3);
       p.end();
     };
-    pass(this.scene.createView(), this.facePipe, this.faceBind);
-    pass(this.ctx.getCurrentTexture().createView(), this.presentPipe, this.presentBind);
+    // The static layer is redrawn only after a change, outside the timed passes.
+    if (this.staticPipe && this.staticTex && this.staticDirty) {
+      pass(this.staticTex.createView(), this.staticPipe, this.staticBind);
+      this.staticDirty = false;
+    }
+    pass(this.scene.createView(), this.facePipe, this.faceBind, t && { querySet: t.set, beginningOfPassWriteIndex: 0 });
+    pass(this.ctx.getCurrentTexture().createView(), this.presentPipe, this.presentBind, t && { querySet: t.set, endOfPassWriteIndex: 1 });
+    const rb = t?.free.pop();
+    if (t && rb) {
+      enc.resolveQuerySet(t.set, 0, 2, t.resolve, 0);
+      enc.copyBufferToBuffer(t.resolve, 0, rb, 0, 16);
+    }
     this.device.queue.submit([enc.finish()]);
+    if (t && rb) {
+      rb.mapAsync(GPUMapMode.READ).then(() => {
+        const [a, b] = new BigUint64Array(rb.getMappedRange());
+        rb.unmap();
+        if (b > a) t.ms.push(Number(b - a) / 1e6);
+        t.free.push(rb);
+      });
+    }
   }
 }
 
@@ -394,6 +500,12 @@ void main() {
     }
   }
 
+  setArtwork() {}
+
+  takeGpuTimes(): number[] {
+    return [];
+  }
+
   draw(f: FrameInputs) {
     const gl = this.gl;
     if (!this.faceProg) return;
@@ -422,7 +534,8 @@ export async function createRenderer(canvas: HTMLCanvasElement, params: Params, 
     try {
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
       if (adapter) {
-        const device = await adapter.requestDevice();
+        // Pass timing for the frame-time check (PLAN.md §5 Phase 1), where offered.
+        const device = await adapter.requestDevice({ requiredFeatures: adapter.features.has("timestamp-query") ? ["timestamp-query"] : [] });
         const r = new GpuRenderer(device, canvas, params, face);
         await r.init(shaders);
         const px = await r.selfTest({ time: 0, frame: 0, unit: 1, dyn: [] });

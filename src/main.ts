@@ -4,15 +4,43 @@
 
 import "@fontsource-variable/inter";
 import "./style.css";
-import { createRenderer, type Renderer } from "./gpu/renderer";
+import { createRenderer, type FaceShaders, type Renderer } from "./gpu/renderer";
 import { Params, REF_HEIGHT_PX } from "./params";
 import { FrameStats } from "./stats";
 import { makeTransport } from "./transport";
+import type { Face } from "./faces/face";
+import type { MediaState } from "./types";
 import { DebugFace } from "./faces/debug/debug";
+import { InstrumentFace } from "./faces/instrument/instrument";
+// Shader sources are imported here only, so a shader edit hot-reloads in place
+// instead of reloading the page through the face modules.
 import debugWgsl from "./faces/debug/debug.wgsl?raw";
 import debugGlsl from "./faces/debug/debug.glsl?raw";
+import instrumentWgsl from "./faces/instrument/instrument.wgsl?raw";
 
 const STATS_PERIOD_MS = 1000;
+
+const shaders = {
+  debug: { wgsl: debugWgsl, glsl: debugGlsl } as FaceShaders,
+  instrument: { wgsl: instrumentWgsl, glsl: "" } as FaceShaders,
+};
+const shadersFor = (f: Face) => (f.name === "debug" ? shaders.debug : shaders.instrument);
+
+function makeFace(name: string, host: HTMLElement, params: Params): Face {
+  return name === "debug" ? new DebugFace(host, params) : new InstrumentFace(name, host, params);
+}
+
+/// Decode the engine's base64 artwork for the GPU.
+async function artworkBitmap(m: MediaState): Promise<ImageBitmap | null> {
+  if (!m.artwork) return null;
+  const bytes = Uint8Array.from(atob(m.artwork.b64), (c) => c.charCodeAt(0));
+  return createImageBitmap(new Blob([bytes], { type: m.artwork.mime }));
+}
+
+const percentile = (xs: number[], p: number) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))];
+};
 
 async function main() {
   const transport = makeTransport();
@@ -24,19 +52,39 @@ async function main() {
   // `?renderer=` overrides the registry setting (diagnostics).
   const prefer = new URLSearchParams(location.search).get("renderer") ?? String(rendererChoice(boot.values));
 
-  const face = new DebugFace(host, params);
+  let face = makeFace(boot.face, host, params);
   let renderer: Renderer;
   try {
-    renderer = await createRenderer(canvas, params, face.name, { wgsl: debugWgsl, glsl: debugGlsl }, prefer);
+    renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);
   } catch (e) {
-    errBox.textContent = String(e);
-    throw e;
+    if (!face.webgpuOnly) {
+      errBox.textContent = String(e);
+      throw e;
+    }
+    // Instrument faces need WebGPU: show the debug face and say why.
+    console.warn(`${face.name} face needs WebGPU:`, e);
+    face.dispose();
+    face = new DebugFace(host, params);
+    canvas = document.getElementById("gl") as HTMLCanvasElement;
+    renderer = await createRenderer(canvas, params, face.name, shadersFor(face), prefer);
+    errBox.textContent = `The ${boot.face} face needs WebGPU, which is unavailable; showing the debug face.`;
   }
   canvas = document.getElementById("gl") as HTMLCanvasElement;
 
   const applyCss = () => params.applyCss(document.documentElement, window.innerHeight);
   applyCss();
-  face.onMedia(boot.media);
+
+  let artHash = -1;
+  const onMedia = (m: MediaState) => {
+    face.onMedia(m);
+    const h = m.artwork?.hash ?? 0;
+    if (h === artHash) return;
+    artHash = h;
+    artworkBitmap(m)
+      .then((img) => h === artHash && renderer.setArtwork(img))
+      .catch((e) => console.warn("artwork decode failed", e));
+  };
+  onMedia(boot.media);
   face.onState(boot.state);
 
   // A parameter change is acknowledged after the first frame drawn with it.
@@ -49,7 +97,7 @@ async function main() {
         face.onFrame(ev);
         break;
       case "media":
-        face.onMedia(ev.media);
+        onMedia(ev.media);
         break;
       case "params":
         // The renderer is chosen at start-up: switching it restarts the face.
@@ -59,6 +107,8 @@ async function main() {
         pendingAck = { seq: ev.seq, frame: frameNo };
         break;
       case "state":
+        // Another face selected: start it fresh.
+        if (ev.state.face !== boot.face) location.reload();
         face.onState(ev.state);
         break;
     }
@@ -101,9 +151,13 @@ async function main() {
       lastStats = now;
       const p50 = stats.percentile(50);
       const p999 = stats.percentile(99.9);
-      face.diagText = `${renderer.kind} · ${renderer.output} · ${canvas.width}×${canvas.height} · ${(1000 / (p50 || 1)).toFixed(1)} fps · p99.9 ${p999.toFixed(2)} ms · dropped ${stats.dropped}`;
+      const gpu = renderer.takeGpuTimes();
+      const gpuP50 = gpu.length ? percentile(gpu, 50) : null;
+      const gpuMax = gpu.length ? Math.max(...gpu) : null;
+      const gpuText = gpuP50 != null ? ` · gpu ${gpuP50.toFixed(2)} ms (max ${gpuMax!.toFixed(2)})` : "";
+      face.diagText = `${renderer.kind} · ${renderer.output} · ${canvas.width}×${canvas.height} · ${(1000 / (p50 || 1)).toFixed(1)} fps · p99.9 ${p999.toFixed(2)} ms · dropped ${stats.dropped}${gpuText}`;
       transport
-        .cmd({ cmd: "stats", fps: 1000 / (p50 || 1), p50, p999, dropped: stats.dropped, frames: stats.frames, renderer: renderer.kind, output: renderer.output, width: canvas.width, height: canvas.height })
+        .cmd({ cmd: "stats", fps: 1000 / (p50 || 1), p50, p999, dropped: stats.dropped, frames: stats.frames, renderer: renderer.kind, output: renderer.output, width: canvas.width, height: canvas.height, gpu_p50: gpuP50, gpu_max: gpuMax })
         .catch(() => {});
     }
     requestAnimationFrame(loop);
@@ -112,13 +166,11 @@ async function main() {
 
   // Hot reload of the face's shaders keeps all face state.
   if (import.meta.hot) {
-    let wgsl = debugWgsl;
-    let glsl = debugGlsl;
-    import.meta.hot.accept(["./faces/debug/debug.wgsl?raw", "./faces/debug/debug.glsl?raw"], ([w, g]) => {
-      if (w) wgsl = w.default;
-      if (g) glsl = g.default;
-      const err = renderer.setShaders({ wgsl, glsl });
-      errBox.textContent = err ?? "";
+    import.meta.hot.accept(["./faces/debug/debug.wgsl?raw", "./faces/debug/debug.glsl?raw", "./faces/instrument/instrument.wgsl?raw"], ([dw, dg, iw]) => {
+      if (dw) shaders.debug.wgsl = dw.default;
+      if (dg) shaders.debug.glsl = dg.default;
+      if (iw) shaders.instrument.wgsl = iw.default;
+      errBox.textContent = renderer.setShaders(shadersFor(face)) ?? "";
     });
   }
 }

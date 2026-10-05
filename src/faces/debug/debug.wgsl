@@ -2,20 +2,6 @@
 // F.dyn0 = (rms L dB, rms R dB, held peak L dB, held peak R dB), already
 // smoothed by the face's physical meter model.
 
-// Ground: very dark, tinted, slow and barely perceptible variation, fine
-// static grain. Never pure black (PLAN.md §3 rule 2).
-fn ground(px: vec2f) -> vec3f {
-  let h = F.res.y;
-  let c = (px - 0.5 * F.res) / h;
-  var l = P.ground_luma * max(1.0 - P.ground_vignette * dot(c, c), 0.0);
-  let t = TAU * F.time / P.ground_variation_period_s;
-  let q = TAU * c / P.ground_variation_scale;
-  let v = sin(q.x + sin(t)) * cos(q.y / PHI - t);
-  l *= 1.0 + P.ground_variation_amp * v;
-  l *= 1.0 + P.light_grain * (2.0 * hash12(px) - 1.0);
-  return l * vec3f(P.ground_tint_r, P.ground_tint_g, P.ground_tint_b);
-}
-
 // Fraction of the meter span for a dB value.
 fn meter_frac(db: f32) -> f32 {
   return clamp((db + P.debug_meter_range_db) / P.debug_meter_range_db, 0.0, 1.0);

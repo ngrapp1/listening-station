@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, watch};
 
-pub const FACES: &[&str] = &["debug"];
+pub const FACES: &[&str] = &["debug", "cover"];
 const DEFAULT_FACE: &str = "debug";
 const STORE_FLUSH: Duration = Duration::from_millis(500);
 const ACK_HISTORY: usize = 256;
@@ -49,6 +49,9 @@ pub struct FaceStats {
     pub output: String,
     pub width: u32,
     pub height: u32,
+    /// GPU time of the per-frame passes (timestamp queries), when available.
+    pub gpu_ms_p50: Option<f64>,
+    pub gpu_ms_max: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -463,6 +466,8 @@ impl AppCore {
                     output: s("output").unwrap_or_default(),
                     width: c.get("width").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
                     height: c.get("height").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                    gpu_ms_p50: c.get("gpu_p50").and_then(|v| v.as_f64()),
+                    gpu_ms_max: c.get("gpu_max").and_then(|v| v.as_f64()),
                 };
                 *self.stats.lock().unwrap() = st;
                 self.publish_state();

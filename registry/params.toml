@@ -57,6 +57,10 @@ id = "walkup"
 label = "Walk-up details"
 
 [[group]]
+id = "instrument"
+label = "Instrument"
+
+[[group]]
 id = "engine"
 label = "Engine"
 
@@ -662,6 +666,443 @@ step = 0.5
 default = 12.0
 unit = "dB/s"
 
+# ------------------------------------------------------------------ instrument
+# The instrument faces' object (PLAN.md §3c), seen top down. Positions are in
+# plinth-height units from the plinth's top-left corner, measured from
+# references/03-turntable-top-down-white.webp; all are starting points to tune.
+
+[[param]]
+id = "instrument.height"
+label = "Plinth height"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.6
+max = 1.0
+step = 0.005
+default = 0.86
+unit = "of screen height"
+
+[[param]]
+id = "instrument.aspect"
+label = "Plinth aspect (w/h)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.2
+max = 2.0
+step = 0.005
+default = 1.672
+unit = "×"
+
+[[param]]
+id = "instrument.corner_r"
+label = "Plinth corner radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.05
+step = 0.001
+default = 0.012
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.split_x"
+label = "Right column starts at"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.0
+max = 1.6
+step = 0.001
+default = 1.339
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.split_y"
+label = "Lower strip starts at"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.5
+max = 0.9
+step = 0.001
+default = 0.694
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.part_line_px"
+label = "Part line width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.0
+max = 8.0
+step = 0.5
+default = 3.0
+unit = "px@2160"
+
+[[param]]
+id = "instrument.part_line_luma"
+label = "Part line luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.05
+step = 0.0005
+default = 0.004
+unit = "linear"
+
+[[param]]
+id = "instrument.body_luma"
+label = "Body luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.02
+unit = "linear"
+
+[[param]]
+id = "instrument.strip_luma"
+label = "Lower strip luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.024
+unit = "linear"
+
+[[param]]
+id = "instrument.column_luma"
+label = "Right column luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.017
+unit = "linear"
+
+[[param]]
+id = "instrument.platter_x"
+label = "Platter centre x"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.9
+step = 0.001
+default = 0.541
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.platter_y"
+label = "Platter centre y"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.7
+step = 0.001
+default = 0.508
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.platter_r"
+label = "Platter radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.5
+step = 0.001
+default = 0.392
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.platter_luma"
+label = "Platter luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.012
+unit = "linear"
+
+[[param]]
+id = "instrument.disc_r"
+label = "Record radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.8
+max = 1.0
+step = 0.002
+default = 0.97
+unit = "of platter radius"
+
+[[param]]
+id = "instrument.disc_luma"
+label = "Record luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.1
+step = 0.0005
+default = 0.006
+unit = "linear"
+
+[[param]]
+id = "instrument.label_size"
+label = "Label size (1 = picture disc)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.2
+max = 1.0
+step = 0.01
+default = 0.33
+unit = "of record radius"
+
+[[param]]
+id = "instrument.label_luma"
+label = "Label artwork brightness"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.35
+unit = "×"
+
+[[param]]
+id = "instrument.spindle_r"
+label = "Spindle radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.002
+max = 0.02
+step = 0.0005
+default = 0.007
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.spindle_luma"
+label = "Spindle luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.001
+default = 0.05
+unit = "linear"
+
+[[param]]
+id = "instrument.pivot_x"
+label = "Tonearm pivot x"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.9
+max = 1.4
+step = 0.001
+default = 1.133
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.pivot_y"
+label = "Tonearm pivot y"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.05
+max = 0.4
+step = 0.001
+default = 0.124
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.pivot_plate_r"
+label = "Pivot plate radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.05
+max = 0.2
+step = 0.001
+default = 0.12
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.pivot_plate_luma"
+label = "Pivot plate luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.026
+unit = "linear"
+
+[[param]]
+id = "instrument.housing_x"
+label = "Display housing centre x"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.3
+max = 1.65
+step = 0.001
+default = 1.505
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.housing_y"
+label = "Display housing centre y"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.15
+max = 0.6
+step = 0.001
+default = 0.33
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.housing_w"
+label = "Display housing half-width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.05
+max = 0.2
+step = 0.001
+default = 0.137
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.housing_h"
+label = "Display housing half-height"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.1
+max = 0.45
+step = 0.001
+default = 0.298
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.housing_luma"
+label = "Display housing luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.022
+unit = "linear"
+
+[[param]]
+id = "instrument.window_y"
+label = "Display window centre y"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.1
+max = 0.5
+step = 0.001
+default = 0.217
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.window_w"
+label = "Display window half-width"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.03
+max = 0.18
+step = 0.001
+default = 0.107
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.window_h"
+label = "Display window half-height"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.05
+max = 0.3
+step = 0.001
+default = 0.18
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.window_luma"
+label = "Display glass luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.05
+step = 0.0002
+default = 0.002
+unit = "linear"
+
+[[param]]
+id = "instrument.dial_y"
+label = "Dial centre y"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.7
+step = 0.001
+default = 0.475
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.dial_r"
+label = "Dial radius"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.02
+max = 0.12
+step = 0.001
+default = 0.065
+unit = "of plinth height"
+
+[[param]]
+id = "instrument.dial_luma"
+label = "Dial luminance"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.2
+step = 0.0005
+default = 0.03
+unit = "linear"
+
 # ---------------------------------------------------------------------- engine
 
 [[param]]
@@ -759,6 +1200,15 @@ group = "system"
 scope = "global"
 type = "bool"
 default = false
+preset = false
+
+[[param]]
+id = "system.show_diagnostics"
+label = "Show renderer diagnostics on the face"
+group = "system"
+scope = "global"
+type = "bool"
+default = true
 preset = false
 
 [[param]]

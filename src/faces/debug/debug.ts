@@ -6,6 +6,7 @@ import "./debug.css";
 import { FixedStep, Spring } from "../../motion";
 import type { Params } from "../../params";
 import type { AppState, Frame, MediaState } from "../../types";
+import type { Face } from "../face";
 
 const FLOOR_DB = -150;
 
@@ -18,8 +19,9 @@ const el = (tag: string, cls: string, parent: HTMLElement) => {
 
 const fmtDb = (db: number) => (db <= FLOOR_DB + 1 ? "−∞" : (db < 0 ? "−" : "+") + Math.abs(db).toFixed(1));
 
-export class DebugFace {
+export class DebugFace implements Face {
   readonly name = "debug";
+  readonly webgpuOnly = false;
   private root: HTMLElement;
   private art: HTMLImageElement;
   private title: HTMLElement;
@@ -58,6 +60,10 @@ export class DebugFace {
     this.readouts = [el("div", "readout", this.root), el("div", "readout", this.root)];
     this.legend = el("div", "legend", this.root);
     this.diag = el("div", "diag", this.root);
+  }
+
+  dispose() {
+    this.root.remove();
   }
 
   onFrame(f: Frame) {

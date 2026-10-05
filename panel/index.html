@@ -239,6 +239,7 @@ function renderState() {
     ["Level RMS", lv ? `L ${db(lv.rms_dbfs[0])}  R ${db(lv.rms_dbfs[1])} dBFS` : "—"],
     ["Face", fs.renderer ? `${fs.renderer} · ${fs.output} · ${fs.width}×${fs.height}` : "not connected"],
     ["Frame pacing", fs.frames ? `${fs.fps.toFixed(1)} fps · p50 ${fs.frame_ms_p50.toFixed(2)} ms · p99.9 ${fs.frame_ms_p999.toFixed(2)} ms · dropped ${fs.dropped}` : "—"],
+    ["GPU time", fs.gpu_ms_p50 != null ? `${fs.gpu_ms_p50.toFixed(2)} ms per frame (max ${fs.gpu_ms_max.toFixed(2)} ms over the last second)` : "—"],
     ["Apply latency", state.latency ? `${state.latency.ms.toFixed(1)} ms · ${state.latency.frames} frame(s)` : "—"],
     ["LAN panel", state.lan.enabled ? (state.lan.url || "starting…") : "off (System → Panel on local network)"],
     ["Data folder", state.data_dir],
