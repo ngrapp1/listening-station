@@ -97,7 +97,6 @@ ${e}`;
     artworkBitmap(m)
       .then(async (img) => {
         if (h !== artHash) return;
-        face.onArtwork?.(img);
         renderer.setArtwork(img);
         const id = ++polarId;
         if (!polarWorker) return;

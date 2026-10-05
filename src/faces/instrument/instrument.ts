@@ -1,12 +1,11 @@
 // The instrument faces (PLAN.md §4: Cover, later Sleeve and Lathe). The
 // object is drawn in the shader; HTML carries only annotation.
-// Milestone 4: platter on the audio clock with analytic label blur, the
-// tonearm following the track position, Night and Lit light states and the
-// artwork's colourway. The display comes in a later milestone.
+// Platter on the audio clock with analytic label blur, the tonearm following
+// the track position, and the Night and Lit light states. The instrument is
+// neutral: no colour from the artwork (owner decision, 5 October 2026).
 
 import "./instrument.css";
 import { AudioClock, FixedStep, Platter, Spring } from "../../motion";
-import { Colourway } from "./colourway.ts";
 import { armAngle, offsetAngle, Tonearm } from "./arm.ts";
 import type { Params } from "../../params";
 import type { AppState, Frame, MediaState } from "../../types";
@@ -35,7 +34,6 @@ export class InstrumentFace implements Face {
   private armType = -1;
   /// Light level: 0 Night, 1 Lit; raised and lowered like a physical light.
   private light = new Spring(0);
-  private colourway = new Colourway();
   diagText = "";
 
   constructor(
@@ -90,9 +88,6 @@ export class InstrumentFace implements Face {
 
   onState(_s: AppState) {}
 
-  onArtwork(img: ImageBitmap | null) {
-    this.colourway.setArtwork(img);
-  }
 
   tick(frameDt: number): number[] {
     const P = this.params;
@@ -135,12 +130,11 @@ export class InstrumentFace implements Face {
       this.arm.step(dt, arm.target, arm.travel, wantLift, motion);
       this.light.step(P.num("light.state"), dt, lightHz, 1);
     });
-    const tint = this.colourway.step(frameDt, P.num("palette.tint_chroma"), P.num("palette.chroma_ref"), P.num("palette.tint_lightness"), P.num("palette.crossfade_s"));
     const progress = this.duration > 0 ? Math.min(1, Math.max(0, this.position / this.duration)) : 0;
 
     this.diag.textContent = P.num("system.show_diagnostics") ? this.diagText : "";
     const level = Math.min(1, Math.max(0, this.light.at(alpha)));
-    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, progress, level, ...tint];
+    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, progress, level, 0, 0, 0];
   }
 
   /// Measured state for the acceptance checks (scripts/phase1-check.mjs).

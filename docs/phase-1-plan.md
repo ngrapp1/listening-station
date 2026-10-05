@@ -59,3 +59,12 @@ The Phase 0 soak dropped 2 frames in 10 minutes on the debug face. Milestone 1 m
 2. **Groove:** Phase 1 builds the physical groove surface. The signal-cut groove and its cache come in Phase 2.
 3. **Layout:** the reference's arrangement (platter left, pivoted arm, pill display and dial upper right, modular panels), designed as our own with every position in the registry and no brand marks.
 4. **Check-ins:** at milestones 2, 4 and 7.
+
+## Milestone 4 check-in (5 October 2026)
+
+- **Lit:** "too flat" at first. Separation was raised twice and approved: highlights 2.0, chamfers 8 px, contact shadows 0.85, fill 0.08, gradient 0.55, light at 45°. These are now the defaults.
+- **Night:** "body too invisible". Raised to body 0.024 and rim light 0.22 (tentative defaults, not yet judged).
+- **Colour:** the owner rejected colour inheritance from the artwork. The instrument and the ground are now neutral (PLAN.md §3c updated). The colourway code is removed.
+- **Form:** "it feels childish and cheap". The parts lack the references' craft: fasteners, recesses, engraved labels, a properly formed arm with bearing, headshell, cue lever and rest, layered covers. Lighting and colour tuning stop here.
+
+**Decision:** design the instrument first as a still in Blender, iterating with the owner until the form is right (Claude proposes, the owner judges). Then decide how the app renders it: baked top-down layers relit live, or SDF built to match. Milestones 5–7 wait for that.

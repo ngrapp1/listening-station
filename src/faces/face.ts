@@ -17,9 +17,6 @@ export interface Face {
   layout(viewW: number, viewH: number): void;
   /// Remove the face's HTML.
   dispose(): void;
-  /// Album artwork decoded for the GPU (null: none), for faces that derive
-  /// colour from it.
-  onArtwork?(img: ImageBitmap | null): void;
   /// Measured state for acceptance checks, reported with the frame statistics.
   report?(): unknown;
 }

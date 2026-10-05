@@ -44,7 +44,7 @@ Verify crate names and current APIs before starting; substitute equivalents if a
 2. **A 50" screen must never look empty.** Minimal means few elements, not small ones or bare black. Fill with scale and material:
    - The primary object spans at least 80% of screen height.
    - Every face has three layers: a *ground*, an *object* and *annotation*.
-   - The ground is never pure black. It is a very dark field derived from the artwork palette, with slow, barely perceptible variation.
+   - The ground is never pure black. It is a very dark neutral field with slow, barely perceptible variation (it no longer takes colour from the artwork; see 3c).
    - Richness comes from fine detail inside the object (groove texture, scale markings, grain), not from adding elements.
 3. **Mini-LED aware.** Thin bright lines on black bloom. Use the lifted ground, strokes of at least 3 px at 4K, and moderate peak brightness.
 4. **Typography like a record label.** One typeface family, two weights, a strict grid. Sizes are derived from a single `viewing_distance_m` config value.
@@ -90,8 +90,7 @@ Derived from the owner's reference set: monochrome industrial design with expose
 **Materials.** One material family, separated by finish, not hue: bead-blasted metal with fine grain; satin anodised; polished metal on moving parts (tonearm, spindle); clear or smoked cover layers over mechanism; black glass for the display. Fine grain on every surface; it also masks banding.
 
 **Colour.**
-- Monochrome, tone-on-tone.
-- The colourway is a single tint taken from the album artwork and applied to the whole object.
+- Monochrome, tone-on-tone, and neutral: the instrument and the ground take no colour from the album artwork (owner decision, 5 October 2026; this replaces the earlier artwork colourway tint).
 - Saturated colour lives only on the record: the label artwork and the vinyl itself (see 4a, Pressings). The instrument stays monochrome, like a white turntable carrying a coloured record.
 - In Night the label artwork can be switched to a dithered dot-matrix rendering instead (preset).
 - Red is reserved for one meaning: "now", the playhead. Under 0.5% of screen area.
@@ -203,7 +202,7 @@ Each album is pressed in its own vinyl, the way special editions are. The pressi
 | Splatter | Base colour with streaked droplets | 2–3 |
 | Picture disc | Artwork across the whole disc (the existing `label_size` at maximum) | artwork |
 
-**Colour source.** Extract a palette from the artwork by clustering in OKLab: dominant, secondary, accent, plus a neutral. The pressing takes its colours from this palette. The instrument's colourway tint (3c) uses the same palette at very low saturation, so disc and body always agree.
+**Colour source.** Extract a palette from the artwork by clustering in OKLab: dominant, secondary, accent, plus a neutral. The pressing takes its colours from this palette. The instrument itself stays neutral (3c).
 
 **Assignment.**
 - *Automatic and deterministic.* The variant and its exact pattern are seeded from the album's identity, so an album is the same physical record every time, on every restart. All tracks of an album share the pressing.

@@ -8,7 +8,7 @@
 // Dynamic inputs:
 //   F.dyn0 = (label angle, blur arc, groove pitch, 0)
 //   F.dyn1 = (arm position, cue lift, headshell offset, track progress 0..1)
-//   F.dyn2 = (light level 0 Night .. 1 Lit, colourway tint rgb at unit luminance)
+//   F.dyn2 = (light level 0 Night .. 1 Lit, 0, 0, 0)
 
 const N_UP = vec3f(0.0, 0.0, 1.0);
 
@@ -120,10 +120,9 @@ fn ridged(tone: f32, r_px: f32) -> f32 {
   return tone * (1.0 + P.light_ridge_contrast * sinc_att(1.0 / pitch) * cos(TAU * r_px / pitch));
 }
 
-// Final colour of a (Lit, Night) pair at the current light level, with the
-// colourway tint applied by weight w.
-fn resolve(s: vec2f, w: f32) -> vec3f {
-  return mix(s.y, s.x, F.dyn2.x) * mix(vec3f(1.0), F.dyn2.yzw, w);
+// Final (neutral) colour of a (Lit, Night) pair at the current light level.
+fn resolve(s: vec2f) -> vec3f {
+  return vec3f(mix(s.y, s.x, F.dyn2.x));
 }
 
 fn emissive_scale() -> f32 {
@@ -418,12 +417,12 @@ fn draw_arm(col_in: vec3f, u: vec2f) -> vec3f {
   if (min(min(a.tube, a.head), a.counter) * h < P.scale_aa_width_px) {
     let t = P.instrument_tone_arm;
     let alb = P.light_polished_albedo * t;
-    col = mix(col, resolve(shade(round_n(a.counter_q), alb, t, u, 1.0), 1.0), cover_u(a.counter));
-    col = mix(col, resolve(shade(round_n(a.tube_q), alb, t, u, 1.0), 1.0), cover_u(a.tube));
+    col = mix(col, resolve(shade(round_n(a.counter_q), alb, t, u, 1.0)), cover_u(a.counter));
+    col = mix(col, resolve(shade(round_n(a.tube_q), alb, t, u, 1.0)), cover_u(a.tube));
     let top = vec3f(shade(N_UP, alb, t, u, 0.0), 1.0);
     let edge = vec3f(shade(chamfer_n(head_grad(a, u)), alb, t, u, 1.0), 1.0);
     let hs = over_part(vec3f(0.0), a.head * h, top, edge);
-    col = col * (1.0 - cover_u(a.head)) + resolve(hs.xy, 1.0);
+    col = col * (1.0 - cover_u(a.head)) + resolve(hs.xy);
   }
   // Red means "now" (PLAN.md §3c). A bare mark fades while cued up.
   let red = vec3f(P.instrument_playhead_red, P.instrument_playhead_green, P.instrument_playhead_blue);
@@ -438,12 +437,10 @@ fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let px = fc.xy;
   let u = to_plinth(px);
   let h = plinth_px();
-  let tint = F.dyn2.yzw;
 
-  // Static body over the ground; both carry the colourway.
+  // Static body over the ground.
   let st = textureLoad(static_layer, vec2i(px), 0);
-  let w = select(0.0, st.z / st.w, st.w > 0.0);
-  var col = ground(px) * mix(vec3f(1.0), tint, P.palette_ground_tint) * (1.0 - st.w) + mix(st.y, st.x, F.dyn2.x) * mix(vec3f(1.0), tint, w);
+  var col = ground(px) * (1.0 - st.w) + vec3f(mix(st.y, st.x, F.dyn2.x));
 
   // Platter: a raised, chamfered disc, then its rim light arcs.
   let p = u - vec2f(P.instrument_platter_x, P.instrument_platter_y);
@@ -454,7 +451,7 @@ fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
     let top = vec3f(shade(N_UP, albedo() * t, t, u, 0.0), 1.0);
     let edge = vec3f(shade(chamfer_n(p / max(rp, 1.0 / h)), albedo() * t, t, u, 1.0), 1.0);
     let s = over_part(vec3f(0.0), dp, top, edge);
-    col = col * (1.0 - cover(dp)) + resolve(s.xy, 1.0);
+    col = col * (1.0 - cover(dp)) + resolve(s.xy);
   }
   // Emissive light adds to the surface beneath it but never past the peak.
   col = min(col + vec3f(rim_arcs(p)), max(col, vec3f(P.light_emissive_peak)));
@@ -467,7 +464,7 @@ fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   col = mix(col, label, cover_u(rp - r_label));
   let t = P.instrument_tone_arm;
   let spindle = shade(round_n(p / P.instrument_spindle_r), P.light_polished_albedo * t, t, u, 1.0);
-  col = mix(col, resolve(spindle, 1.0), cover_u(rp - P.instrument_spindle_r));
+  col = mix(col, resolve(spindle), cover_u(rp - P.instrument_spindle_r));
 
   col = draw_arm(col, u);
   return vec4f(col, 1.0);
