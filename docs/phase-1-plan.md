@@ -93,3 +93,12 @@ New requirements:
 - **Themes.** The colours of materials (metals, finishes), lights and the screen's ink are user-customisable: from a royal-blue high-fidelity luxury metal to a "dopamine deco" palette. Materials are defined by role (body metal, accent metal, polished parts, glass, screen ink, emissive, ground), so a theme fills the roles.
 - **Speaker grille:** a minimal dot (perforated) grille instead of the wave fins.
 - **All faces first:** Cover, Sleeve, Lathe, Scope, Needle, Plate and Instrument are sketched together as 3D blockouts before any one is detailed.
+
+## Blockout review (owner, 5 October 2026)
+
+Sheets: design/renders/sheet_{modular,family,themes}.png.
+
+- **Family: separate instruments.** Each face is its own designed object, not a module in one plinth.
+- **Style direction for the whole family:** extremely high craft, "Highcraft", mixed with 1970s science-fiction space-age design. Objects are designed, not assembled.
+- **Rethink before detailing:** Instrument (the meter bridge read as dense and generic) and Plate (read like a chart).
+- **Themes:** the role system is right but needs more roles.
