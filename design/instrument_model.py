@@ -567,7 +567,9 @@ def build():
     sc.render.resolution_percentage = 100
 
 
-build()
+# Other design scripts (blockouts.py) reuse the helpers above without building.
+if not globals().get("NO_BUILD"):
+    build()
 print("built", len(bpy.data.objects), "objects")
 
 
