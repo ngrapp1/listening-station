@@ -9,7 +9,7 @@ Windows results (4–5 October 2026, release build on the owner's PC): [evidence
 | Check | Status | Evidence |
 |---|---|---|
 | 1 kHz sine at −18 dBFS reads −18 dBFS ±0.1 | **Pass** | 20 live loopback readings: L and R mean −18.000 dBFS, worst error 0.000 dB. Device: HDMI output, 48 kHz, volume slider at −8.26 dB, muted. Before the fix below, the same check read −26.26 dBFS. |
-| Skipping a track in Spotify updates metadata within 1 s | **Pass on a warm Spotify, owner decision on outliers** | 25 skips over 4 runs. 23 were 233–706 ms. Two took 1.9 s and 1.7 s, each within the first five skips after Spotify was launched. Debug logs show Spotify acknowledging "next" in under 1 ms, then holding the old title in the media session for up to 1.7 s while the engine kept reading it every 200 ms (about 4 ms per read). The engine's own share is at most the 200 ms poll interval. The last full run: 5 skips, worst 452 ms. |
+| Skipping a track in Spotify updates metadata within 1 s | **Pass** (owner accepted the post-launch outliers as Spotify-side) | 25 skips over 4 runs. 23 were 233–706 ms. Two took 1.9 s and 1.7 s, each within the first five skips after Spotify was launched. Debug logs show Spotify acknowledging "next" in under 1 ms, then holding the old title in the media session for up to 1.7 s while the engine kept reading it every 200 ms (about 4 ms per read). The engine's own share is at most the 200 ms poll interval. The last full run: 5 skips, worst 452 ms. |
 | App launches full screen on the TV at Windows start with no prompts | **Needs a reboot** | The release build wrote the per-user Run key (`Listening Station → C:\dev\listening-station\src-tauri\target\release\listening-station.exe`). It opens full screen at 3840×2160 on the TV. |
 | Debug face shows live L/R level, track metadata and artwork | **Pass** | The screenshot shows a Spotify track with title, artist, album, artwork, live L/R RMS and peak, signal path and the volume note. |
 | Tuning: registry, live panel, presets, capture/replay, hot reload | **Pass** | Panel served at 127.0.0.1:47800 and generated from the registry (new parameters appear without panel changes). Capture written and replayed. LAN panel: 403 without the token, 200 with it, transport refused over LAN. Hot reload under `npm run tauri dev`: a shader edit and a stylesheet edit both appeared on the TV, and the face's frame counter kept rising through both (2593 → 3162 → 4596, and 8052 → 8484 → 10353), so the page did not reload. |
@@ -31,7 +31,7 @@ Windows results (4–5 October 2026, release build on the owner's PC): [evidence
 
 ## For the owner
 
-Decisions:
+Decisions (owner, 5 October 2026: 1a, 2a, pushed):
 
 1. **Window behaviour on a single display.** The TV is the PC's only monitor. The face covers the taskbar only while it has focus: in the first run, with focus elsewhere, the taskbar and Start menu showed on top of it. Options: (a, recommended) keep it as is, and add a "bring the face to front" command in Phase 4 for the dial and voice; (b) always on top, which makes the TV a dedicated display and hides the desktop until the app is closed; (c) always on top only while nothing else is in use, which needs idle detection.
 2. **Spotify skip outliers.** (a, recommended) Accept: the delay is Spotify publishing the track, the engine's share is at most 200 ms, and a warm Spotify passes; (b) keep the check failing until a fix is found on the engine side, though none is in view.
