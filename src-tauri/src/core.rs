@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, watch};
 
-pub const FACES: &[&str] = &["debug", "cover"];
+pub const FACES: &[&str] = &["debug", "cover", "cover3d"];
 const DEFAULT_FACE: &str = "debug";
 const STORE_FLUSH: Duration = Duration::from_millis(500);
 const ACK_HISTORY: usize = 256;

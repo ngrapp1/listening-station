@@ -386,3 +386,29 @@ def build():
 
 build()
 print("built", len(bpy.data.objects), "objects")
+
+
+def export_glb(path=r"C:/dev/listening-station/public/models/instrument.glb"):
+    """glTF for the app: modifiers applied, curves and text converted to meshes
+    on copies, helpers (boolean cutters, camera, lights, ground) left out."""
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    copies = []
+    for o in list(bpy.data.objects):
+        if o.hide_render or o.type not in {"MESH", "CURVE", "FONT"} or o.name == "ground":
+            continue
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        c = bpy.data.objects.new(o.name + "_x", me)
+        c.matrix_world = o.matrix_world.copy()
+        if me.materials == [] and o.data.materials:
+            for m in o.data.materials:
+                me.materials.append(m)
+        bpy.context.collection.objects.link(c)
+        c.select_set(True)
+        copies.append(c)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_apply=True, export_yup=True)
+    for c in copies:
+        bpy.data.objects.remove(c, do_unlink=True)
+    print("exported", len(copies), "objects to", path)
