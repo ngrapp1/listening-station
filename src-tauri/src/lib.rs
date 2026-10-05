@@ -72,8 +72,34 @@ fn sync_autostart(app: &tauri::AppHandle, want: bool) {
     }
 }
 
+/// Release builds have no console, and a start at login can fail before any
+/// window appears, so they log to `app.log` in the data folder (the previous
+/// run's log is kept as `app.prev.log`). Panics are logged too.
+fn init_logging() {
+    let mut b = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"));
+    b.format_timestamp_millis();
+    // Same folder as the app data dir: APPDATA + the identifier in tauri.conf.json.
+    let dir = std::env::var_os("LS_DATA_DIR")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("com.listeningstation.app")));
+    if let (false, Some(dir)) = (cfg!(debug_assertions), dir) {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::rename(dir.join("app.log"), dir.join("app.prev.log"));
+        if let Ok(f) = std::fs::File::create(dir.join("app.log")) {
+            b.target(env_logger::Target::Pipe(Box::new(f)));
+        }
+    }
+    b.init();
+    log::info!("start: pid {}, cwd {:?}", std::process::id(), std::env::current_dir().ok());
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!("panic: {info}");
+        default_hook(info);
+    }));
+}
+
 pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).format_timestamp_millis().init();
+    init_logging();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
@@ -131,6 +157,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![command])
-        .run(tauri::generate_context!())
-        .expect("error while running Listening Station");
+        .build(tauri::generate_context!())
+        .expect("error while building Listening Station")
+        .run(|_, ev| {
+            if let tauri::RunEvent::Exit = ev {
+                log::info!("exit");
+            }
+        });
 }
