@@ -335,6 +335,38 @@ def lens_island(top, mats):
     cylinder("sensor_led", (cx, y0 + 46), 2.0, top + 3.0, top + 3.6, mats["red"], edge=0, verts=32)
 
 
+# The record's turned profile (radius, height above its base), millimetres:
+# spindle hole, thicker label area, a gently lower groove field, and the raised
+# edge bead that lets records stack. Real LPs are about 1.4 mm in the grooves
+# and 2 mm at the label and bead.
+RECORD_PROFILE = [
+    (3.6, 0.0), (3.6, 1.9), (49.0, 1.9), (51.0, 1.75), (55.0, 1.5),
+    (60.0, 1.42), (146.0, 1.40), (147.6, 1.62), (149.4, 1.95), (150.4, 1.85),
+    (151.0, 1.4), (151.0, 0.0),
+]
+
+
+def lathe(name, profile, c, z0, mat, steps=512):
+    """Solid of revolution about the vertical axis through c (plinth mm)."""
+    bm = bmesh.new()
+    verts = [bm.verts.new((r * MM, 0.0, h * MM)) for r, h in profile]
+    for a, b in zip(verts, verts[1:]):
+        bm.edges.new((a, b))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=steps, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    obj = bpy.data.objects.new(name, me)
+    obj.location = P(c[0], c[1], z0)
+    bpy.context.collection.objects.link(obj)
+    link(obj, mat)
+    return obj
+
+
 # ------------------------------------------------------------------- build
 
 def collection(name):
@@ -403,8 +435,10 @@ def build():
         cy = PLATTER_C[1] + (PLATTER_D / 2 - 2.4) * math.sin(a)
         turning.append(cylinder(f"strobe_{i}", (cx, cy), 1.6, top + PLATTER_H - 3.2, top + PLATTER_H - 2.8, dark, edge=0, verts=16))
     turning.append(cylinder("mat", PLATTER_C, RECORD_D - 4, top + PLATTER_H - 3, top + PLATTER_H - 1.5, rubber, edge=0.3))
-    turning.append(cylinder("record", PLATTER_C, RECORD_D, top + PLATTER_H - 1.5, top + PLATTER_H, vinyl, edge=0.4))
-    turning.append(cylinder("label", PLATTER_C, LABEL_D, top + PLATTER_H, top + PLATTER_H + 0.1, label, edge=0))
+    rec_z = top + PLATTER_H - 1.5
+    turning.append(lathe("record", RECORD_PROFILE, PLATTER_C, rec_z, vinyl))
+    label_top = rec_z + 1.9
+    turning.append(cylinder("label", PLATTER_C, LABEL_D, label_top, label_top + 0.08, label, edge=0))
     turning.append(cylinder("spindle", PLATTER_C, 7.2, top + PLATTER_H, top + PLATTER_H + 14, polished, edge=1.5, verts=64))
     for o in turning:
         parent_keep(o, platter_rot)
