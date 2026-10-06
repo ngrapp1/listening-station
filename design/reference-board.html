@@ -69,21 +69,34 @@ a{color:var(--accent)}
 .studybar button{font:600 12px "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:3px;padding:7px 12px;cursor:pointer}
 .studybar #st-pause{background:var(--panel);color:var(--ink)}
 .studybar label{display:flex;gap:8px;align-items:center;margin-left:8px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}.jump a{font-size:12px;text-transform:uppercase;text-decoration:none;color:var(--ink);border:1px solid var(--rule);border-radius:3px;padding:6px 10px;background:var(--panel)}.jump a:hover{border-color:var(--ink)}
+h2[id]{scroll-margin-top:16px}
 .studies{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .study canvas{width:100%;aspect-ratio:16/10;border-radius:3px;background:#000;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
 .study .meta b{font-weight:600;color:var(--dim)}
+.gallery{margin:-18px -18px 4px;border-bottom:1px solid var(--rule)}
+.gallery .main{display:block;aspect-ratio:4/3;background:#e9e8e4;overflow:hidden;border-radius:4px 4px 0 0}
+.gallery .main img{width:100%;height:100%;object-fit:contain;display:block}
+.thumbs{display:flex;gap:4px;padding:6px;overflow-x:auto;background:var(--chip)}
+.thumbs img{width:52px;height:40px;object-fit:cover;border-radius:2px;cursor:pointer;opacity:.6;flex:none;border:1px solid transparent}
+.thumbs img.on{opacity:1;border-color:var(--ink)}
+.patterns{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.pattern{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:18px}
+.pattern h3{margin:0 0 6px;font-size:16px}
+.pattern p{margin:0;color:var(--dim);font-size:14.5px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="kicker mono">Listening Station · Reference library · since 5 Oct 2026</div>
   <h1>Highcraft × the 1970s<br>space age</h1>
-  <p class="lede">Objects that are designed, not decorated. The screen studies at the top compare live screen styles. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
+  <p class="lede">Objects that are designed, not decorated. The studies at the top compare live examples: screens, materials, lighting and motion. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
+  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-material">Material</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a></nav>
 
   <section>
     <div class="sechead">
-      <h2>Screen studies</h2>
-      <p>The same now-playing content drawn in nine screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
+      <h2 id="studies-screen">Screen studies</h2>
+      <p>The same now-playing content drawn in eleven screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
     </div>
     <div class="studybar">
       <button id="st-next">Change track</button>
@@ -118,7 +131,7 @@ a{color:var(--accent)}
       <div class="card study" data-sid="vfd">
         <canvas data-study="vfd" aria-label="Vacuum fluorescent screen study"></canvas>
         <h3>Vacuum fluorescent</h3>
-        <ul><li>Cyan-teal segments with a visible mesh, fixed icons that light or stay dark, peak-hold level bars. Glow would be its own dial.</li></ul>
+        <ul><li>Cyan-teal segments, fixed icons that light or stay dark, peak-hold level bars. Drawn crisp at full resolution; glow would be its own dial.</li></ul>
         <div class="meta"><b>Lineage:</b> VFD, 1980s hi-fi decks · <b>Build cost:</b> Medium: glow costs a blur pass</div>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
@@ -163,6 +176,209 @@ a{color:var(--accent)}
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
+      <div class="card study" data-sid="pill">
+        <canvas data-study="pill" aria-label="Pill dot matrix screen study"></canvas>
+        <h3>Pill dot matrix</h3>
+        <ul><li>A white body with a pill-shaped black window of fine white dots: a turning dot globe, a scrolling title, the time and a progress row. A round dial sits below and nudges on a track change.</li></ul>
+        <div class="meta"><b>Lineage:</b> Nothing Turntable (1), dot-matrix display · <b>Build cost:</b> Small: shares the dot-matrix code</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="icons">
+        <canvas data-study="icons" aria-label="Icon LCD screen study"></canvas>
+        <h3>Icon LCD</h3>
+        <ul><li>A black glass strip: segment digits, coloured icons that light or stay as ghosts, a colour wheel that fills with progress, level bars around an FX tag. The title is printed on the body below.</li></ul>
+        <div class="meta"><b>Lineage:</b> EP–133 K.O. II, seven-segment, VFD icons · <b>Build cost:</b> Medium: an icon set</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2 id="studies-material">Material studies</h2>
+      <p>One specimen in each material from your images and the library: a plate, a turned platter with machined ridges, a knurled knob, a dot grille, screws and a glass pill with a core. It turns slowly so the highlights move.</p>
+    </div>
+    <div class="grid studies">
+      <div class="card study" data-sid="mat-silver">
+        <canvas data-three="material:silver" aria-label="Silver, machined material study"></canvas>
+        <h3>Silver, machined</h3>
+        <ul><li>Bead-blasted silver plate, a bright turned platter with fine ridges, a knurled knob, black perforation and screws, clear glass.</li></ul>
+        <div class="meta"><b>Lineage:</b> Nothing Turntable (1), Phone (4a), Music Box Dispenser · <b>Role:</b> Body, polished, trim</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-orange">
+        <canvas data-three="material:orange" aria-label="Orange anodised material study"></canvas>
+        <h3>Orange anodised</h3>
+        <ul><li>A saturated orange plate with black knob and screws; the platter stays bright silver.</li></ul>
+        <div class="meta"><b>Lineage:</b> CMF Flip 1, APEER2, McLaren M6GT, the Rams-style wall unit · <b>Role:</b> Body or accent</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-graphite">
+        <canvas data-three="material:graphite" aria-label="Graphite material study"></canvas>
+        <h3>Graphite</h3>
+        <ul><li>A dark satin plate and platter; one polished knob carries the light; smoked glass.</li></ul>
+        <div class="meta"><b>Lineage:</b> NETIC, Brink, Unnamed Turntable · <b>Role:</b> Body</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-royal">
+        <canvas data-three="material:royal" aria-label="Royal blue and brass material study"></canvas>
+        <h3>Royal blue and brass</h3>
+        <ul><li>Deep blue lacquered metal with brass platter, knob and screws; blue-tinted glass.</li></ul>
+        <div class="meta"><b>Lineage:</b> Modular blocks, McIntosh blue (dropped, kept here for the Royal theme) · <b>Role:</b> Body, polished</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-tinted">
+        <canvas data-three="material:tinted" aria-label="Tinted glass, glowing core material study"></canvas>
+        <h3>Tinted glass, glowing core</h3>
+        <ul><li>Dark violet lacquer; the glass pill is violet and holds a yellow light inside.</li></ul>
+        <div class="meta"><b>Lineage:</b> Purple glass lamp, yellow visor · <b>Role:</b> Glass, emissive</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-acrylic">
+        <canvas data-three="material:acrylic" aria-label="Clear acrylic material study"></canvas>
+        <h3>Clear acrylic</h3>
+        <ul><li>A white body; the platter is clear acrylic; the pill holds a chrome mechanism; a pink knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Pink button on acrylic, Nothing Turntable (1), SYITREN RM1 · <b>Role:</b> Glass, controls</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-frosted">
+        <canvas data-three="material:frosted" aria-label="Frosted glass material study"></canvas>
+        <h3>Frosted glass</h3>
+        <ul><li>A pale body; frosted platter and pill with a warm orange core; an orange knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Robotic sphere renders, LUMOS ribbed glass · <b>Role:</b> Glass, emissive</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="mat-deco">
+        <canvas data-three="material:deco" aria-label="Glossy single colour material study"></canvas>
+        <h3>Glossy single colour</h3>
+        <ul><li>Red gloss body, yellow platter, orange knob: one bold colour family with clearcoat.</li></ul>
+        <div class="meta"><b>Lineage:</b> Red speaker cube, yellow capsule machine, Brionvega · <b>Role:</b> Body (Dopamine Deco)</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2 id="studies-lighting">Lighting studies</h2>
+      <p>The same specimen under different light. Each card names the material it uses.</p>
+    </div>
+    <div class="grid studies">
+      <div class="card study" data-sid="light-studio">
+        <canvas data-three="light:studio:silver" aria-label="Studio key lighting study"></canvas>
+        <h3>Studio key</h3>
+        <ul><li>One large soft key from the upper left on a pale ground: the product-shot light in most of your images.</li></ul>
+        <div class="meta"><b>Lineage:</b> Nothing renders, CMF Flip 1, Behance concepts · <b>Specimen:</b> silver</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="light-night">
+        <canvas data-three="light:night:graphite" aria-label="Night ring lighting study"></canvas>
+        <h3>Night ring</h3>
+        <ul><li>Darkness, a cool rim light, and a ring of light around the platter as the main source.</li></ul>
+        <div class="meta"><b>Lineage:</b> Nothing Turntable (1) night shot, the Pulsar watch · <b>Specimen:</b> graphite</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="light-kissa">
+        <canvas data-three="light:kissa:silver" aria-label="Kissa warm lighting study"></canvas>
+        <h3>Kissa warm</h3>
+        <ul><li>A low warm key and an amber lamp on a dark wood ground: the listening bar at night.</li></ul>
+        <div class="meta"><b>Lineage:</b> Jazz kissa, JAÇ, MOGO · <b>Specimen:</b> silver</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="light-daycycle">
+        <canvas data-three="light:daycycle:orange" aria-label="Day cycle lighting study"></canvas>
+        <h3>Day cycle</h3>
+        <ul><li>A 24-second day: cool white noon, amber evening, blue night. The light follows the time, as the webcam feature would.</li></ul>
+        <div class="meta"><b>Lineage:</b> MOGO ceiling, Public Records · <b>Specimen:</b> orange</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="light-wall">
+        <canvas data-three="light:wall:silver" aria-label="On the wall lighting study"></canvas>
+        <h3>On the wall</h3>
+        <ul><li>The plate hangs face-on, like the TV, lit from above, so shadows fall down the wall.</li></ul>
+        <div class="meta"><b>Lineage:</b> Pro-Ject VT-E · <b>Specimen:</b> silver</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="light-inner">
+        <canvas data-three="light:inner:tinted" aria-label="Light from within lighting study"></canvas>
+        <h3>Light from within</h3>
+        <ul><li>The scene is lit mostly by the glowing core inside the glass pill.</li></ul>
+        <div class="meta"><b>Lineage:</b> Purple glass lamp, tinted glass · <b>Specimen:</b> tinted</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2 id="studies-motion">Motion studies</h2>
+      <p>The same track change in four motion characters: lift, arm to rest, the platter stops, the record changes, the arm returns, drop.</p>
+    </div>
+    <div class="grid studies">
+      <div class="card study" data-sid="motion-precise">
+        <canvas data-motion="precise" aria-label="Precise motion study"></canvas>
+        <h3>Precise</h3>
+        <ul><li>Decisive moves, then a deliberate rest. The platter stops on the spot and the text cuts.</li></ul>
+        <div class="meta"><b>Lineage:</b> Swiss railway clock · <b>Event:</b> one track change every nine seconds</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="motion-mechanical">
+        <canvas data-motion="mechanical" aria-label="Mechanical motion study"></canvas>
+        <h3>Mechanical</h3>
+        <ul><li>Springs and inertia: the arm overshoots a little and settles, the platter coasts down and spins up, the text slides.</li></ul>
+        <div class="meta"><b>Lineage:</b> Real tonearms, the TP–7 motor · <b>Event:</b> one track change every nine seconds</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="motion-soft">
+        <canvas data-motion="soft" aria-label="Soft motion study"></canvas>
+        <h3>Soft</h3>
+        <ul><li>Long eased fades. Nothing snaps; the label dissolves into the next.</li></ul>
+        <div class="meta"><b>Lineage:</b> Bang & Olufsen, ambient interfaces · <b>Event:</b> one track change every nine seconds</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="motion-kinetic">
+        <canvas data-motion="kinetic" aria-label="Kinetic motion study"></canvas>
+        <h3>Kinetic</h3>
+        <ul><li>Stepped like a flip-disc board: the arm moves in ticks, the label flips like a card, the title rolls like split-flap.</li></ul>
+        <div class="meta"><b>Lineage:</b> Flip-disc, split-flap · <b>Event:</b> one track change every nine seconds</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2 id="patterns">What your images say</h2>
+      <p>Patterns across the 63 images you've collected, including your folder and today's attachments. Each one names the cards it comes from.</p>
+    </div>
+    <div class="patterns">
+      <div class="pattern"><h3>The Nothing Turntable (1) is your anchor</h3><p>Fourteen images of one concept, more than any other source. It is a top-down plate: platter, a straight arm on a machined pivot, a pill-shaped dot-matrix screen with a round dial, engraved size and speed dials, a dot speaker. That is close to a layout for the Instrument face. One night shot shows only a ring of light around the platter, which is our Night mode.</p></div>
+      <div class="pattern"><h3>Orange is the accent</h3><p>CMF Flip 1, APEER2, the McLaren M6GT, the K.O. II, the Rams-style wall unit, the generated apparatus. Orange appears in about a dozen images, always as one colour against white, silver or black. It is the natural default for the accent role.</p></div>
+      <div class="pattern"><h3>Silver and white, machined</h3><p>Concentric ridges around the Phone (4a) camera, on the music box lid and in the LUMOS ribbed shade; bright anodised aluminium with visible screws. This supports the polished and trim roles, and the turned record edge.</p></div>
+      <div class="pattern"><h3>Tinted, translucent materials</h3><p>The purple lamp with a glowing core, the yellow visor, the pink button on clear acrylic, the coloured glass trays, the frosted spheres. The glass role should take a tint, a frost amount and an inner glow, not only clear or smoked.</p></div>
+      <div class="pattern"><h3>Perforation and fins</h3><p>APEER2 puts a dot grid next to wave-cut aluminium fins; the modular blocks have slots; the K.O. II has its grille. The dot grille stays. The wave fins we replaced come back in APEER2 as a possible counterpoint.</p></div>
+      <div class="pattern"><h3>Dark screens, big type, tiles</h3><p>Brink's amp interface is a grid of tiles with ring knobs and a large grotesque preset name. It agrees with your Keep on the Labelled tiles study.</p></div>
+      <div class="pattern"><h3>Objects with a single bold colour</h3><p>The red speaker cube, the yellow claw machine, the orange headphones: soft radii, one colour through the whole body. This is the Dopamine Deco theme as objects, not just a palette.</p></div>
     </div>
   </section>
 
@@ -191,6 +407,9 @@ a{color:var(--accent)}
       <p>My proposal for the rules every instrument follows. Each one is a starting point for you to push or reject.</p>
     </div>
     <div class="rules">
+      <div class="rule"><h3 class="mono">Fidelity</h3>
+        <p><strong>Native to the display:</strong> a 4K, 144 Hz HDR panel. Everything is drawn at full resolution and moves at the full frame rate. Dot matrix, segments and phosphor are design languages drawn at full fidelity, never fake scanlines, mesh or blur standing in for old hardware.</p>
+        <p><strong>Use the technology, don't show it off.</strong> HDR for real highlights and emissive light, not for glare. Effects earn their place.</p></div>
       <div class="rule"><h3 class="mono">Form</h3>
         <p><strong>Thin slabs and turned discs.</strong> Low, precise volumes (B&amp;O), with round elements that are turned rather than moulded (Esoteric).</p>
         <p><strong>One soft gesture per object.</strong> A radius, a dome or a sculpted lid: the space-age curve (Brionvega, Teleavia), used once.</p></div>
@@ -238,11 +457,20 @@ const SECTIONS = [
   ["dash", "Dashboards", "Space-age instrument clusters: readouts designed for a glance."],
   ["motion", "Motion and timing", "How readouts change: flips, clicks and deliberate pauses."],
   ["bars", "Hi-fi listening bars", "Rooms built for listening: the setting the TV lives in."],
+  ["materials", "Materials, colour and finish", "From your image folder: anodised colour, machined ridges, tinted glass and acrylic, perforation."],
+  ["generated", "Generated studies", "Midjourney renders from your folder: moods, not real objects."],
   ["finds", "Your finds", "References you added."],
 ];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
 const safeHex = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || "") ? c : null);
+const safeImg = (u) => (/^(https:\/\/|\/_blob\/)[^"'<>\s]+$/.test(u || "") ? u : null);
+// Images: a main view and a row of thumbnails; a thumbnail swaps the main view.
+function gallery(imgs) {
+  const ok = (imgs || []).map(safeImg).filter(Boolean);
+  if (!ok.length) return "";
+  return `<div class="gallery"><a class="main" href="${esc(ok[0])}" target="_blank" rel="noopener"><img src="${esc(ok[0])}" alt="" loading="lazy"></a>${ok.length > 1 ? `<div class="thumbs">${ok.map((u, i) => `<img src="${esc(u)}" alt="" loading="lazy" data-full="${esc(u)}"${i ? "" : ' class="on"'}>`).join("")}</div>` : ""}</div>`;
+}
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
 let refs = [], filter = "all", canWrite = false, db = null;
 try { filter = localStorage.getItem("refFilter") || "all"; } catch (e) {}
@@ -257,6 +485,7 @@ function card(r) {
   const v = r.verdict === "keep" || r.verdict === "drop" ? r.verdict : "";
   const dis = canWrite ? "" : "disabled";
   return `<div class="card ${v}" data-id="${esc(r.id)}">
+    ${gallery(r.images)}
     <span class="src mono">${esc(r.source || host(r.url))}</span>
     <h3><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></h3>
     ${r.meta ? `<div class="meta">${esc(r.meta)}</div>` : ""}
@@ -288,6 +517,13 @@ document.getElementById("filters").addEventListener("click", (e) => {
   render();
 });
 lib.addEventListener("click", async (e) => {
+  const th = e.target.closest(".thumbs img");
+  if (th) {
+    const g = th.closest(".gallery"), main = g.querySelector(".main");
+    main.href = th.dataset.full; main.querySelector("img").src = th.dataset.full;
+    g.querySelectorAll(".thumbs img").forEach((x) => x.classList.toggle("on", x === th));
+    return;
+  }
   const b = e.target.closest("button[data-v]");
   if (!b || !db) return;
   const id = b.closest(".card").dataset.id, r = refs.find((x) => x.id === id);
@@ -545,9 +781,6 @@ render();
       });
       for (let i = 0; i < 40; i++) { ctx.fillStyle = i < p * 40 ? on : ghost; ctx.fillRect(40 + i * 10, 262, 6, 3); }
       ctx.shadowBlur = 0;
-      ctx.fillStyle = "rgba(255,255,255,0.025)";
-      for (let x = 0; x < W; x += 3) ctx.fillRect(x, 0, 1, H);
-      for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
     },
 
     tiles(ctx, s, t, T, p, since) {
@@ -759,13 +992,91 @@ render();
       ctx.globalAlpha = 1;
     },
 
+    // After the Nothing Turntable (1) concept: a dot-matrix pill window in a
+    // white body, a turning dot globe, and a round dial below.
+    pill(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#e6e7e8"; ctx.fillRect(0, 0, W, H);
+      const x0 = 40, y0 = 26, w = 400, h = 150, r = h / 2;
+      ctx.fillStyle = "#cfd1d3"; ctx.beginPath(); ctx.roundRect(x0 - 6, y0 - 6, w + 12, h + 12, r + 6); ctx.fill();
+      ctx.fillStyle = "#0d0e0f"; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, r); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, r); ctx.clip();
+      const d = 3.6, cw = Math.floor(w / d), ch = Math.floor(h / d), grid = new Float32Array(cw * ch);
+      // Globe: points on a sphere, turning, lit by the level.
+      const gx = 24, gy = ch / 2, gr = 17, rot = t * 0.6, a = env(t);
+      for (let i = 0; i < 900; i++) {
+        const yy = 1 - (i / 899) * 2, rr = Math.sqrt(1 - yy * yy), th = i * 2.39996 + rot;
+        const z = Math.sin(th) * rr; if (z < 0) continue;
+        const px = Math.round(gx + Math.cos(th) * rr * gr), py = Math.round(gy - yy * gr);
+        if (px >= 0 && px < cw && py >= 0 && py < ch) grid[py * cw + px] = Math.max(grid[py * cw + px], 0.35 + 0.65 * z * (0.6 + 0.4 * a));
+      }
+      const L = 48, title = T.title.toUpperCase(), tw = title.length * 6, avail = cw - L - 6;
+      const off = tw > avail ? Math.floor((t * 12) % (tw + 24)) : 0;
+      const sub = new Float32Array(cw * ch);
+      stamp(sub, cw, ch, title + (off ? "    " + title : ""), L - off, 9, 1);
+      for (let y = 0; y < ch; y++) for (let x = L; x < cw - 6; x++) grid[y * cw + x] = Math.max(grid[y * cw + x], sub[y * cw + x]);
+      const rem = "-" + fmtTime(T.dur - pos);
+      stamp(grid, cw, ch, fmtTime(pos), L, 20, 0.7);
+      stamp(grid, cw, ch, rem, cw - 16 - rem.length * 6, 20, 0.45);
+      for (let i = 0; i < cw - L - 8; i++) grid[31 * cw + L + i] = i < p * (cw - L - 8) ? 1 : 0.12;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const v = grid[y * cw + x];
+        ctx.fillStyle = v ? `rgba(255,255,255,${0.15 + 0.85 * v})` : "rgba(255,255,255,0.05)";
+        ctx.beginPath(); ctx.arc(x0 + x * d + d / 2, y0 + y * d + d / 2, d * 0.32, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+      // The dial: a white puck with chevrons; it nudges on a track change.
+      const cx = W / 2, cy = 240, R = 40, turn = Math.max(0, 1 - since / 0.6) * 0.6;
+      ctx.fillStyle = "#d2d4d6"; ctx.beginPath(); ctx.arc(cx, cy, R + 8, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#f6f6f5"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(turn); ctx.fillStyle = "#8a8d90"; ctx.font = "600 11px Inter, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("‹‹", -26, 4); ctx.fillText("››", 26, 4); ctx.fillText("+", 0, -24); ctx.fillText("–", 0, 31); ctx.restore(); ctx.textAlign = "left";
+      ctx.fillStyle = "#d71921"; ctx.beginPath(); ctx.arc(64, 258, 3, 0, 6.2832); ctx.fill();
+    },
+
+    // After the K.O. II: a black glass strip with segment digits and coloured
+    // icons that light or stay as ghosts.
+    icons(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#cfcfcc"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#0b0b0b"; ctx.beginPath(); ctx.roundRect(14, 40, W - 28, 200, 6); ctx.fill();
+      const ghost = "rgba(255,255,255,0.06)";
+      const box = (x, y, w, h, c, on) => { ctx.fillStyle = on ? c : ghost; ctx.fillRect(x, y, w, h); };
+      // Battery, record, play.
+      box(34, 64, 22, 10, "#ff3b2f", true);
+      ctx.fillStyle = "#ff3b2f"; ctx.beginPath(); ctx.arc(150, 166, 11, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#f2f2f0"; ctx.beginPath(); ctx.moveTo(176, 155); ctx.lineTo(196, 166); ctx.lineTo(176, 177); ctx.fill();
+      // Segment time.
+      segText(ctx, fmtTime(pos).padStart(5, " "), 204, 62, 30, 56, "#f2f2f0", ghost, 6);
+      // Colour wheel: the quadrants fill with progress.
+      const wx = 400, wy = 96, wr = 30;
+      ["#ff6a1f", "#3d7bff", "#ff3b2f", "#f2f2f0"].forEach((c, i) => {
+        const a0 = -Math.PI / 2 + i * Math.PI / 2, on = p * 4 > i;
+        ctx.fillStyle = on ? c : ghost; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.arc(wx, wy, wr, a0 + 0.04, a0 + Math.PI / 2 - 0.04); ctx.fill();
+      });
+      ctx.fillStyle = "#0b0b0b"; ctx.beginPath(); ctx.arc(wx, wy, 12, 0, 6.2832); ctx.fill();
+      // Level as stacked bars, left and right of an FX tag.
+      const lv = levels(t);
+      lv.forEach((v, k) => { for (let i = 0; i < 6; i++) box(232 + k * 74 + (k ? i * 6 : (5 - i) * 6), 156, 4, 20, "#ff3b2f", i < v * 6); });
+      ctx.fillStyle = "#f2f2f0"; ctx.font = "700 18px Inter, sans-serif"; ctx.fillText("FX", 272, 173);
+      // Tags and a stack of blue cells for the bit depth.
+      ctx.fillStyle = "#f2f2f0"; ctx.fillRect(34, 188, 58, 16); ctx.fillStyle = "#0b0b0b"; ctx.font = "700 10px 'JetBrains Mono', monospace"; ctx.fillText("SOUND", 42, 200);
+      for (let i = 0; i < 6; i++) box(452 - 10, 64 + i * 22, 8, 16, "#3d7bff", i < (T.bits === 24 ? 6 : 4));
+      ctx.fillStyle = "#f2f2f0"; ctx.font = "500 10px 'JetBrains Mono', monospace"; ctx.fillText(T.rate + "K", 380, 150);
+      // Title under the glass, printed on the body.
+      ctx.globalAlpha = ease(since / 0.5);
+      ctx.fillStyle = "#1a1a1a"; ctx.font = "600 15px Inter, sans-serif"; ctx.fillText(T.title.toUpperCase(), 16, 270);
+      ctx.fillStyle = "#ff5a1f"; ctx.font = "500 11px Inter, sans-serif"; ctx.fillText(T.artist, 16, 288);
+      ctx.globalAlpha = 1;
+    },
+
   };
 
   // ---- loop ----------------------------------------------------------------
   const canvases = [...document.querySelectorAll("canvas[data-study]")];
   const state = new Map(canvases.map((c) => [c, {}]));
   const visible = new Set();
-  canvases.forEach((c) => { c.width = W * 2; c.height = H * 2; const ctx = c.getContext("2d"); ctx.scale(2, 2); state.get(c).ctx = ctx; });
+  // Full pixel density: the target is a 4K panel, so never below 2x.
+  const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+  canvases.forEach((c) => { c.width = W * dpr; c.height = H * dpr; const ctx = c.getContext("2d"); ctx.scale(dpr, dpr); state.get(c).ctx = ctx; });
   try { const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))); canvases.forEach((c) => io.observe(c)); } catch (e) { canvases.forEach((c) => visible.add(c)); }
   function frame(now) {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
@@ -782,6 +1093,271 @@ render();
   const sync = () => { pb.textContent = paused ? "Play" : "Pause"; pb.setAttribute("aria-pressed", paused); };
   pb.addEventListener("click", () => { paused = !paused; sync(); }); sync();
   document.getElementById("st-room").addEventListener("input", (e) => { room = e.target.value / 100; });
+})();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+// Material and lighting studies: one specimen (a plate with a turned,
+// ridged platter, a knurled knob, a dot grille and a glass pill with a
+// core) rendered live. One WebGL renderer draws each visible study's scene
+// and copies it into that card's canvas.
+import * as THREE from "three";
+import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+const W = 480, H = 300, DPR = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+} catch (e) {
+  document.querySelectorAll("canvas[data-three]").forEach((c) => (c.parentElement.querySelector(".meta").textContent = "This view can't run WebGL."));
+  throw e;
+}
+renderer.setPixelRatio(DPR);
+renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+// ---- shared geometry ----------------------------------------------------
+const G = {
+  plate: new RoundedBoxGeometry(2.6, 0.14, 1.7, 6, 0.06),
+  platter: (() => {
+    // A turned profile: a chamfered rim, then fine machined ridges inward.
+    const p = [new THREE.Vector2(0, 0.16), new THREE.Vector2(0.06, 0.16)];
+    for (let i = 0; i < 22; i++) { const r = 0.08 + i * 0.019; p.push(new THREE.Vector2(r, 0.16), new THREE.Vector2(r + 0.009, 0.152)); }
+    p.push(new THREE.Vector2(0.52, 0.16), new THREE.Vector2(0.56, 0.15), new THREE.Vector2(0.58, 0.12), new THREE.Vector2(0.58, 0.0), new THREE.Vector2(0, 0));
+    return new THREE.LatheGeometry(p.reverse(), 256);
+  })(),
+  knob: (() => {
+    const p = [new THREE.Vector2(0, 0.14), new THREE.Vector2(0.11, 0.14), new THREE.Vector2(0.13, 0.12), new THREE.Vector2(0.13, 0), new THREE.Vector2(0, 0)];
+    return new THREE.LatheGeometry(p.reverse(), 64);
+  })(),
+  knurl: new THREE.BoxGeometry(0.006, 0.1, 0.02),
+  hole: new THREE.CylinderGeometry(0.022, 0.022, 0.02, 16),
+  screw: new THREE.CylinderGeometry(0.03, 0.03, 0.012, 20),
+  pill: new THREE.CapsuleGeometry(0.17, 0.32, 12, 48),
+  core: new THREE.CapsuleGeometry(0.07, 0.12, 8, 24),
+  ring: new THREE.TorusGeometry(0.62, 0.012, 12, 160),
+  ground: new THREE.PlaneGeometry(30, 30),
+};
+
+function specimen(M) {
+  const g = new THREE.Group();
+  const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shadow; g.add(m); return m; };
+  add(G.plate, M.body, 0, 0.07, 0);
+  const platter = add(G.platter, M.platter, -0.5, 0.14, 0);
+  const knob = add(G.knob, M.knob, 0.62, 0.14, -0.42);
+  for (let i = 0; i < 40; i++) { const k = add(G.knurl, M.knob, 0, 0.07, 0, false); const a = (i / 40) * Math.PI * 2; k.position.set(Math.cos(a) * 0.13, 0.06, Math.sin(a) * 0.13); k.rotation.y = -a; knob.add(k); }
+  const mark = add(new THREE.BoxGeometry(0.012, 0.004, 0.08), M.accentMark, 0, 0.142, -0.06, false); knob.add(mark);
+  const holes = new THREE.InstancedMesh(G.hole, M.hole, 7 * 5); let n = 0;
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) { const o = new THREE.Object3D(); o.position.set(0.3 + i * 0.075, 0.137, 0.12 + j * 0.075); o.updateMatrix(); holes.setMatrixAt(n++, o.matrix); }
+  g.add(holes);
+  for (const [x, z] of [[-1.22, -0.77], [1.22, -0.77], [-1.22, 0.77], [1.22, 0.77]]) add(G.screw, M.screw, x, 0.145, z, false);
+  const pill = add(G.pill, M.glass, 1.0, 0.42, -0.35); pill.renderOrder = 2;
+  add(G.core, M.core, 1.0, 0.32, -0.35, false);
+  const ring = add(G.ring, M.ring, -0.5, 0.15, 0, false); ring.rotation.x = Math.PI / 2; ring.visible = !!M.ringOn;
+  return { group: g, platter, knob, ring };
+}
+
+// ---- materials -------------------------------------------------------------
+const std = (o) => new THREE.MeshPhysicalMaterial(o);
+const dark = std({ color: 0x050505, roughness: 0.8 });
+const glassClear = () => std({ color: 0xffffff, transmission: 1, roughness: 0.05, thickness: 0.3, ior: 1.5 });
+const coreOff = () => std({ color: 0x444444, roughness: 0.5 });
+const MATERIALS = {
+  silver: () => ({ body: std({ color: 0xd4d6d8, metalness: 1, roughness: 0.42 }), platter: std({ color: 0xe8eaec, metalness: 1, roughness: 0.18 }), knob: std({ color: 0xcfd1d3, metalness: 1, roughness: 0.25 }), accentMark: std({ color: 0xd71921, roughness: 0.4 }), hole: dark, screw: std({ color: 0x8a8d90, metalness: 1, roughness: 0.3 }), glass: glassClear(), core: coreOff() }),
+  orange: () => ({ body: std({ color: 0xe0561f, metalness: 0.6, roughness: 0.45 }), platter: std({ color: 0xd9dbdd, metalness: 1, roughness: 0.2 }), knob: std({ color: 0x1a1a1a, roughness: 0.5 }), accentMark: std({ color: 0xffffff }), hole: dark, screw: std({ color: 0x111111, roughness: 0.4 }), glass: glassClear(), core: coreOff() }),
+  graphite: () => ({ body: std({ color: 0x1d1e20, metalness: 0.7, roughness: 0.55 }), platter: std({ color: 0x2a2b2e, metalness: 0.8, roughness: 0.35 }), knob: std({ color: 0xe4e6e8, metalness: 1, roughness: 0.15 }), accentMark: std({ color: 0xff5a1f }), hole: dark, screw: std({ color: 0x3a3b3e, metalness: 1, roughness: 0.4 }), glass: std({ color: 0x222222, transmission: 0.6, roughness: 0.1, thickness: 0.3 }), core: coreOff() }),
+  royal: () => ({ body: std({ color: 0x1b2a6e, metalness: 0.8, roughness: 0.35, clearcoat: 0.6 }), platter: std({ color: 0xc9a46b, metalness: 1, roughness: 0.25 }), knob: std({ color: 0xc9a46b, metalness: 1, roughness: 0.2 }), accentMark: std({ color: 0xffffff }), hole: dark, screw: std({ color: 0xc9a46b, metalness: 1, roughness: 0.3 }), glass: std({ color: 0x9fb4ff, transmission: 1, roughness: 0.05, thickness: 0.3 }), core: coreOff() }),
+  tinted: () => ({ body: std({ color: 0x2b2340, roughness: 0.25, clearcoat: 1 }), platter: std({ color: 0x3a2f55, roughness: 0.2, clearcoat: 1 }), knob: std({ color: 0x2b2340, roughness: 0.2, clearcoat: 1 }), accentMark: std({ color: 0xffb21f, emissive: 0xffb21f, emissiveIntensity: 2 }), hole: dark, screw: std({ color: 0x5a4a80, metalness: 1, roughness: 0.3 }), glass: std({ color: 0x8a5cd8, transmission: 1, roughness: 0.04, thickness: 0.6, ior: 1.5 }), core: std({ color: 0xffd23a, emissive: 0xffb21f, emissiveIntensity: 6 }) }),
+  acrylic: () => ({ body: std({ color: 0xf1f1ef, roughness: 0.5 }), platter: std({ color: 0xffffff, transmission: 1, roughness: 0.02, thickness: 0.4, ior: 1.49 }), knob: std({ color: 0xf2a0b0, roughness: 0.25, clearcoat: 1 }), accentMark: std({ color: 0xffffff }), hole: dark, screw: std({ color: 0xc8cacc, metalness: 1, roughness: 0.2 }), glass: glassClear(), core: std({ color: 0xc8cacc, metalness: 1, roughness: 0.15 }) }),
+  frosted: () => ({ body: std({ color: 0xe9ecee, roughness: 0.6 }), platter: std({ color: 0xf2f4f6, transmission: 1, roughness: 0.45, thickness: 0.5 }), knob: std({ color: 0xff6a1f, roughness: 0.35 }), accentMark: std({ color: 0xffffff }), hole: std({ color: 0x9aa0a6, roughness: 0.7 }), screw: std({ color: 0xb0b4b8, metalness: 1, roughness: 0.3 }), glass: std({ color: 0xffffff, transmission: 1, roughness: 0.5, thickness: 0.5 }), core: std({ color: 0xff8a2a, emissive: 0xff6a1f, emissiveIntensity: 3 }) }),
+  deco: () => ({ body: std({ color: 0xd81f26, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }), platter: std({ color: 0xffb21f, roughness: 0.35, clearcoat: 0.6 }), knob: std({ color: 0xff6a1f, roughness: 0.3, clearcoat: 0.8 }), accentMark: std({ color: 0xffffff }), hole: std({ color: 0x5a0a0e, roughness: 0.8 }), screw: std({ color: 0xffb21f, roughness: 0.4 }), glass: std({ color: 0x9fd8ff, transmission: 1, roughness: 0.05, thickness: 0.3 }), core: coreOff() }),
+};
+
+// ---- lighting rigs -----------------------------------------------------------
+function dir(scene, color, intensity, pos, shadow = true, soft = 6) {
+  const l = new THREE.DirectionalLight(color, intensity); l.position.set(...pos); l.castShadow = shadow;
+  if (shadow) { l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); l.shadow.radius = soft; l.shadow.bias = -0.0005; }
+  scene.add(l); return l;
+}
+const RIGS = {
+  studio: (s) => { s.background = new THREE.Color(0xeeeeec); s.userData.ground = 0xe6e6e3; s.environmentIntensity = 1; dir(s, 0xffffff, 2.2, [-2, 5, 2.5]); },
+  night: (s, o) => { s.background = new THREE.Color(0x040404); s.userData.ground = 0x070707; s.environmentIntensity = 0.04; dir(s, 0x9fb0ff, 1.4, [3, 1.2, -3], false); o.ring.visible = true; o.ring.material = std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 5 }); const p = new THREE.PointLight(0xffffff, 1.2, 3, 2); p.position.set(-0.5, 0.35, 0); s.add(p); },
+  kissa: (s) => { s.background = new THREE.Color(0x1a110b); s.userData.ground = 0x2a1a10; s.environmentIntensity = 0.15; dir(s, 0xffb070, 1.6, [-3, 3, 1]); const p = new THREE.PointLight(0xff9a50, 3, 6, 2); p.position.set(1.5, 1.2, 1.5); s.add(p); },
+  daycycle: (s) => { s.background = new THREE.Color(0x777777); s.userData.ground = 0x9a9a98; s.environmentIntensity = 0.5; s.userData.sky = dir(s, 0xffffff, 2, [0, 6, 0.5], true, 12); },
+  wall: (s) => { s.background = new THREE.Color(0xdcdcd8); s.userData.ground = 0xdcdcd8; s.environmentIntensity = 0.6; dir(s, 0xffffff, 2.4, [0, 2.2, 5], true, 4); },
+  inner: (s) => { s.background = new THREE.Color(0x2a2236); s.userData.ground = 0x3a3048; s.environmentIntensity = 0.1; dir(s, 0xb9a6ff, 0.5, [-2, 4, 2]); const p = new THREE.PointLight(0xffb21f, 4, 4, 2); p.position.set(1.0, 0.35, -0.35); p.castShadow = true; s.add(p); },
+};
+
+// ---- studies -------------------------------------------------------------------
+// data-three="material:silver" or "light:night:silver"
+function build(spec) {
+  const [kind, a, b] = spec.split(":");
+  const matName = kind === "material" ? a : b || "silver", rig = kind === "material" ? "studio" : a;
+  const scene = new THREE.Scene(); scene.environment = envTex;
+  const M = MATERIALS[matName](); M.ring = std({ color: 0xffffff });
+  const o = specimen(M); scene.add(o.group);
+  RIGS[rig](scene, o);
+  const ground = new THREE.Mesh(G.ground, std({ color: scene.userData.ground, roughness: 0.9 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const cam = new THREE.PerspectiveCamera(rig === "wall" ? 24 : 26, W / H, 0.1, 50);
+  return { scene, cam, o, rig };
+}
+const items = [...document.querySelectorAll("canvas[data-three]")].map((c) => {
+  c.width = W * DPR; c.height = H * DPR;
+  return { canvas: c, ctx: c.getContext("2d"), ...build(c.dataset.three) };
+});
+const visible = new Set();
+try { const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)))); items.forEach((i) => io.observe(i.canvas)); } catch (e) { items.forEach((i) => visible.add(i.canvas)); }
+let still = false;
+try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+const t0 = performance.now();
+let first = true;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // Every display frame (the TV runs at 144 Hz); only visible studies draw.
+  const t = still ? 2 : (now - t0) / 1000;
+  for (const it of items) {
+    if (!visible.has(it.canvas) && !first) continue;
+    const { cam, o, scene, rig } = it;
+    o.platter.rotation.y = -t * 0.6; o.ring.rotation.z = -t * 0.6;
+    o.knob.rotation.y = Math.sin(t * 0.5) * 0.8;
+    if (rig === "wall") {
+      // The TV as a wall: the plate hangs face-on, light from above.
+      o.group.rotation.x = Math.PI / 2 - 0.12;
+      o.group.position.set(0, 1.0, -0.6);
+      cam.position.set(Math.sin(t * 0.2) * 0.4, 1.0, 5.2); cam.lookAt(0, 1.0, 0);
+    } else {
+      const az = 0.35 + Math.sin(t * 0.25) * 0.35;
+      cam.position.set(Math.sin(az) * 3.3, 2.5, Math.cos(az) * 3.3); cam.lookAt(0.1, 0.12, -0.05);
+    }
+    if (rig === "daycycle") {
+      // A 24 s day: cool white noon to amber evening to blue night.
+      const d = (t % 24) / 24, sky = scene.userData.sky;
+      const c = new THREE.Color().setHSL(0.6 - 0.55 * Math.sin(d * Math.PI), 0.15 + 0.6 * Math.abs(Math.cos(d * Math.PI)), 0.75);
+      sky.color.copy(c); sky.intensity = 0.6 + 2.2 * Math.sin(d * Math.PI);
+      sky.position.set(Math.cos(d * Math.PI) * 5, 1 + 5 * Math.sin(d * Math.PI), 1);
+      scene.background.copy(c).multiplyScalar(0.25 + 0.5 * Math.sin(d * Math.PI));
+      scene.environmentIntensity = 0.15 + 0.5 * Math.sin(d * Math.PI);
+    }
+    renderer.render(scene, cam);
+    it.ctx.drawImage(renderer.domElement, 0, 0, it.canvas.width, it.canvas.height);
+  }
+  first = false;
+}
+requestAnimationFrame(frame);
+</script>
+<script>
+// Motion studies: the same track change (lift, arm to rest, platter stops,
+// record swaps, arm returns, drop) performed in four motion characters.
+(() => {
+  const W = 480, H = 300, CYCLE = 9, PLAY = 6;
+  const TRACKS = [
+    { title: "Orbit of the Quiet Moon", label: "#ff6a1f", dur: 247 },
+    { title: "Lagonda Nights", label: "#3d7bff", dur: 198 },
+    { title: "Signal Decay", label: "#d6d8da", dur: 312 },
+  ];
+  const PX = 170, PY = 150, PR = 112, AX = 400, AY = 52, AL = 232;
+  const REST = -0.05, START = 0.62, END = 0.98; // arm angle as a fraction of its sweep
+  const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+  const seg = (c, a, b) => Math.min(1, Math.max(0, (c - a) / (b - a)));
+
+  // Targets for the change, in seconds since it began (0..3).
+  function targets(c, prog) {
+    if (c < 0) return { arm: START + (END - START) * prog, lift: 0, spin: 1, swap: 0 };
+    const lift = c < 0.4 ? seg(c, 0, 0.4) : c < 2.6 ? 1 : 1 - seg(c, 2.6, 3);
+    const arm = c < 0.4 ? START + (END - START) * prog : c < 1.8 ? REST : START;
+    const spin = c < 1.2 ? 1 : c < 1.8 ? 0 : 1;
+    return { arm, lift, spin, swap: seg(c, 1.2, 1.8) };
+  }
+  const STYLES = {
+    // Swiss railway clock: decisive moves, then a deliberate rest.
+    precise(s, tg, c, dt) {
+      const k = (x, y) => x + (y - x) * Math.min(1, dt * 14);
+      s.arm = c < 0 ? tg.arm : k(s.arm, tg.arm); s.lift = tg.lift; s.spin = tg.spin; s.flip = tg.swap; s.text = c < 0 ? 1 : c < 1.5 ? 0 : 1;
+    },
+    // Springs and inertia: a small overshoot, a coast down, a spin-up.
+    mechanical(s, tg, c, dt) {
+      const w = 9, z = 0.45;
+      s.v += (-2 * z * w * s.v - w * w * (s.arm - tg.arm)) * dt; s.arm += s.v * dt;
+      s.lv += (-2 * 0.6 * 14 * s.lv - 196 * (s.lift - tg.lift)) * dt; s.lift += s.lv * dt;
+      s.spin += (tg.spin - s.spin) * (1 - Math.exp(-dt / (tg.spin ? 0.5 : 0.25)));
+      s.flip = tg.swap; s.tv += (-2 * 0.5 * 10 * s.tv - 100 * (s.text - (c < 0 || c > 1.5 ? 1 : 0))) * dt; s.text += s.tv * dt;
+    },
+    // Soft: long eased fades; nothing snaps.
+    soft(s, tg, c, dt) {
+      const k = (x, y, tau) => x + (y - x) * (1 - Math.exp(-dt / tau));
+      s.arm = k(s.arm, tg.arm, 0.45); s.lift = k(s.lift, tg.lift, 0.3); s.spin = k(s.spin, tg.spin, 0.7);
+      s.flip = tg.swap; s.text = k(s.text, c < 0 || c > 1.6 ? 1 : 0, 0.5);
+    },
+    // Kinetic: stepped like a flip-disc board; the label flips like a card.
+    kinetic(s, tg, c, dt) {
+      const k = s.armSmooth = (s.armSmooth ?? tg.arm) + (tg.arm - (s.armSmooth ?? tg.arm)) * Math.min(1, dt * 6);
+      s.arm = Math.round(k * 24) / 24; s.lift = tg.lift > 0.5 ? 1 : 0; s.spin = tg.spin; s.flip = tg.swap; s.text = c < 0 || c > 1.5 ? 1 : 0;
+    },
+  };
+
+  const cards = [...document.querySelectorAll("canvas[data-motion]")].map((c) => {
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    c.width = W * dpr; c.height = H * dpr; const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+    return { c, ctx, style: c.dataset.motion, s: { arm: START, lift: 0, spin: 1, flip: 0, text: 1, rot: 0, v: 0, lv: 0, tv: 0 } };
+  });
+  let still = false;
+  try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  let clock = 0, last = 0;
+  function draw(ctx, s, trackIdx, prog, style) {
+    ctx.fillStyle = "#101011"; ctx.fillRect(0, 0, W, H);
+    // Plinth and platter.
+    ctx.fillStyle = "#1b1c1e"; ctx.beginPath(); ctx.roundRect(28, 22, 424, 256, 14); ctx.fill();
+    ctx.fillStyle = "#0b0b0c"; ctx.beginPath(); ctx.arc(PX, PY, PR, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.05)"; for (let r = 46; r < PR - 4; r += 5) { ctx.beginPath(); ctx.arc(PX, PY, r, 0, 6.2832); ctx.stroke(); }
+    // The label: half-way through the swap it flips to the next record.
+    const showIdx = s.flip < 0.5 ? trackIdx : (trackIdx + 1) % TRACKS.length;
+    const sx = style === "kinetic" ? Math.abs(Math.cos(s.flip * Math.PI)) : 1;
+    const alpha = style === "kinetic" ? 1 : 1 - Math.sin(s.flip * Math.PI) * 0.85;
+    ctx.save(); ctx.translate(PX, PY); ctx.rotate(s.rot); ctx.scale(sx, 1); ctx.globalAlpha = alpha;
+    ctx.fillStyle = TRACKS[showIdx].label; ctx.beginPath(); ctx.arc(0, 0, 38, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 38, -0.25, 0.25); ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#cfd1d3"; ctx.beginPath(); ctx.arc(PX, PY, 3.5, 0, 6.2832); ctx.fill();
+    // Tonearm: angle from the sweep fraction; lift shows as a shadow offset.
+    const a0 = 1.95, a1 = 2.62, ang = a0 + (a1 - a0) * s.arm;
+    const tx = AX + Math.cos(ang) * AL, ty = AY + Math.sin(ang) * AL, off = 2 + s.lift * 9;
+    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(AX + off, AY + off); ctx.lineTo(tx + off, ty + off); ctx.stroke();
+    ctx.strokeStyle = "#d6d8da"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(AX, AY); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = "#e8eaec"; ctx.beginPath(); ctx.arc(AX, AY, 13, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#ff6a1f"; ctx.fillRect(tx - 5, ty - 5, 10, 10);
+    // Readout.
+    const T = TRACKS[s.text > 0.5 || style === "precise" ? (s.flip >= 0.5 ? (trackIdx + 1) % 3 : trackIdx) : trackIdx];
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, s.text));
+    const dy = style === "mechanical" ? (1 - s.text) * 14 : 0;
+    ctx.fillStyle = "#ececea"; ctx.font = "600 13px Inter, sans-serif";
+    let title = T.title;
+    if (style === "kinetic" && s.text < 1) title = title.replace(/[A-Za-z]/g, () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)]);
+    ctx.fillText(title, 304, 214 + dy);
+    ctx.restore();
+    ctx.fillStyle = "#2c2d30"; ctx.fillRect(304, 232, 128, 2); ctx.fillStyle = "#ececea"; ctx.fillRect(304, 232, 128 * prog, 2);
+    ctx.fillStyle = "#7e8187"; ctx.font = "500 10px 'JetBrains Mono', monospace"; ctx.fillText(style.toUpperCase(), 304, 254);
+  }
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    if (!still) clock += dt;
+    const cyc = Math.floor(clock / CYCLE), ph = clock % CYCLE;
+    const c = ph < PLAY ? -1 : ph - PLAY, prog = Math.min(1, ph / PLAY);
+    const trackIdx = cyc % TRACKS.length;
+    for (const k of cards) {
+      const tg = targets(c, c < 0 ? prog : 1);
+      if (c < 0 && k.s.flip >= 1) k.s.flip = 0;
+      STYLES[k.style](k.s, tg, c, dt);
+      k.s.rot += k.s.spin * dt * 3.5;
+      draw(k.ctx, k.s, c >= 0 && k.s.flip >= 1 ? trackIdx : trackIdx, prog, k.style);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
