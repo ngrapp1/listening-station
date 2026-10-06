@@ -4,3 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 ls-data/
 *.lscap
+design/media/*.blend
+design/media/*.blend1
+design/renders/**/render.log
+design/renders/minidisc/*.png
