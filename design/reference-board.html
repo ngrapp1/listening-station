@@ -76,7 +76,9 @@ h2[id]{scroll-margin-top:16px}
 .study .meta b{font-weight:600;color:var(--dim)}
 .gallery{margin:-18px -18px 4px;border-bottom:1px solid var(--rule)}
 .gallery .main{display:block;aspect-ratio:4/3;background:#e9e8e4;overflow:hidden;border-radius:4px 4px 0 0}
-.gallery .main img{width:100%;height:100%;object-fit:contain;display:block}
+.gallery .main img,.gallery .main video{width:100%;height:100%;object-fit:contain;display:block;background:#0e0e0f}
+.vthumb{width:52px;height:40px;flex:none;border-radius:2px;background:#151515;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;opacity:.6;border:1px solid transparent}
+.vthumb.on{opacity:1;border-color:var(--ink)}
 .thumbs{display:flex;gap:4px;padding:6px;overflow-x:auto;background:var(--chip)}
 .thumbs img{width:52px;height:40px;object-fit:cover;border-radius:2px;cursor:pointer;opacity:.6;flex:none;border:1px solid transparent}
 .thumbs img.on{opacity:1;border-color:var(--ink)}
@@ -91,12 +93,12 @@ h2[id]{scroll-margin-top:16px}
   <div class="kicker mono">Listening Station · Reference library · since 5 Oct 2026</div>
   <h1>Highcraft × the 1970s<br>space age</h1>
   <p class="lede">Objects that are designed, not decorated. The studies at the top compare live examples: screens, materials, lighting and motion. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
-  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-material">Material</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a></nav>
+  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-media">Media</a><a href="#studies-material">Material</a><a href="#studies-color">Colour</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a></nav>
 
   <section>
     <div class="sechead">
       <h2 id="studies-screen">Screen studies</h2>
-      <p>The same now-playing content drawn in eleven screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
+      <p>The same now-playing content drawn in twelve screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
     </div>
     <div class="studybar">
       <button id="st-next">Change track</button>
@@ -192,6 +194,104 @@ h2[id]{scroll-margin-top:16px}
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
+      <div class="card study" data-sid="glass">
+        <canvas data-study="glass" aria-label="Glass widgets screen study"></canvas>
+        <h3>Glass widgets</h3>
+        <ul><li>Frosted glass tiles over a slow colour field taken from the cover: now playing, signal, elapsed, level. HDR suits the glass edge highlights.</li></ul>
+        <div class="meta"><b>Lineage:</b> Glass and depth in interfaces, Widget grids (your images) · <b>Build cost:</b> Medium: blur pass per tile</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2 id="studies-media">Media studies</h2>
+      <p>Removable media as the album object: each format modelled at its real dimensions and wearing the album’s art. Pick the formats worth building a face around.</p>
+    </div>
+    <div class="studybar"><button id="media-next">Change album</button><span class="meta">Three invented covers. Each format shows the same album.</span></div>
+    <div class="grid studies">
+      <div class="card study" data-sid="media-cd">
+        <canvas data-three="media:cd" aria-label="Compact Disc in a jewel case media study"></canvas>
+        <h3>Compact Disc in a jewel case</h3>
+        <ul><li>The booklet sits behind a clear lid; the printed disc turns beside it. 142 × 125 mm case, 120 mm disc with a clear hub.</li></ul>
+        <div class="meta"><b>Lineage:</b> CDs and jewel cases (your images), 1982 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-minidisc">
+        <canvas data-three="media:minidisc" aria-label="MiniDisc media study"></canvas>
+        <h3>MiniDisc</h3>
+        <ul><li>A 68 × 72 mm tinted shell takes the album's colour; the label carries the art and a type band; the iridescent disc turns inside.</li></ul>
+        <div class="meta"><b>Lineage:</b> MiniDisc as album art (your images), 1992 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-cassette">
+        <canvas data-three="media:cassette" aria-label="Compact Cassette media study"></canvas>
+        <h3>Compact Cassette</h3>
+        <ul><li>A smoked shell with the art on the label and a window onto two turning hubs. 100 × 64 mm.</li></ul>
+        <div class="meta"><b>Lineage:</b> Compact Cassette, the 1990s mixtape · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-floppy">
+        <canvas data-three="media:floppy" aria-label="3.5-inch floppy disk media study"></canvas>
+        <h3>3.5-inch floppy disk</h3>
+        <ul><li>The art on the label; the metal shutter slides open and closed. 90 × 94 mm.</li></ul>
+        <div class="meta"><b>Lineage:</b> Floppy disks as album art (your images) · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-zip">
+        <canvas data-three="media:zip" aria-label="Zip disk media study"></canvas>
+        <h3>Zip disk</h3>
+        <ul><li>A chunky square disk in Iomega blue with the art on its label.</li></ul>
+        <div class="meta"><b>Lineage:</b> Iomega Zip, 1994 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-gbcart">
+        <canvas data-three="media:gbcart" aria-label="Game Pak cartridge media study"></canvas>
+        <h3>Game Pak cartridge</h3>
+        <ul><li>The label is the cover, set in a recess under the grip ridges; the body turns red for one album.</li></ul>
+        <div class="meta"><b>Lineage:</b> Cartridges and cards as album art (your images), 1989 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-sd">
+        <canvas data-three="media:sd" aria-label="SD card media study"></canvas>
+        <h3>SD card</h3>
+        <ul><li>A 24 × 32 mm card: the art as a postage stamp with a type band.</li></ul>
+        <div class="meta"><b>Lineage:</b> SD card, 1999 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-umd">
+        <canvas data-three="media:umd" aria-label="UMD media study"></canvas>
+        <h3>UMD</h3>
+        <ul><li>The printed disc turns under a round window in a dark shell: the reader idea in miniature.</li></ul>
+        <div class="meta"><b>Lineage:</b> Universal Media Disc, 2004 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-card">
+        <canvas data-three="media:card" aria-label="Album card media study"></canvas>
+        <h3>Album card</h3>
+        <ul><li>A credit-card-sized card with the art on both sides, like a Yoto card or a trading card in your scanner video.</li></ul>
+        <div class="meta"><b>Lineage:</b> Yoto cards, the card scanner (your video) · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="media-cnand">
+        <canvas data-three="media:cnand" aria-label="Disc cartridge (2026) media study"></canvas>
+        <h3>Disc cartridge (2026)</h3>
+        <ul><li>A machined aluminium puck with the art under a clear face and contacts around the rim: no moving parts.</li></ul>
+        <div class="meta"><b>Lineage:</b> ENSA P1 concept, 2026 · <b>Real dimensions</b></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
     </div>
   </section>
 
@@ -270,6 +370,95 @@ h2[id]{scroll-margin-top:16px}
 
   <section>
     <div class="sechead">
+      <h2 id="studies-color">Colour studies</h2>
+      <p>Palettes taken from your Color studies folder, applied by role to the same specimen: body, platter, knob, accent, glass and ground.</p>
+    </div>
+    <div class="grid studies">
+      <div class="card study" data-sid="color-signal">
+        <canvas data-three="color:signal" aria-label="Signal red colour study"></canvas>
+        <h3>Signal red</h3>
+        <ul><li>Red body, cream platter, deep red knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Double Dashi packaging (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#b80e02"></i><i style="background:#d7ba8b"></i><i style="background:#7d0101"></i><i style="background:#f2e6c8"></i><i style="background:#ffd9b0"></i><i style="background:#3a0808"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-cobalt">
+        <canvas data-three="color:cobalt" aria-label="Cobalt and white colour study"></canvas>
+        <h3>Cobalt and white</h3>
+        <ul><li>Cobalt body with white details and one red mark.</li></ul>
+        <div class="meta"><b>Lineage:</b> TM-4 device (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#325f9c"></i><i style="background:#edeee9"></i><i style="background:#edeee9"></i><i style="background:#e8462a"></i><i style="background:#cfe0f5"></i><i style="background:#e9ebe6"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-toybox">
+        <canvas data-three="color:toybox" aria-label="Primary toybox colour study"></canvas>
+        <h3>Primary toybox</h3>
+        <ul><li>Yellow body, blue platter, red knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Modular toy devices (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#f2c230"></i><i style="background:#2e6fd8"></i><i style="background:#e8462a"></i><i style="background:#ffffff"></i><i style="background:#b8f0d8"></i><i style="background:#f4f1ea"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-tangerine">
+        <canvas data-three="color:tangerine" aria-label="Tangerine colour study"></canvas>
+        <h3>Tangerine</h3>
+        <ul><li>Orange on orange with dark and cream details.</li></ul>
+        <div class="meta"><b>Lineage:</b> Orange cassette scene (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#ce622d"></i><i style="background:#3a3a38"></i><i style="background:#f1e9da"></i><i style="background:#2a2a28"></i><i style="background:#ffd2a8"></i><i style="background:#d96a32"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-teal">
+        <canvas data-three="color:teal" aria-label="Teal and cream colour study"></canvas>
+        <h3>Teal and cream</h3>
+        <ul><li>Teal body, cream platter, orange knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Teal cassette player (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#299ba6"></i><i style="background:#cacab9"></i><i style="background:#e8742b"></i><i style="background:#ffffff"></i><i style="background:#d6efe9"></i><i style="background:#2f9fa8"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-rose">
+        <canvas data-three="color:rose" aria-label="Dusty rose colour study"></canvas>
+        <h3>Dusty rose</h3>
+        <ul><li>Rose body with charcoal and sage.</li></ul>
+        <div class="meta"><b>Lineage:</b> Rose synth (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#daa191"></i><i style="background:#3b3e41"></i><i style="background:#3b3e41"></i><i style="background:#8ab0af"></i><i style="background:#f4d8cf"></i><i style="background:#8ab0af"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-breadboard">
+        <canvas data-three="color:breadboard" aria-label="Breadboard colour study"></canvas>
+        <h3>Breadboard</h3>
+        <ul><li>Cream body, ochre platter, sage knob, red mark.</li></ul>
+        <div class="meta"><b>Lineage:</b> Cream breadboard (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#ece3d1"></i><i style="background:#c9a24e"></i><i style="background:#8fa391"></i><i style="background:#d23b2b"></i><i style="background:#f6efe0"></i><i style="background:#d8c7ad"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-acid">
+        <canvas data-three="color:acid" aria-label="Acid colour study"></canvas>
+        <h3>Acid</h3>
+        <ul><li>Black body, lime platter, orange knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Acid graphic systems (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#2c2c2b"></i><i style="background:#daf64a"></i><i style="background:#ff6a1f"></i><i style="background:#daf64a"></i><i style="background:#e8ffb0"></i><i style="background:#c3d8bb"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-violet">
+        <canvas data-three="color:violet" aria-label="MiniDisc violet colour study"></canvas>
+        <h3>MiniDisc violet</h3>
+        <ul><li>Navy body, cyan platter, violet knob.</li></ul>
+        <div class="meta"><b>Lineage:</b> Sony Color Collection MiniDisc (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#30397d"></i><i style="background:#7ed3e3"></i><i style="background:#5945a9"></i><i style="background:#7ed3e3"></i><i style="background:#a99cff"></i><i style="background:#1a244c"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="color-tinyl">
+        <canvas data-three="color:tinyl" aria-label="Tinyl colour study"></canvas>
+        <h3>Tinyl</h3>
+        <ul><li>Cream body, yellow platter, red knob on red ground.</li></ul>
+        <div class="meta"><b>Lineage:</b> White deck on a red stand (your images) · <b>Palette:</b> <span class="strip" style="display:inline-flex;width:120px;height:9px;vertical-align:middle"><i style="background:#f9f8ef"></i><i style="background:#f2d33a"></i><i style="background:#9b1a18"></i><i style="background:#9b1a18"></i><i style="background:#ffffff"></i><i style="background:#c9302c"></i></span></div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead">
       <h2 id="studies-lighting">Lighting studies</h2>
       <p>The same specimen under different light. Each card names the material it uses.</p>
     </div>
@@ -322,6 +511,14 @@ h2[id]{scroll-margin-top:16px}
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
+      <div class="card study" data-sid="light-acrylic">
+        <canvas data-three="light:acrylic:frosted" aria-label="Glow in acrylic lighting study"></canvas>
+        <h3>Glow in acrylic</h3>
+        <ul><li>Dark and warm; the frosted pill glows from inside and lights the plate: light through a material, never a bare bulb.</li></ul>
+        <div class="meta"><b>Lineage:</b> Light through frosted acrylic and glass (your images) · <b>Specimen:</b> frosted</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
     </div>
   </section>
 
@@ -363,15 +560,24 @@ h2[id]{scroll-margin-top:16px}
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
+      <div class="card study" data-sid="motion-insert">
+        <canvas data-motion="insert" aria-label="Insert motion study"></canvas>
+        <h3>Insert</h3>
+        <ul><li>The album's MiniDisc slides into a reader; once it is home its art turns behind the window. On a change it ejects and the next one goes in.</li></ul>
+        <div class="meta"><b>Lineage:</b> Media readers (your videos) · <b>Event:</b> one album change every nine seconds</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
     </div>
   </section>
 
   <section>
     <div class="sechead">
       <h2 id="patterns">What your images say</h2>
-      <p>Patterns across the 63 images you've collected, including your folder and today's attachments. Each one names the cards it comes from.</p>
+      <p>Patterns across everything you've collected: your folders, attachments and videos. Each one names the cards it comes from.</p>
     </div>
     <div class="patterns">
+      <div class="pattern"><h3>The album as an object you insert</h3><p>Your Object studies and reader videos point to a new family of faces: the album's medium, whether MiniDisc, floppy, cartridge, card or disc, held in a reader with a window, its art turning under glass, the screen beside it. The format could follow the album's era, or be your choice per album.</p></div>
       <div class="pattern"><h3>The Nothing Turntable (1) is your anchor</h3><p>Fourteen images of one concept, more than any other source. It is a top-down plate: platter, a straight arm on a machined pivot, a pill-shaped dot-matrix screen with a round dial, engraved size and speed dials, a dot speaker. That is close to a layout for the Instrument face. One night shot shows only a ring of light around the platter, which is our Night mode.</p></div>
       <div class="pattern"><h3>Orange is the accent</h3><p>CMF Flip 1, APEER2, the McLaren M6GT, the K.O. II, the Rams-style wall unit, the generated apparatus. Orange appears in about a dozen images, always as one colour against white, silver or black. It is the natural default for the accent role.</p></div>
       <div class="pattern"><h3>Silver and white, machined</h3><p>Concentric ridges around the Phone (4a) camera, on the music box lid and in the LUMOS ribbed shade; bright anodised aluminium with visible screws. This supports the polished and trim roles, and the turned record edge.</p></div>
@@ -448,6 +654,8 @@ h2[id]{scroll-margin-top:16px}
 </div>
 <script>
 const SECTIONS = [
+  ["media", "Removable media as album art", "Your Object studies and a timeline of removable formats from the 1960s to 2026: the album as an object you insert."],
+  ["objects", "Object studies", "From your folder: players, readers and modular devices as designed objects."],
   ["canon", "The canon, 1965–1980", "The originals the style comes from: what high-tech looked like when hi-fi was new and space travel was on TV."],
   ["today", "Highcraft today", "Current objects where the making is the message: solid billet, machined surfaces, mechanisms worth looking at."],
   ["concepts", "Concepts on Behance", "Industrial-design concepts close to our brief: record players rendered as objects, most of them 3D renders like ours."],
@@ -457,6 +665,9 @@ const SECTIONS = [
   ["dash", "Dashboards", "Space-age instrument clusters: readouts designed for a glance."],
   ["motion", "Motion and timing", "How readouts change: flips, clicks and deliberate pauses."],
   ["bars", "Hi-fi listening bars", "Rooms built for listening: the setting the TV lives in."],
+  ["visual", "Visual language", "From your folder: graphic systems for labels, packaging and type."],
+  ["color", "Colour", "From your folder; the Colour studies above apply these palettes."],
+  ["light", "Light", "From your folder: light that comes through a material."],
   ["materials", "Materials, colour and finish", "From your image folder: anodised colour, machined ridges, tinted glass and acrylic, perforation."],
   ["generated", "Generated studies", "Midjourney renders from your folder: moods, not real objects."],
   ["finds", "Your finds", "References you added."],
@@ -466,10 +677,12 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
 const safeHex = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || "") ? c : null);
 const safeImg = (u) => (/^(https:\/\/|\/_blob\/)[^"'<>\s]+$/.test(u || "") ? u : null);
 // Images: a main view and a row of thumbnails; a thumbnail swaps the main view.
-function gallery(imgs) {
-  const ok = (imgs || []).map(safeImg).filter(Boolean);
-  if (!ok.length) return "";
-  return `<div class="gallery"><a class="main" href="${esc(ok[0])}" target="_blank" rel="noopener"><img src="${esc(ok[0])}" alt="" loading="lazy"></a>${ok.length > 1 ? `<div class="thumbs">${ok.map((u, i) => `<img src="${esc(u)}" alt="" loading="lazy" data-full="${esc(u)}"${i ? "" : ' class="on"'}>`).join("")}</div>` : ""}</div>`;
+function gallery(imgs, vids) {
+  const items = [...(vids || []).map((u) => ({ u: safeImg(u), v: 1 })), ...(imgs || []).map((u) => ({ u: safeImg(u), v: 0 }))].filter((x) => x.u);
+  if (!items.length) return "";
+  const main = (x) => (x.v ? `<video src="${esc(x.u)}" autoplay muted loop playsinline></video>` : `<img src="${esc(x.u)}" alt="" loading="lazy">`);
+  const thumb = (x, i) => (x.v ? `<span class="vthumb${i ? "" : " on"}" data-full="${esc(x.u)}" data-v="1">▶</span>` : `<img src="${esc(x.u)}" alt="" loading="lazy" data-full="${esc(x.u)}"${i ? "" : ' class="on"'}>`);
+  return `<div class="gallery"><a class="main" href="${esc(items[0].u)}" target="_blank" rel="noopener">${main(items[0])}</a>${items.length > 1 ? `<div class="thumbs">${items.map(thumb).join("")}</div>` : ""}</div>`;
 }
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
 let refs = [], filter = "all", canWrite = false, db = null;
@@ -485,7 +698,7 @@ function card(r) {
   const v = r.verdict === "keep" || r.verdict === "drop" ? r.verdict : "";
   const dis = canWrite ? "" : "disabled";
   return `<div class="card ${v}" data-id="${esc(r.id)}">
-    ${gallery(r.images)}
+    ${gallery(r.images, r.videos)}
     <span class="src mono">${esc(r.source || host(r.url))}</span>
     <h3><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a></h3>
     ${r.meta ? `<div class="meta">${esc(r.meta)}</div>` : ""}
@@ -517,11 +730,11 @@ document.getElementById("filters").addEventListener("click", (e) => {
   render();
 });
 lib.addEventListener("click", async (e) => {
-  const th = e.target.closest(".thumbs img");
+  const th = e.target.closest(".thumbs img, .thumbs .vthumb");
   if (th) {
-    const g = th.closest(".gallery"), main = g.querySelector(".main");
-    main.href = th.dataset.full; main.querySelector("img").src = th.dataset.full;
-    g.querySelectorAll(".thumbs img").forEach((x) => x.classList.toggle("on", x === th));
+    const g = th.closest(".gallery"), main = g.querySelector(".main"), u = th.dataset.full;
+    main.href = u; main.innerHTML = th.dataset.v ? `<video src="${esc(u)}" autoplay muted loop playsinline></video>` : `<img src="${esc(u)}" alt="">`;
+    g.querySelectorAll(".thumbs > *").forEach((x) => x.classList.toggle("on", x === th));
     return;
   }
   const b = e.target.closest("button[data-v]");
@@ -1068,6 +1281,41 @@ render();
       ctx.globalAlpha = 1;
     },
 
+    // After your glass interface references: frosted glass tiles over a soft,
+    // slowly moving colour field taken from the cover.
+    glass(ctx, s, t, T, p, since) {
+      if (!s.bg) { s.bg = document.createElement("canvas"); s.bg.width = W; s.bg.height = H; s.bc = s.bg.getContext("2d"); }
+      const b = s.bc, cols = [["#ff6a1f", "#3d7bff", "#1a1240"], ["#ff5a1f", "#f2c230", "#151515"], ["#7a4bd8", "#daf64a", "#1a1240"]][track % 3];
+      b.fillStyle = cols[2]; b.fillRect(0, 0, W, H);
+      for (let k = 0; k < 3; k++) {
+        const x = W * (0.3 + 0.4 * Math.sin(t * 0.13 + k * 2.1)), y = H * (0.5 + 0.35 * Math.cos(t * 0.11 + k * 1.7)), r = 150 + 40 * k;
+        const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cols[k % 2]); g.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = g; b.fillRect(0, 0, W, H);
+      }
+      ctx.drawImage(s.bg, 0, 0);
+      const tile = (x, y, w, h, r) => {
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
+        ctx.filter = "blur(18px) saturate(140%)"; ctx.drawImage(s.bg, -20, -20, W + 40, H + 40); ctx.filter = "none";
+        ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(x, y, w, h);
+        const hl = ctx.createLinearGradient(x, y, x, y + h); hl.addColorStop(0, "rgba(255,255,255,0.22)"); hl.addColorStop(0.35, "rgba(255,255,255,0)"); ctx.fillStyle = hl; ctx.fillRect(x, y, w, h);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.stroke();
+      };
+      tile(16, 16, 300, 128, 22); tile(328, 16, 136, 128, 22); tile(16, 156, 216, 128, 22); tile(244, 156, 220, 128, 22);
+      ctx.globalAlpha = ease(since / 0.6);
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = "600 10px Inter, sans-serif"; ctx.fillText("NOW PLAYING", 34, 42);
+      ctx.fillStyle = "#fff"; ctx.font = "600 20px Inter, sans-serif"; ctx.fillText(T.title.length > 22 ? T.title.slice(0, 21) + "…" : T.title, 34, 78);
+      ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = "400 13px Inter, sans-serif"; ctx.fillText(T.artist + " · " + T.album, 34, 100);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(34, 122, 264, 3); ctx.fillStyle = "#fff"; ctx.fillRect(34, 122, 264 * p, 3);
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = "600 10px Inter, sans-serif"; ctx.fillText("SIGNAL", 346, 42);
+      ctx.fillStyle = "#fff"; ctx.font = "600 30px Inter, sans-serif"; ctx.fillText(T.rate, 346, 88); ctx.font = "500 12px Inter, sans-serif"; ctx.fillText("kHz · " + T.bits + "-bit", 346, 110);
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = "600 10px Inter, sans-serif"; ctx.fillText("ELAPSED", 34, 182);
+      ctx.fillStyle = "#fff"; ctx.font = "300 44px Inter, sans-serif"; ctx.fillText(fmtTime(pos), 34, 236); ctx.font = "400 13px Inter, sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillText("−" + fmtTime(T.dur - pos) + " left", 34, 262);
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = "600 10px Inter, sans-serif"; ctx.fillText("LEVEL", 262, 182);
+      const lv = levels(t);
+      for (let i = 0; i < 18; i++) { const v = lv[i % 2] * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 0.9)); const h = 8 + Math.max(0, v) * 70; ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); ctx.roundRect(262 + i * 10.5, 270 - h, 6, h, 3); ctx.fill(); }
+    },
+
   };
 
   // ---- loop ----------------------------------------------------------------
@@ -1189,13 +1437,230 @@ const RIGS = {
   kissa: (s) => { s.background = new THREE.Color(0x1a110b); s.userData.ground = 0x2a1a10; s.environmentIntensity = 0.15; dir(s, 0xffb070, 1.6, [-3, 3, 1]); const p = new THREE.PointLight(0xff9a50, 3, 6, 2); p.position.set(1.5, 1.2, 1.5); s.add(p); },
   daycycle: (s) => { s.background = new THREE.Color(0x777777); s.userData.ground = 0x9a9a98; s.environmentIntensity = 0.5; s.userData.sky = dir(s, 0xffffff, 2, [0, 6, 0.5], true, 12); },
   wall: (s) => { s.background = new THREE.Color(0xdcdcd8); s.userData.ground = 0xdcdcd8; s.environmentIntensity = 0.6; dir(s, 0xffffff, 2.4, [0, 2.2, 5], true, 4); },
+  acrylic: (s) => { s.background = new THREE.Color(0x15100e); s.userData.ground = 0x1f1714; s.environmentIntensity = 0.06; dir(s, 0xffd8b0, 0.35, [-2, 4, 2]); const p = new THREE.PointLight(0xff8a2a, 6, 5, 2); p.position.set(1.0, 0.36, -0.35); p.castShadow = true; s.add(p); },
   inner: (s) => { s.background = new THREE.Color(0x2a2236); s.userData.ground = 0x3a3048; s.environmentIntensity = 0.1; dir(s, 0xb9a6ff, 0.5, [-2, 4, 2]); const p = new THREE.PointLight(0xffb21f, 4, 4, 2); p.position.set(1.0, 0.35, -0.35); p.castShadow = true; s.add(p); },
 };
+
+
+// ---- media studies: removable media wearing album art ----------------------
+// Units: 1 = 100 mm. Covers are invented and drawn here.
+const ALBUMS = [
+  { title: "TELEMETRY", artist: "THE LUNAR CHOIR", year: "2026", ink: "#f2f2ee", accent: "#ff6a1f", shell: 0x30397d },
+  { title: "INSTRUMENT PANEL", artist: "MIRA VALE", year: "2025", ink: "#151515", accent: "#ff5a1f", shell: 0xd8f23a },
+  { title: "PHOSPHOR", artist: "KESTREL ARRAY", year: "2024", ink: "#daf64a", accent: "#daf64a", shell: 0xa2674c },
+];
+let album = 0;
+function drawCover(c, i, S) {
+  const A = ALBUMS[i];
+  if (i === 0) {
+    // Grain poster: stepped gradient blades and a rising disc.
+    c.fillStyle = "#111"; c.fillRect(0, 0, S, S);
+    for (let k = 0; k < 9; k++) { const x = (k / 9) * S, h = S * (0.25 + 0.5 * Math.abs(Math.sin(k * 1.7))); const g = c.createLinearGradient(x, 0, x + S / 9, 0); g.addColorStop(0, "rgba(240,240,236,0)"); g.addColorStop(1, "rgba(240,240,236,.9)"); c.fillStyle = g; c.fillRect(x, S - h, S / 9, h); }
+    c.fillStyle = "#f4f4f0"; c.beginPath(); c.arc(S * 0.3, S * 0.38, S * 0.11, 0, 6.2832); c.fill();
+    const img = c.getImageData(0, 0, S, S), d = img.data; for (let p = 0; p < d.length; p += 4) { const n = (Math.random() - 0.5) * 38; d[p] += n; d[p + 1] += n; d[p + 2] += n; } c.putImageData(img, 0, 0);
+  } else if (i === 1) {
+    // Swiss grid: orange field, big numeral, rules.
+    c.fillStyle = "#ff5a1f"; c.fillRect(0, 0, S, S);
+    c.strokeStyle = "rgba(0,0,0,.85)"; c.lineWidth = S * 0.004; for (let k = 1; k < 6; k++) { c.beginPath(); c.moveTo(0, k * S / 6); c.lineTo(S, k * S / 6); c.stroke(); }
+    c.fillStyle = "#151515"; c.font = `700 ${S * 0.62}px Inter, sans-serif`; c.fillText("07", S * 0.04, S * 0.92);
+    c.fillStyle = "#f2f2ee"; c.beginPath(); c.arc(S * 0.78, S * 0.24, S * 0.12, 0, 6.2832); c.fill();
+  } else {
+    // Harmonograph on violet with acid type.
+    const g = c.createLinearGradient(0, 0, S, S); g.addColorStop(0, "#1a1240"); g.addColorStop(1, "#3a1a6a"); c.fillStyle = g; c.fillRect(0, 0, S, S);
+    c.strokeStyle = "rgba(218,246,74,.85)"; c.lineWidth = S * 0.0025;
+    for (let k = 1; k <= 14; k++) { c.beginPath(); for (let j = 0; j <= 240; j++) { const th = (j / 240) * 6.2832, sx = Math.sin(th); const x = S / 2 + S * 0.42 * (k / 14) * Math.sign(sx) * Math.pow(Math.abs(sx), 0.7), y = S / 2 + S * 0.36 * Math.sin(2 * th); j ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  }
+  c.fillStyle = A.ink; c.font = `700 ${S * 0.06}px Inter, sans-serif`; c.fillText(A.title, S * 0.05, S * 0.1);
+  c.font = `500 ${S * 0.032}px 'JetBrains Mono', monospace`; c.fillText(A.artist + "  ·  " + A.year, S * 0.05, S * 0.15);
+}
+// A label: the cover cropped to the label's aspect, with an optional type band.
+function labelTex(w, h, band, hole) {
+  const PX = 1100, cw = Math.round(PX * Math.min(1, w / h)), ch = Math.round(PX * Math.min(1, h / w));
+  const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const draw = () => {
+    const c = cv.getContext("2d"), S = Math.max(cw, ch), art = document.createElement("canvas"); art.width = art.height = S;
+    drawCover(art.getContext("2d"), album, S);
+    const bh = band ? ch * band : 0;
+    c.drawImage(art, (S - cw) / 2, (S - (ch - bh)) / 2, cw, ch - bh, 0, 0, cw, ch - bh);
+    if (hole) c.clearRect(hole[0] * cw, hole[1] * ch, hole[2] * cw, hole[3] * ch);
+    if (band) { const A = ALBUMS[album]; c.fillStyle = "#f2f1ec"; c.fillRect(0, ch - bh, cw, bh); c.fillStyle = "#151515"; c.font = `700 ${bh * 0.34}px Inter, sans-serif`; c.fillText(A.title, bh * 0.3, ch - bh * 0.42); c.font = `500 ${bh * 0.2}px 'JetBrains Mono', monospace`; c.fillText(A.artist, bh * 0.3, ch - bh * 0.14); c.fillStyle = A.accent; c.fillRect(cw - bh * 0.6, ch - bh * 0.75, bh * 0.35, bh * 0.35); }
+    tex.needsUpdate = true;
+  };
+  draw();
+  return { tex, draw };
+}
+// A printed disc face with a clear hub and centre hole (alpha), for discs.
+function discTex() {
+  const S = 1024, cv = document.createElement("canvas"); cv.width = cv.height = S;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const draw = () => {
+    const c = cv.getContext("2d"); c.clearRect(0, 0, S, S);
+    c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 6.2832); c.arc(S / 2, S / 2, S * 0.19, 0, 6.2832, true); c.clip(); drawCover(c, album, S); c.restore();
+    c.fillStyle = "rgba(210,214,220,.55)"; c.beginPath(); c.arc(S / 2, S / 2, S * 0.19, 0, 6.2832); c.arc(S / 2, S / 2, S * 0.0625, 0, 6.2832, true); c.fill();
+    tex.needsUpdate = true;
+  };
+  draw();
+  return { tex, draw };
+}
+function slabGeo(w, h, d, r, notch = 0) {
+  const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2;
+  s.moveTo(x0 + r, y0); s.lineTo(x0 + w - r, y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+  if (notch) { s.lineTo(x0 + w, y0 + h - notch); s.lineTo(x0 + w - notch, y0 + h); } else { s.lineTo(x0 + w, y0 + h - r); s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h); }
+  s.lineTo(x0 + r, y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  const b = Math.min(d * 0.25, 0.006);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 16 });
+  g.translate(0, 0, -(d - 2 * b) / 2); return g;
+}
+const P = (o) => new THREE.MeshPhysicalMaterial(o);
+const shellMat = (color, op = 0.55) => P({ color, transmission: 1 - op, roughness: 0.18, thickness: 0.05, clearcoat: 0.6, ior: 1.49, metalness: 0 });
+const alu = () => P({ color: 0xd2d4d6, metalness: 1, roughness: 0.32 });
+const iris = () => P({ color: 0xd8dbe0, metalness: 1, roughness: 0.12, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 800] });
+function plane(w, h, lab, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), P({ map: lab.tex, roughness: 0.55, clearcoat: 0.3, alphaTest: 0.5 })); m.position.z = z; return m; }
+function disc(r, th, printed) {
+  const side = iris(), face = printed ? P({ map: printed.tex, alphaTest: 0.5, roughness: 0.35, metalness: 0.1, clearcoat: 0.5 }) : iris();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, th, 128, 1), [side, face, printed ? face : side]);
+  m.rotation.x = Math.PI / 2; return m;
+}
+const MEDIA = {
+  cd() {
+    const g = new THREE.Group(), labs = [], spin = [];
+    const book = labelTex(1.2, 1.2); labs.push(book);
+    const tray = new THREE.Mesh(slabGeo(1.42, 1.25, 0.02, 0.01), P({ color: 0x0c0c0c, roughness: 0.5 })); tray.position.z = -0.04; g.add(tray);
+    const art = plane(1.2, 1.2, book, -0.02); art.position.x = 0.06; g.add(art);
+    const lid = new THREE.Mesh(slabGeo(1.42, 1.25, 0.03, 0.01), shellMat(0xffffff, 0.04)); lid.position.z = 0.0; g.add(lid);
+    const dt = discTex(); labs.push(dt);
+    const d = disc(0.6, 0.012, dt); const holder = new THREE.Group(); holder.add(d); holder.position.set(0.62, -0.2, 0.18); g.add(holder); spin.push([d, "y", 1.4]);
+    return { g, labs, spin };
+  },
+  minidisc() {
+    const g = new THREE.Group(), labs = [], spin = [];
+    const body = new THREE.Mesh(slabGeo(0.68, 0.72, 0.05, 0.03), shellMat(ALBUMS[album].shell, 0.45)); g.add(body);
+    const d = disc(0.32, 0.004, null); d.position.set(0, -0.04, 0); g.add(d); spin.push([d, "y", 0.9]);
+    const lab = labelTex(0.6, 0.36, 0.22); labs.push(lab); const p = plane(0.6, 0.36, lab, 0.0265); p.position.y = 0.13; g.add(p);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.054), alu()); sh.position.set(-0.08, -0.22, 0); g.add(sh);
+    return { g, labs, spin, shell: body };
+  },
+  cassette() {
+    const g = new THREE.Group(), labs = [], spin = [];
+    g.add(new THREE.Mesh(slabGeo(1.004, 0.638, 0.12, 0.03), shellMat(0x202022, 0.35)));
+    const lab = labelTex(0.9, 0.42, 0.24, [0.244, 0.31, 0.512, 0.286]); labs.push(lab); const p = plane(0.9, 0.42, lab, 0.0615); p.position.y = 0.06; g.add(p);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.12), P({ color: 0xffffff, transmission: 1, roughness: 0.04, thickness: 0.01 })); win.position.set(0, 0.08, 0.063); g.add(win);
+    for (const x of [-0.17, 0.17]) {
+      const pack = new THREE.Mesh(new THREE.CylinderGeometry(x < 0 ? 0.13 : 0.08, x < 0 ? 0.13 : 0.08, 0.06, 64), P({ color: 0x2a1a12, roughness: 0.6 })); pack.rotation.x = Math.PI / 2; pack.position.set(x, 0.08, 0); g.add(pack);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 6), P({ color: 0xf2f2ee, roughness: 0.4 })); hub.rotation.x = Math.PI / 2; hub.position.set(x, 0.08, 0.002); g.add(hub); spin.push([hub, "y", 2]); spin.push([pack, "y", 2]);
+    }
+    return { g, labs, spin };
+  },
+  floppy() {
+    const g = new THREE.Group(), labs = [];
+    g.add(new THREE.Mesh(slabGeo(0.9, 0.94, 0.033, 0.02, 0.04), P({ color: 0x141414, roughness: 0.55 })));
+    const lab = labelTex(0.72, 0.5, 0.2); labs.push(lab); const p = plane(0.72, 0.5, lab, 0.0175); p.position.y = -0.17; g.add(p);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.32, 0.036), alu()); sh.position.set(0.02, 0.29, 0); g.add(sh);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.038), P({ color: 0x050505 })); slot.position.set(0.12, 0.31, 0); g.add(slot);
+    return { g, labs, spin: [], slide: [sh, slot] };
+  },
+  zip() {
+    const g = new THREE.Group(), labs = [];
+    g.add(new THREE.Mesh(slabGeo(0.98, 0.98, 0.06, 0.04), P({ color: 0x2b5ea7, roughness: 0.4, clearcoat: 0.4 })));
+    const lab = labelTex(0.7, 0.56, 0.2); labs.push(lab); const p = plane(0.7, 0.56, lab, 0.031); p.position.y = -0.1; g.add(p);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.064), alu()); sh.position.set(0, 0.36, 0); g.add(sh);
+    return { g, labs, spin: [] };
+  },
+  gbcart() {
+    const g = new THREE.Group(), labs = [];
+    g.add(new THREE.Mesh(slabGeo(0.57, 0.65, 0.08, 0.02, 0.05), P({ color: album === 1 ? 0xc1121f : 0x9a9a96, roughness: 0.55 })));
+    const rec = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.44), P({ color: 0x777773, roughness: 0.7 })); rec.position.set(0, -0.06, 0.039); g.add(rec);
+    const lab = labelTex(0.42, 0.4); labs.push(lab); const p = plane(0.42, 0.4, lab, 0.0405); p.position.y = -0.06; g.add(p);
+    for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.008, 0.01), P({ color: 0x7a7a76 })); r.position.set(-0.02, 0.22 + k * 0.018, 0.042); g.add(r); }
+    return { g, labs, spin: [], recolor: (b) => (b.material.color.set(album === 1 ? 0xc1121f : 0x9a9a96)) };
+  },
+  sd() {
+    const g = new THREE.Group(), labs = [];
+    g.add(new THREE.Mesh(slabGeo(0.24, 0.32, 0.021, 0.008, 0.045), P({ color: 0x141414, roughness: 0.5 })));
+    const lab = labelTex(0.2, 0.22, 0.24); labs.push(lab); const p = plane(0.2, 0.22, lab, 0.0112); p.position.y = -0.03; g.add(p);
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.04, 0.012), P({ color: 0xf2f2ee })); lock.position.set(-0.125, 0.05, 0); g.add(lock);
+    return { g, labs, spin: [] };
+  },
+  umd() {
+    const g = new THREE.Group(), labs = [], spin = [];
+    g.add(new THREE.Mesh(slabGeo(0.64, 0.65, 0.042, 0.06), shellMat(0x111111, 0.7)));
+    const dt = discTex(); labs.push(dt); const d = disc(0.3, 0.006, dt); d.position.set(0, -0.03, 0.006); g.add(d); spin.push([d, "y", 1.2]);
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.27, 96), P({ color: 0xffffff, transmission: 1, roughness: 0.03, thickness: 0.01 })); win.position.set(0, -0.03, 0.0215); g.add(win);
+    return { g, labs, spin };
+  },
+  card() {
+    const g = new THREE.Group(), labs = [];
+    const lab = labelTex(0.856, 0.54); labs.push(lab);
+    const body = new THREE.Mesh(slabGeo(0.856, 0.54, 0.008, 0.032), P({ color: 0xf2f1ec, roughness: 0.4 })); g.add(body);
+    const f = plane(0.84, 0.524, lab, 0.0042); g.add(f);
+    const b = plane(0.84, 0.524, lab, -0.0042); b.rotation.y = Math.PI; g.add(b);
+    return { g, labs, spin: [], flip: true };
+  },
+  cnand() {
+    const g = new THREE.Group(), labs = [], spin = [];
+    const prof = [[0, 0], [0.4, 0], [0.42, 0.01], [0.42, 0.05], [0.4, 0.06], [0, 0.06]].map(([x, y]) => new THREE.Vector2(x, y)).reverse();
+    const puck = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), alu()); puck.rotation.x = Math.PI / 2; puck.position.z = -0.03; g.add(puck);
+    const lab = labelTex(0.7, 0.7); labs.push(lab);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.37, 128), P({ map: lab.tex, roughness: 0.35, clearcoat: 1 })); face.position.z = 0.0305; g.add(face);
+    for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.02), P({ color: 0xd9b24a, metalness: 1, roughness: 0.25 })); const a = (k / 8) * Math.PI * 2; c.position.set(Math.cos(a) * 0.415, Math.sin(a) * 0.415, 0); c.rotation.z = a; g.add(c); }
+    spin.push([g, "z", 0.25]);
+    return { g, labs, spin, selfSpin: true };
+  },
+};
+function buildMedia(fmt) {
+  const scene = new THREE.Scene(); scene.environment = envTex; scene.environmentIntensity = 1.2;
+  scene.background = new THREE.Color(0x0e0e0f);
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(-2, 3, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfd0ff, 1.2); rim.position.set(3, 1, -2); scene.add(rim);
+  const m = MEDIA[fmt](); const pivot = new THREE.Group(); pivot.add(m.g); scene.add(pivot);
+  const box = new THREE.Box3().setFromObject(m.g), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  m.g.position.sub(ctr);
+  const cam = new THREE.PerspectiveCamera(22, W / H, 0.01, 50), fit = Math.max(size.x / (W / H), size.y) * 1.25;
+  const dist = fit / (2 * Math.tan(THREE.MathUtils.degToRad(11)));
+  cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
+  let lastAlbum = album;
+  const update = (t) => {
+    if (lastAlbum !== album) { lastAlbum = album; m.labs.forEach((l) => l.draw()); if (m.shell) m.shell.material.color.set(ALBUMS[album].shell); if (m.recolor) m.recolor(m.g.children[0]); }
+    pivot.rotation.y = m.flip ? t * 0.6 : Math.sin(t * 0.45) * 0.5; pivot.rotation.x = -0.18 + Math.sin(t * 0.3) * 0.05;
+    m.spin.forEach(([o, ax, s]) => (o.rotation[ax] += s / 60));
+    if (m.slide) { const k = 0.5 - 0.5 * Math.cos(Math.min(1, Math.max(0, Math.sin(t * 0.7) * 1.4))); m.slide.forEach((o, i) => (o.position.x = (i ? 0.12 : 0.02) - k * 0.16)); }
+  };
+  return { scene, cam, update };
+}
+document.getElementById("media-next")?.addEventListener("click", () => { album = (album + 1) % ALBUMS.length; });
+
+// ---- colour studies: your palettes on the specimen ------------------------------
+const PALETTES = {
+  signal: ["#b80e02", "#d7ba8b", "#7d0101", "#f2e6c8", "#ffd9b0", "#3a0808"],
+  cobalt: ["#325f9c", "#edeee9", "#edeee9", "#e8462a", "#cfe0f5", "#e9ebe6"],
+  toybox: ["#f2c230", "#2e6fd8", "#e8462a", "#ffffff", "#b8f0d8", "#f4f1ea"],
+  tangerine: ["#ce622d", "#3a3a38", "#f1e9da", "#2a2a28", "#ffd2a8", "#d96a32"],
+  teal: ["#299ba6", "#cacab9", "#e8742b", "#ffffff", "#d6efe9", "#2f9fa8"],
+  rose: ["#daa191", "#3b3e41", "#3b3e41", "#8ab0af", "#f4d8cf", "#8ab0af"],
+  breadboard: ["#ece3d1", "#c9a24e", "#8fa391", "#d23b2b", "#f6efe0", "#d8c7ad"],
+  acid: ["#2c2c2b", "#daf64a", "#ff6a1f", "#daf64a", "#e8ffb0", "#c3d8bb"],
+  violet: ["#30397d", "#7ed3e3", "#5945a9", "#7ed3e3", "#a99cff", "#1a244c"],
+  tinyl: ["#f9f8ef", "#f2d33a", "#9b1a18", "#9b1a18", "#ffffff", "#c9302c"],
+};
+function paletteMaterials(id) {
+  const [body, platter, knob, accent, glass] = PALETTES[id];
+  return { body: std({ color: body, metalness: 0.25, roughness: 0.45, clearcoat: 0.3 }), platter: std({ color: platter, metalness: 0.5, roughness: 0.3 }), knob: std({ color: knob, roughness: 0.35, clearcoat: 0.5 }), accentMark: std({ color: accent }), hole: std({ color: 0x0b0b0b, roughness: 0.8 }), screw: std({ color: accent, metalness: 0.6, roughness: 0.35 }), glass: std({ color: glass, transmission: 1, roughness: 0.08, thickness: 0.3 }), core: std({ color: accent, emissive: accent, emissiveIntensity: 1.5 }) };
+}
 
 // ---- studies -------------------------------------------------------------------
 // data-three="material:silver" or "light:night:silver"
 function build(spec) {
   const [kind, a, b] = spec.split(":");
+  if (kind === "media") return buildMedia(a);
+  if (kind === "color") {
+    const scene = new THREE.Scene(); scene.environment = envTex;
+    const M = paletteMaterials(a); M.ring = std({ color: 0xffffff });
+    const o = specimen(M); scene.add(o.group); RIGS.studio(scene, o);
+    scene.background = new THREE.Color(PALETTES[a][5]); scene.userData.ground = PALETTES[a][5];
+    const ground = new THREE.Mesh(G.ground, std({ color: scene.userData.ground, roughness: 0.9 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    return { scene, cam: new THREE.PerspectiveCamera(26, W / H, 0.1, 50), o, rig: "studio", neutral: true };
+  }
   const matName = kind === "material" ? a : b || "silver", rig = kind === "material" ? "studio" : a;
   const scene = new THREE.Scene(); scene.environment = envTex;
   const M = MATERIALS[matName](); M.ring = std({ color: 0xffffff });
@@ -1221,6 +1686,9 @@ function frame(now) {
   const t = still ? 2 : (now - t0) / 1000;
   for (const it of items) {
     if (!visible.has(it.canvas) && !first) continue;
+    // Printed art keeps its colour under the neutral tone mapper; the rest use AgX.
+    renderer.toneMapping = it.update || it.neutral ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
+    if (it.update) { it.update(t); renderer.render(it.scene, it.cam); it.ctx.drawImage(renderer.domElement, 0, 0, it.canvas.width, it.canvas.height); continue; }
     const { cam, o, scene, rig } = it;
     o.platter.rotation.y = -t * 0.6; o.ring.rotation.z = -t * 0.6;
     o.knob.rotation.y = Math.sin(t * 0.5) * 0.8;
@@ -1299,6 +1767,45 @@ requestAnimationFrame(frame);
     },
   };
 
+
+  // Insert: after your reader videos. The album's MiniDisc slides into a
+  // reader, its shutter opens, the art turns behind a window; on a change it
+  // ejects and the next one goes in.
+  const SHELLS = ["#30397d", "#d8f23a", "#a2674c"];
+  function drawInsert(ctx, s, trackIdx, c, prog, dt) {
+    ctx.fillStyle = "#101011"; ctx.fillRect(0, 0, W, H);
+    // Reader body with a window.
+    ctx.fillStyle = "#c9cbcc"; ctx.beginPath(); ctx.roundRect(70, 30, 340, 250, 16); ctx.fill();
+    ctx.fillStyle = "#7a1f2b"; ctx.beginPath(); ctx.roundRect(70, 30, 340, 46, [16, 16, 0, 0]); ctx.fill();
+    ctx.fillStyle = "#0b0b0c"; ctx.fillRect(150, 40, 180, 6);
+    // Cartridge position: 0 inserted, 1 fully out above the slot.
+    let out;
+    if (c < 0) out = 0; else if (c < 1.2) out = ease(c / 1.2); else if (c < 1.5) out = 1; else out = 1 - ease((c - 1.5) / 1.2);
+    const showIdx = c >= 0 && c >= 1.35 ? (trackIdx + 1) % TRACKS.length : trackIdx;
+    s.rot = (s.rot || 0) + (out < 0.05 ? dt * 3 : 0);
+    const cx = 240, cy = 160 - out * 150;
+    ctx.save(); ctx.beginPath(); ctx.rect(70, 0, 340, 280); ctx.clip();
+    ctx.fillStyle = SHELLS[showIdx]; ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.roundRect(cx - 102, cy - 108, 204, 216, 8); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#f2f1ec"; ctx.fillRect(cx - 90, cy - 98, 180, 60);
+    ctx.fillStyle = "#151515"; ctx.font = "700 13px Inter, sans-serif"; ctx.fillText(TRACKS[showIdx].title.toUpperCase().slice(0, 18), cx - 82, cy - 70);
+    ctx.font = "500 9px 'JetBrains Mono', monospace"; ctx.fillText("MINIDISC · 80", cx - 82, cy - 54);
+    ctx.restore();
+    // The window: disc art turning once the cartridge is home.
+    ctx.save(); ctx.beginPath(); ctx.roundRect(150, 140, 180, 120, 12); ctx.clip();
+    ctx.fillStyle = "#050506"; ctx.fillRect(150, 140, 180, 120);
+    if (out < 0.4) {
+      ctx.globalAlpha = 1 - out / 0.4;
+      ctx.translate(240, 200); ctx.rotate(s.rot);
+      ctx.fillStyle = TRACKS[showIdx].label; ctx.beginPath(); ctx.arc(0, 0, 78, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 78, -0.3, 0.3); ctx.fill();
+      ctx.fillStyle = "#cfd1d3"; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(150.5, 140.5, 179, 119, 12); ctx.stroke();
+    // Progress on the reader's face.
+    ctx.fillStyle = "#9a9c9e"; ctx.fillRect(100, 270, 280, 2); ctx.fillStyle = "#ff6a1f"; ctx.fillRect(100, 270, 280 * (c < 0 ? prog : 1), 2);
+  }
+
   const cards = [...document.querySelectorAll("canvas[data-motion]")].map((c) => {
     const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
     c.width = W * dpr; c.height = H * dpr; const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
@@ -1349,6 +1856,7 @@ requestAnimationFrame(frame);
     const c = ph < PLAY ? -1 : ph - PLAY, prog = Math.min(1, ph / PLAY);
     const trackIdx = cyc % TRACKS.length;
     for (const k of cards) {
+      if (k.style === "insert") { drawInsert(k.ctx, k.s, trackIdx, c, prog, dt); continue; }
       const tg = targets(c, c < 0 ? prog : 1);
       if (c < 0 && k.s.flip >= 1) k.s.flip = 0;
       STYLES[k.style](k.s, tg, c, dt);
