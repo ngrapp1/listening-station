@@ -12,3 +12,4 @@ design/renders/minidisc/studies/*.png
 design/renders/minidisc/studies/frames_*/
 design/renders/minidisc/*.log
 design/renders/minidisc/editions/*.png
+__pycache__/
