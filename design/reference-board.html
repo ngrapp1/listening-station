@@ -83,7 +83,7 @@ a{color:var(--accent)}
   <section>
     <div class="sechead">
       <h2>Screen studies</h2>
-      <p>The same now-playing content drawn in six display technologies, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
+      <p>The same now-playing content drawn in nine screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
     </div>
     <div class="studybar">
       <button id="st-next">Change track</button>
@@ -136,6 +136,30 @@ a{color:var(--accent)}
         <h3>Flush glass graphic</h3>
         <ul><li>A crisp graphic screen: the disc drawn as a turning label, progress as an arc, playful bars. Spins up on a track change.</li></ul>
         <div class="meta"><b>Lineage:</b> OP–1 field, TP–7 reel, Teenage Engineering · <b>Build cost:</b> Medium: hand-drawn graphics per mode</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="tape">
+        <canvas data-study="tape" aria-label="Tape (after OP–1 field) screen study"></canvas>
+        <h3>Tape (after OP–1 field)</h3>
+        <ul><li>The OP–1 field's tape mode, redrawn for a player: two reels trade tape as the track plays, at constant tape speed, so the smaller pack spins faster. The album is a strip of lanes with an orange playhead. Four dials in the encoder colours (blue, green, white, orange) show left, right, position and level.</li></ul>
+        <div class="meta"><b>Lineage:</b> OP–1 field tape mode, TP–7 reel, Revox · <b>Build cost:</b> Medium: one detailed drawing, simple physics</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="plates">
+        <canvas data-study="plates" aria-label="Plates (line) screen study"></canvas>
+        <h3>Plates (line)</h3>
+        <ul><li>Thin white line on black, labelled at the edges like an instrument chart. Each track gets its own figure, numbered like a plate in a series: a harmonograph family whose count grows with loudness, a contour sphere with its far side dotted, a hex dot field that ripples.</li></ul>
+        <div class="meta"><b>Lineage:</b> Your attached line images, the Hexagon Overlay and Spline 2D Motion pins, the oscilloscope · <b>Build cost:</b> Medium: a figure per plate, all procedural</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="grain">
+        <canvas data-study="grain" aria-label="Grain (poster) screen study"></canvas>
+        <h3>Grain (poster)</h3>
+        <ul><li>A printed card: grainy gradient blades hold the last few seconds of level, and the disc rises and sets across the track. The caption is set like the Sonnet posters. Light paper, so a bright screen; on the TV it may need its own brightness.</li></ul>
+        <div class="meta"><b>Lineage:</b> Your attached grain posters · <b>Build cost:</b> Small: gradients, a noise layer, a caption</div>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
@@ -583,6 +607,158 @@ render();
       for (let i = 0; i < 12; i++) { const v = Math.max(0.08, Math.min(1, (lv[i % 2] * (0.7 + 0.3 * Math.sin(t * 3 + i * 1.7))))); const h = 8 + v * 60; ctx.fillStyle = i % 4 === 0 ? "#ff5f1f" : "#e8e8e4"; ctx.beginPath(); ctx.roundRect(236 + i * 18, 262 - h, 12, h, 6); ctx.fill(); }
       ctx.fillStyle = "#5c5c58"; ctx.font = "500 10px 'JetBrains Mono', monospace"; ctx.fillText(T.fmt.toLowerCase(), 236, 284);
     },
+    // After OP–1 field tape mode: two reels trade tape as the track plays,
+    // turning at constant tape speed (the smaller pack spins faster).
+    tape(ctx, s, t, T, p, since) {
+      const dt = s.lt === undefined ? 0 : Math.max(0, t - s.lt); s.lt = t;
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      const BLUE = "#3d7bff", GREEN = "#2fd06a", WHITE = "#ececea", ORANGE = "#ff6a1f", GREY = "#5a5a58";
+      const n = track % TRACKS.length + 1;
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 1.2; ctx.strokeRect(20.5, 14.5, 18, 18);
+      ctx.fillStyle = WHITE; ctx.font = "500 12px 'JetBrains Mono', monospace"; ctx.textAlign = "center"; ctx.fillText(n, 29.5, 28);
+      ctx.font = "300 24px 'JetBrains Mono', monospace"; ctx.fillText(fmtTime(pos), W / 2, 34);
+      ctx.fillStyle = GREY; ctx.font = "400 11px 'JetBrains Mono', monospace"; ctx.fillText((T.title + "  ·  " + T.artist).toLowerCase(), W / 2, 54);
+      ctx.textAlign = "right"; ctx.fillText("−" + fmtTime(T.dur - pos), W - 20, 28); ctx.textAlign = "left";
+      // Reels.
+      const rMax = 58, rHub = 15, area = rMax * rMax - rHub * rHub;
+      const reels = [[150, 128, Math.sqrt(rHub * rHub + (1 - p) * area)], [330, 128, Math.sqrt(rHub * rHub + p * area)]];
+      s.ang = s.ang || [0, 0];
+      const speed = 60 * (since < 0.6 ? 6 : 1);
+      reels.forEach(([cx, cy, r], k) => {
+        s.ang[k] += (speed * dt) / r;
+        ctx.strokeStyle = "#2c2c2a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, rMax + 4, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = "#1c1c1b"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = WHITE; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, rHub, 0, 6.2832); ctx.stroke();
+        for (let i = 0; i < 3; i++) { const a = s.ang[k] + i * 2.0944; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 4, cy + Math.sin(a) * 4); ctx.lineTo(cx + Math.cos(a) * rHub, cy + Math.sin(a) * rHub); ctx.stroke(); }
+        ctx.fillStyle = k ? GREEN : BLUE; ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, 6.2832); ctx.fill();
+      });
+      // Tape path past guides and the head.
+      const [[lx, ly, lr], [rx, ry, rr]] = reels;
+      ctx.strokeStyle = "#8a8a86"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(lx - lr * 0.2, ly + lr * 0.98); ctx.lineTo(196, 200); ctx.lineTo(284, 200); ctx.lineTo(rx + rr * 0.2, ry + rr * 0.98); ctx.stroke();
+      for (const gx of [196, 284]) { ctx.strokeStyle = WHITE; ctx.beginPath(); ctx.arc(gx, 204, 4, 0, 6.2832); ctx.stroke(); }
+      ctx.strokeStyle = WHITE; ctx.beginPath(); ctx.roundRect(226, 201, 28, 14, 3); ctx.stroke();
+      ctx.fillStyle = ORANGE; ctx.fillRect(239, 201, 2, 5);
+      // Album strip: four lanes, the tracks as segments, an orange playhead.
+      const sx = 40, sw = W - 80, total = TRACKS.reduce((a, x) => a + x.dur, 0);
+      let acc = 0, head = 0;
+      for (let lane = 0; lane < 4; lane++) { ctx.fillStyle = "#1e1e1d"; ctx.fillRect(sx, 230 + lane * 5, sw, 2); }
+      TRACKS.forEach((x, i) => {
+        const x0 = sx + (acc / total) * sw, w = (x.dur / total) * sw - 3;
+        ctx.fillStyle = i === track % TRACKS.length ? WHITE : GREY; ctx.fillRect(x0, 230 + (i % 4) * 5, w, 2);
+        if (i === track % TRACKS.length) head = x0 + p * w;
+        acc += x.dur;
+      });
+      ctx.fillStyle = ORANGE; ctx.fillRect(head - 0.5, 225, 1.5, 26);
+      // Four encoder-coloured dials: left, right, position, level.
+      const lv = levels(t);
+      [[BLUE, lv[0], "left"], [GREEN, lv[1], "right"], [WHITE, p, "pos"], [ORANGE, env(t), "level"]].forEach(([c, v, l], i) => {
+        const cx = 120 + i * 80, cy = 272, a = 2.36 + v * 4.71;
+        ctx.strokeStyle = "#2c2c2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 9, 2.36, 7.07); ctx.stroke();
+        ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx, cy, 9, 2.36, a); ctx.stroke();
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6); ctx.stroke();
+        ctx.fillStyle = GREY; ctx.font = "400 9px 'JetBrains Mono', monospace"; ctx.fillText(l, cx + 15, cy + 3);
+      });
+    },
+
+    // After the line references: one figure per track, like a numbered
+    // plate in a series, labelled at its edges like an instrument chart.
+    plates(ctx, s, t, T, p, since) {
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = 150, R = 96, lv = levels(t), a = env(t), n = track % TRACKS.length;
+      ctx.globalAlpha = ease(since / 0.8);
+      ctx.strokeStyle = "#f2f2ee"; ctx.fillStyle = "#f2f2ee"; ctx.lineWidth = 1.1;
+      if (n === 0) {
+        // Harmonograph: a family of 1:2 figures that all cross at the centre,
+        // pinching into an hourglass; more of them as it gets louder, and a
+        // stereo difference pulls them off the centre.
+        const count = 2 + Math.round(a * 14), skew = 0.35 * (lv[0] - lv[1]);
+        ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+        for (let k = 1; k <= count; k++) {
+          const ax = R * 1.9 * (k / count) * (0.75 + 0.25 * a), ph = skew * (k / count);
+          ctx.beginPath();
+          for (let i = 0; i <= 240; i++) {
+            const th = (i / 240) * 6.2832, sx = Math.sin(th + ph);
+            const x = cx + ax * Math.sign(sx) * Math.pow(Math.abs(sx), 0.7), y = cy + R * Math.sin(2 * th);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (n === 1) {
+        // Contour sphere: warped latitude lines; the far side is dotted.
+        const rot = t * 0.35, tilt = 0.5;
+        for (let j = 1; j < 12; j++) {
+          const lat = -1.45 + (j / 12) * 2.9;
+          let prev = null;
+          for (let i = 0; i <= 140; i++) {
+            const lon = (i / 140) * 6.2832, warp = 0.18 * a * Math.sin(3 * lon + t + j * 0.7);
+            const la = lat + warp, x0 = Math.cos(la) * Math.cos(lon + rot), y0 = Math.sin(la), z0 = Math.cos(la) * Math.sin(lon + rot);
+            const y1 = y0 * Math.cos(tilt) - z0 * Math.sin(tilt), z1 = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+            const pt = [cx + x0 * R, cy - y1 * R, z1];
+            if (prev) {
+              if (pt[2] > 0 && prev[2] > 0) { ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(pt[0], pt[1]); ctx.stroke(); }
+              else if (i % 2 === 0) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 0.8, 0, 6.2832); ctx.fill(); }
+            }
+            prev = pt;
+          }
+        }
+      } else {
+        // Hex dot field: dots on a hexagonal lattice ripple with the level.
+        const step = 12;
+        for (let r = -10; r <= 10; r++) for (let q = -10; q <= 10; q++) {
+          const x = (q + (r % 2 ? 0.5 : 0)) * step, y = r * step * 0.866, d = Math.hypot(x, y);
+          // Pointy-top hexagon of circumradius R.
+          if (Math.abs(y) * 0.866 + Math.abs(x) * 0.5 > R * 0.866 || Math.abs(x) > R * 0.866) continue;
+          const z = Math.sin(d * 0.06 - t * 3) * a, k = 1 + z * 0.08;
+          ctx.globalAlpha = ease(since / 0.8) * (0.45 + 0.55 * (z * 0.5 + 0.5));
+          ctx.beginPath(); ctx.arc(cx + x * k, cy + y * k, 1.2 + 1.3 * (z * 0.5 + 0.5), 0, 6.2832); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#f2f2ee"; ctx.font = "500 12px 'JetBrains Mono', monospace";
+      const lab = (txt, x, y, al) => { ctx.textAlign = al; ctx.fillText(txt, x, y); };
+      lab(fmtTime(pos), 18, 26, "left"); lab(T.rate + " kHz", cx, 26, "center"); lab("−" + fmtTime(T.dur - pos), W - 18, 26, "right");
+      lab("L", 18, cy + 4, "left"); lab("R", W - 18, cy + 4, "right");
+      lab(T.title.toUpperCase().slice(0, 20), 18, H - 16, "left"); lab("PLATE " + String(n + 1).padStart(2, "0"), cx, H - 16, "center"); lab(T.artist.toUpperCase().slice(0, 16), W - 18, H - 16, "right");
+      ctx.textAlign = "left";
+    },
+
+    // After the grain posters: a printed card. Gradient blades hold the
+    // recent level history; the disc rises and sets across the track.
+    grain(ctx, s, t, T, p, since) {
+      const IH = 226;
+      if (!s.noise) {
+        s.noise = document.createElement("canvas"); s.noise.width = W; s.noise.height = H;
+        const nc = s.noise.getContext("2d"), img = nc.createImageData(W, H);
+        for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+        nc.putImageData(img, 0, 0);
+        s.hist = Array.from({ length: 10 }, (_, i) => env(t - (10 - i) * 0.35)); s.lastPush = t;
+      }
+      if (t - s.lastPush > 0.35) { s.hist.push(env(t)); if (s.hist.length > 10) s.hist.shift(); s.lastPush = t; }
+      ctx.fillStyle = "#e9e8e4"; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.beginPath(); ctx.rect(14, 14, W - 28, IH - 14); ctx.clip();
+      ctx.fillStyle = "#151515"; ctx.fillRect(14, 14, W - 28, IH - 14);
+      const bw = (W - 28) / 10;
+      s.hist.forEach((v, i) => {
+        const x = 14 + i * bw, h = 30 + v * (IH - 60), y = IH - h;
+        const g = ctx.createLinearGradient(x, 0, x + bw, 0); g.addColorStop(0, "rgba(240,240,236,0)"); g.addColorStop(1, "rgba(240,240,236,0.95)");
+        ctx.fillStyle = g; ctx.fillRect(x, y, bw, h);
+      });
+      const dx = 40 + p * (W - 80), dy = IH - 40 - Math.sin(p * Math.PI) * 120;
+      ctx.fillStyle = "#f4f4f0"; ctx.beginPath(); ctx.arc(dx, dy, 26, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = 0.28; ctx.drawImage(s.noise, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = ease(since / 0.6);
+      ctx.fillStyle = "#151515"; ctx.font = "600 19px Inter, sans-serif";
+      const title = T.title.length > 24 ? T.title.slice(0, 23) + "…" : T.title;
+      ctx.fillText(title, 16, 262);
+      ctx.font = "400 9px Inter, sans-serif"; ctx.fillStyle = "#4a4a48";
+      ctx.fillText(T.artist, 300, 252); ctx.fillText(T.album, 300, 264); ctx.fillText(T.fmt, 300, 276);
+      ctx.fillText(fmtTime(pos) + "  /  " + fmtTime(T.dur), 400, 252); ctx.fillText("Track " + String(track % TRACKS.length + 1).padStart(2, "0"), 400, 264);
+      ctx.globalAlpha = 1;
+    },
+
   };
 
   // ---- loop ----------------------------------------------------------------

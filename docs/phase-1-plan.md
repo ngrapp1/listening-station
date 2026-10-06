@@ -109,3 +109,4 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Owner signals so far:** kept precise, graphic, grid-based work (Rams, Revox, Jensen, Teenage Engineering, Designnina tiles, the oscilloscope); dropped glowing single-colour moods (McIntosh blue, Analog Dreams, Verč's filament, the Ricoh low-key render).
 - **Owner find, Pro-Ject VT-E (a vertical turntable):** the TV is a wall. Consider reading the Instrument as a wall-mounted turntable seen face-on, with light from above and shadows falling down.
 - **Hi-fi listening bars** (jazz kissa and successors) added as the setting the TV lives in: dim, quiet, the record leads.
+- **Screen study verdicts so far (owner, 5 October 2026):** keep Phosphor, Reflective LCD and Labelled tiles. Three studies added on 6 October at the owner's request: Tape (after OP–1 field tape mode), Plates (thin line on black: harmonograph, contour sphere, hex dot field) and Grain (Sonnet-style poster). These await verdicts.
