@@ -8,3 +8,6 @@ design/media/*.blend
 design/media/*.blend1
 design/renders/**/render.log
 design/renders/minidisc/*.png
+design/renders/minidisc/studies/*.png
+design/renders/minidisc/studies/frames_*/
+design/renders/minidisc/*.log

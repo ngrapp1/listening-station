@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniDisc Live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0e0f; color: #ddd; font: 12px/1.4 ui-monospace, monospace; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 12px; bottom: 10px; opacity: 0.7; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">MiniDisc v1 · live · <span id="info"></span></div>
+<script type="module">
+// The MiniDisc model rendered live with the app's stack (three.js WebGPU,
+// same as the Instrument face): a check of real-time fidelity, not a render.
+import * as THREE from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+await renderer.init();
+renderer.setPixelRatio(Math.min(3, Math.max(2, devicePixelRatio)));
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 0.8;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e0e0f);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+const camera = new THREE.PerspectiveCamera(24, 1, 0.005, 5);
+camera.position.set(0.09, 0.15, 0.17);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(-0.15, 0.25, 0.12);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -0.08, right: 0.08, top: 0.08, bottom: -0.08, near: 0.01, far: 1 });
+key.shadow.radius = 4;
+const rim = new THREE.DirectionalLight(0xbfd0ff, 0.8);
+rim.position.set(0.2, 0.05, -0.2);
+scene.add(key, rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.6 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.0026;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const gltf = await new GLTFLoader().loadAsync("/models/minidisc.glb");
+const md = gltf.scene;
+md.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+scene.add(md);
+const disc = md.getObjectByName("md_disc");
+const shutter = md.getObjectByName("md_shutter");
+const root = md.getObjectByName("minidisc");
+// The recorded band: Blender's grating shader doesn't travel in glTF; the
+// live stand-in is the standard thin-film iridescence.
+const data = md.getObjectByName("md_data");
+if (data) { Object.assign(data.material, { iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [300, 1100], metalness: 1, roughness: 0.16 }); data.material.color.setRGB(0.55, 0.55, 0.6); }
+document.getElementById("info").textContent = `travel ${root?.userData.shutter_travel_mm ?? "?"} mm · drag to orbit`;
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+const travel = (root?.userData.shutter_travel_mm ?? 19) * 0.001;
+const shutter0 = shutter.position.clone();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  // Every 8 s: the shutter opens, the disc spins, then it closes.
+  const ph = t % 8, open = ph < 1 ? 0 : ph < 1.6 ? (ph - 1) / 0.6 : ph < 6 ? 1 : ph < 6.6 ? 1 - (ph - 6) / 0.6 : 0;
+  const e = open * open * (3 - 2 * open);
+  shutter.position.copy(shutter0).add(new THREE.Vector3(0, 0, -travel * e));
+  disc.rotation.y -= 0.002 + e * 0.12;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
