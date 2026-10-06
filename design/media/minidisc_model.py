@@ -44,15 +44,23 @@ LABEL_DEPTH = 0.25
 PAPER = 0.08
 
 SHUTTER = (42.9, 24.0, 43.4)         # x start, y bottom, y top (wraps the right edge)
-SHUTTER_TRACK_TOP = 64.0             # recess the shutter slides up into
-SHUTTER_TRAVEL = 19.0                # open position: slid toward the insert end
+SHUTTER_POCKET_BOTTOM = 5.0          # the shutter opens downward into this pocket
+SHUTTER_TRAVEL = -19.0               # open: slid away from the insert end
 SHEET = 0.2                          # stainless sheet
 SLOT = (37.5, 29.6, 69.5, 39.4)      # head (front) and laser (back) windows
 
 HUB_OPENING_R = 12.5                 # back face, around the clamp plate
-WRITE_PROTECT = (57.5, 61.0, 64.5, 65.5)
-REF_HOLES = [(6.5, 64.6), (67.6, 64.6), (6.5, 3.8), (67.6, 3.8)]
-REF_HOLE_R = 1.1
+# Back-face anatomy, measured from a straight-on photo of a real cartridge
+# (13.6 px/mm) and mirrored into front coordinates.
+SCREWS = [(65.5, 66.2), (6.0, 65.4), (66.0, 2.9), (7.5, 7.8)]
+SCREW_R = 1.17                       # Phillips pan head
+OVALS = [(60.5, 64.9), (60.5, 3.1)]  # vertical oval holes, 1.6 x 2.9
+WRITE_PROTECT = (61.2, 51.1, 68.9, 63.4)
+PILLOWS = [(6.4, 60.5), (4.6, 8.6)]  # clear domed pads
+DIMPLES = [(55.7, 65.6), (49.8, 65.6), (22.0, 65.6), (15.4, 65.6), (2.0, 40.0), (2.0, 22.0), (2.0, 14.0),
+           (66.2, 48.9), (66.2, 20.2), (66.2, 13.6)]  # ejector-pin marks
+DETENTS = [50.0, 46.4]               # notches on the shutter edge strip
+STEP_CUT = [(1.3, 2.7, 10.8, 5.3, 0.3), (4.5, 2.7, 10.8, 4.2, 0.55)]
 SPINE = (6.0, 66.0)                  # label recess on the bottom (back) edge
 RIB_R = (32.8, 33.6)                 # ring wall around the disc
 
@@ -148,6 +156,17 @@ def finish(o, mat, smooth_angle=35):
         pass
     wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
     wn.keep_sharp = True
+    return o
+
+
+def dimple(name, x, y, r, z_face, depth):
+    """A flattened sphere centred on a face: cut it for an ejector-pin dimple,
+    join it for a domed pad."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r * MM, location=P(x, y, z_face))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale.z = depth / r
+    bpy.ops.object.transform_apply(scale=True)
     return o
 
 
@@ -267,9 +286,9 @@ def materials():
         "data": diffraction("md_data"),
         "steel": mat("md_clamp", (0.74, 0.75, 0.77), metallic=1.0, rough=0.2, aniso=0.8),
         "shutter": brushed(mat("md_shutter", (0.30, 0.31, 0.33), metallic=1.0, rough=0.28, aniso=0.8, tangent_axis="Y")),
-        "spring": mat("md_spring", (0.7, 0.71, 0.73), metallic=1.0, rough=0.25),
         "ink": mat("md_ink", (0.93, 0.93, 0.92), rough=0.45),
-        "slider": mat("md_slider", (0.92, 0.92, 0.9), rough=0.38),
+        "slider": mat("md_slider", (0.62, 0.63, 0.66), rough=0.45, transmission=0.6),
+        "screw": mat("md_screw", (0.72, 0.73, 0.75), metallic=1.0, rough=0.26, aniso=0.5),
         "pin": mat("md_pin", (0.03, 0.03, 0.035), metallic=0.6, rough=0.35),
         "label": paper_backed(mat("label_art", (1, 1, 1), rough=0.55, coat=0.0, image=os.path.join(TEX, "md_label_front.png"))),
         "spine": paper_backed(mat("label_spine", (1, 1, 1), rough=0.45, coat=0.1, image=os.path.join(TEX, "md_label_spine.png"))),
@@ -289,35 +308,58 @@ def shell_half(side, M):
     cut(o, rrect("cav", WALL, WALL, W - WALL, H - WALL, cz0, cz1, 0.8))
     face = lambda depth: sorted((z_out - s * depth, z_out + s * 0.5))
     # Shutter track recess and the head/laser window under it.
-    cut(o, rrect("track", SHUTTER[0] - 0.3, SHUTTER[1] - 0.6, W + 1, SHUTTER_TRACK_TOP, *face(SHEET + 0.1), 0.8))
+    cut(o, rrect("track", SHUTTER[0] - 0.3, SHUTTER_POCKET_BOTTOM, W + 1, SHUTTER[2] + 0.6, *face(SHEET + 0.1), 0.8))
     cut(o, rrect("slot", *SLOT, *sorted((z_out + s, z_out - s * 2.2)), (SLOT[3] - SLOT[1]) / 2))
     # Edge groove the shutter's bend slides in, and the spine label recess.
-    cut(o, rrect("groove", W - 0.45, SHUTTER[1] - 0.6, W + 1, SHUTTER_TRACK_TOP, -2.0, 2.0, 0.2))
+    cut(o, rrect("groove", W - 0.45, SHUTTER_POCKET_BOTTOM, W + 1, SHUTTER[2] + 0.6, -2.0, 2.0, 0.2))
     cut(o, rrect("spine", SPINE[0], -1, SPINE[1], 0.25, -1.75, 1.75, 0.3))
     if s > 0:
         cut(o, rrect("label", *LABEL, *face(LABEL_DEPTH), 1.2))
         # Moulded marks, raised 0.1 mm: an arrow and "insert this end".
         tri = prism("arrow", [(38.2, 62.6), (40.6, 62.6), (39.4, 64.9)], z_out - 0.01, z_out + 0.1)
         words = text("insert", "INSERT THIS END", 36.8, 63.0, z_out - 0.01, 1.7, 0.11, "RIGHT")
-        mark = text("mark", "80", 66.0, 12.0, z_out - 0.01, 7.0, 0.12, "RIGHT")
-        mins = text("min", "MIN", 66.0, 9.2, z_out - 0.01, 1.8, 0.1, "RIGHT")
+        mark = text("mark", "80", 68.0, 47.4, z_out - 0.01, 6.0, 0.12, "RIGHT")
+        mins = text("min", "MIN", 59.0, 47.4, z_out - 0.01, 1.6, 0.1, "RIGHT")
         join(o, tri, words, mark, mins)
     else:
-        cut(o, cyl("hub", *DISC_C, HUB_OPENING_R, -3, -T / 2 + FACE + 0.2, 128))
-        cut(o, rrect("wp", *WRITE_PROTECT, -3, -T / 2 + FACE + 0.2, 0.6))
-        for i, (hx, hy) in enumerate(REF_HOLES):
-            cut(o, cyl(f"ref{i}", hx, hy, REF_HOLE_R, -3, -T / 2 + 1.6, 48))
-        words = text("rec", "RECORDABLE  ·  80 MIN", 36.0, 4.6, -T / 2 + 0.01, 1.6, 0.1, "CENTER", flip=True)
-        join(o, words)
+        thru = (-3, -T / 2 + FACE + 0.2)
+        cut(o, cyl("hub", *DISC_C, HUB_OPENING_R, *thru, 128))
+        cut(o, rrect("wp", *WRITE_PROTECT, *thru, 0.8))
+        for i, (x, y) in enumerate(OVALS):
+            cut(o, rrect(f"oval{i}", x - 0.8, y - 1.45, x + 0.8, y + 1.45, *thru, 0.8))
+        for i, (x, y) in enumerate(SCREWS):
+            cut(o, cyl(f"cb{i}", x, y, SCREW_R + 0.18, -3, -T / 2 + 0.45, 64))      # counterbore
+            cut(o, cyl(f"shk{i}", x, y, 0.62, -3, -T / 2 + FACE + 0.3, 32))         # shank
+        for i, (x, y) in enumerate(DIMPLES):
+            cut(o, dimple(f"dim{i}", x, y, 1.0, -T / 2, 0.035))
+        for i, (x0, y0, x1, y1, d) in enumerate(STEP_CUT):
+            cut(o, rrect(f"step{i}", x0, y0, x1, y1, -3, -T / 2 + d, 0.25))
+        for i, y in enumerate(DETENTS):
+            cut(o, rrect(f"det{i}", W - 1.6, y - 0.4, W + 1, y + 0.4, -3, -T / 2 + 0.6, 0.15))
+        pads = [dimple(f"pad{i}", x, y, 1.6, -T / 2, 0.28) for i, (x, y) in enumerate(PILLOWS)]
+        words = text("rec", "RECORDABLE  ·  80 MIN", 22.0, 3.7, -T / 2 + 0.01, 1.5, 0.1, "CENTER", flip=True)
+        origin = text("origin", "JAPAN", 1.9, 46.5, -T / 2 + 0.01, 1.2, 0.1, "LEFT", rot=math.pi / 2, flip=True)
+        frame = rrect("jfr", 0.9, 46.0, 3.3, 52.6, -T / 2 - 0.1, -T / 2 + 0.01, 0.3)
+        cut(frame, rrect("jfr_in", 1.15, 46.25, 3.05, 52.35, -T / 2 - 1, -T / 2 + 1, 0.2))
+        join(o, *pads, words, origin, frame)
     # Inside, visible through the clear plastic: a ring wall and four bosses.
     rz0, rz1 = sorted((z_in, z_out - s * FACE))
     rib = ring("rib", *DISC_C, *RIB_R, rz0, rz1)
     boolean(rib, rrect("keep", WALL, WALL, W - WALL, H - WALL, rz0 - 1, rz1 + 1, 0.8), "INTERSECT")
     cut(rib, rrect("ribslot", *SLOT, rz0 - 1, rz1 + 1, 4.9))
-    bosses = [cyl(f"boss{i}", hx, hy, 1.7, rz0, rz1, 48) for i, (hx, hy) in enumerate(REF_HOLES)]
-    for i, b in enumerate(bosses):
-        cut(b, cyl(f"bh{i}", *REF_HOLES[i], 0.75, rz0 - 1, rz1 + 1, 32))
-    join(o, rib, *bosses)
+    keep = lambda: rrect("keep", WALL, WALL, W - WALL, H - WALL, rz0 - 1, rz1 + 1, 0.8)
+    inner = []
+    for i, (x, y) in enumerate(SCREWS):
+        b = cyl(f"boss{i}", x, y, 1.7, rz0, rz1, 48)
+        cut(b, cyl(f"bh{i}", x, y, 0.62, rz0 - 1, rz1 + 1, 32))
+        fr = rrect(f"fr{i}", x - 3.4, y - 3.4, x + 3.4, y + 3.4, rz0, rz1, 0.6)
+        cut(fr, rrect(f"fri{i}", x - 2.8, y - 2.8, x + 2.8, y + 2.8, rz0 - 1, rz1 + 1, 0.4))
+        boolean(fr, keep(), "INTERSECT")
+        inner += [b, fr]
+    # Moulded stiffeners from the ring wall out to the edges.
+    for i, (x0, y0, x1, y1) in enumerate([(14.0, 64.0, 14.6, H - WALL), (52.0, 64.0, 52.6, H - WALL), (14.0, WALL, 14.6, 4.6), (WALL, 34.4, 1.9, 35.2)]):
+        inner.append(rrect(f"st{i}", x0, y0, x1, y1, rz0, rz1, 0.1))
+    join(o, rib, *inner)
     return finish(o, M["shell"])
 
 
@@ -356,18 +398,7 @@ def shutter(M):
     ink = join(ink, sq)
     finish(ink, M["ink"])
     ink.parent = o
-    # The shutter spring: a wire from the shutter's top edge up into the shell.
-    cu = bpy.data.curves.new("spring", "CURVE")
-    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.22 * MM, 4
-    sp = cu.splines.new("BEZIER")
-    pts = [(66.0, y1 - 0.5, 0.9), (63.8, 50.0, 0.9), (66.6, 55.5, 0.9), (62.0, 60.5, 0.9)]
-    sp.bezier_points.add(len(pts) - 1)
-    for bp, p in zip(sp.bezier_points, pts):
-        bp.co = P(*p)
-        bp.handle_left_type = bp.handle_right_type = "AUTO"
-    spring = _link(bpy.data.objects.new("md_spring", cu))
-    spring.data.materials.append(M["spring"])
-    return o, spring
+    return o
 
 
 def labels(M):
@@ -402,10 +433,30 @@ def labels(M):
 
 
 def write_protect(M):
+    """The record-protect slider: a frosted plate in its window, with a clear
+    domed pad to push it by."""
     x0, y0, x1, y1 = WRITE_PROTECT
-    o = rrect("md_write_protect", x0 + 0.6, y0 + 0.5, x0 + 3.6, y1 - 0.5, -T / 2 + 0.25, -T / 2 + 1.4, 0.4)
+    o = rrect("md_write_protect", x0 + 0.4, y0 + 4.2, x1 - 0.4, y1 - 0.4, -T / 2 + 0.25, -T / 2 + 1.5, 0.6)
     bevel(o, 0.1, 2)
-    return finish(o, M["slider"])
+    pad = dimple("wp_pad", (x0 + x1) / 2, y1 - 3.2, 1.45, -T / 2 + 0.25, 0.3)
+    finish(pad, M["shell"])
+    finish(o, M["slider"])
+    pad.parent = o
+    return o
+
+
+def screws(M):
+    """Phillips pan-head screws seated in their counterbores on the back."""
+    parts = []
+    for i, (x, y) in enumerate(SCREWS):
+        head = cyl(f"scr{i}", x, y, SCREW_R, -T / 2 + 0.45 - 0.55, -T / 2 + 0.45, 64)
+        bevel(head, 0.18, 4, 30)
+        for j, (dx, dy) in enumerate(((0.95, 0.16), (0.16, 0.95))):
+            cut(head, rrect(f"x{i}{j}", x - dx, y - dy, x + dx, y + dy, -T / 2 - 1, -T / 2 + 0.05, 0.05))
+        parts.append(head)
+    o = join(*parts)
+    o.name = "md_screws"
+    return finish(o, M["screw"])
 
 
 def build():
@@ -413,12 +464,13 @@ def build():
     M = materials()
     front, back = shell_half(+1, M), shell_half(-1, M)
     d = disc(M)
-    sh, spring = shutter(M)
+    sh = shutter(M)
+    scr = screws(M)
     lab, spine = labels(M)
     wp = write_protect(M)
     root = bpy.data.objects.new("minidisc", None)
     _link(root)
-    for o in (front, back, d, sh, spring, lab, spine, wp):
+    for o in (front, back, d, sh, lab, spine, wp, scr):
         o.parent = root
     root["width_mm"], root["height_mm"], root["thickness_mm"] = W, H, T
     root["disc_center_mm"] = list(DISC_C)

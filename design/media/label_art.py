@@ -23,7 +23,7 @@ def font(size, bold=True, mono=False):
     return ImageFont.load_default()
 
 
-def cover(S):
+def cover(S, grain=True):
     """Grain poster: stepped gradient blades and a rising disc, on black."""
     im = Image.new("L", (S, S), 17)
     px = im.load()
@@ -40,8 +40,8 @@ def cover(S):
     cx, cy = int(S * 0.3), int(S * 0.38)
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=244)
     rng = random.Random(7)
-    noise = Image.effect_noise((S, S), 38)
-    im = Image.blend(im, noise, 0.12)
+    if grain:
+        im = Image.blend(im, Image.effect_noise((S, S), 38), 0.12)
     return im.convert("RGB")
 
 

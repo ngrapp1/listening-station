@@ -26,6 +26,7 @@ h2{font-weight:600;font-size:22px;margin:0 0 4px}
 section{margin-top:72px}
 .sechead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-top:1px solid var(--ink);padding-top:14px;margin-bottom:22px;flex-wrap:wrap}
 .sechead p{margin:0;color:var(--dim);max-width:620px}
+.subnote{margin:0 0 14px;color:var(--dim);max-width:720px;font-size:14.5px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
 .card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
@@ -101,7 +102,7 @@ h2[id]{scroll-margin-top:16px}
   <section>
     <div class="sechead">
       <h2 id="studies-screen">Screen studies</h2>
-      <p>The same now-playing content drawn in twenty-two screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
+      <p>The same now-playing content drawn in twenty-three screen styles, live. The tracks and signal are invented. Judge them on the TV if you can: each one is a candidate screen style for the instruments.</p>
     </div>
     <div class="studybar">
       <button id="st-next">Change track</button>
@@ -240,8 +241,16 @@ h2[id]{scroll-margin-top:16px}
       <div class="card study" data-sid="amber">
         <canvas data-study="amber" aria-label="Amber terminal screen study"></canvas>
         <h3>Amber terminal</h3>
-        <ul><li>An amber backlit LCD with black monospace prompt lines typing in, a boxed now-playing panel with block progress, and a play glyph box.</li></ul>
-        <div class="meta"><b>Lineage:</b> NTT telephone, comms unit (your images)</div>
+        <ul><li>A striped emblem and ruled header on deep teal over a backlit amber character LCD in fourteen-segment type: prompt lines typing in, a thank-you in two languages, a boxed now-playing panel with an outlined progress bar and a 再生 (play) box. The ink casts a faint shadow onto the reflector, as real LCD ink does.</li></ul>
+        <div class="meta"><b>Lineage:</b> NTT Cyberspace Telephone (your image)</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="glcd">
+        <canvas data-study="glcd" aria-label="Graphic LCD screen study"></canvas>
+        <h3>Graphic LCD</h3>
+        <ul><li>A yellow-green graphic LCD: one big fourteen-segment message in brackets (the track, then the time), dense dot-matrix micro text around it, side readouts, track ticks, and the dark bar from the reference used as a level meter. Ink with its own faint shadow.</li></ul>
+        <div class="meta"><b>Lineage:</b> Cassette deck “(ERROR 404)” screen (your image)</div>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
@@ -381,61 +390,61 @@ h2[id]{scroll-margin-top:16px}
   <section>
     <div class="sechead">
       <h2 id="studies-minidisc">MiniDisc studies</h2>
-      <p>The high-fidelity MiniDisc (v1): shell colourways, materials and lighting rendered in Cycles; motion in EEVEE, the real-time engine. Same model, same album; one change per image.</p>
+      <p>The high-fidelity MiniDisc (v2, anatomy measured from photos of a real cartridge: screws, ovals, pads, ejector dimples, record-protect slider; no invented parts): shell colourways, materials and lighting rendered in Cycles; motion in EEVEE, the real-time engine. Same model, same album; one change per image.</p>
     </div>
     <h3 class="subhead mono">Colour</h3>
     <div class="grid studies">
       <div class="card study" data-sid="md-color-violet">
-        <img class="render" src="/_blob/6be91089d8b21d047c51a1eb19c9f2fb" alt="MiniDisc Violet" loading="lazy">
+        <img class="render" src="/_blob/458a0abed99bb19aea26c4608134b09e" alt="MiniDisc Violet" loading="lazy">
         <h3>Violet</h3>
         <ul><li>The Sony Color Collection tint; the rainbow disc reads through it.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-lime">
-        <img class="render" src="/_blob/cc292ef1c4dab267d86c4134e490ed35" alt="MiniDisc Lime" loading="lazy">
+        <img class="render" src="/_blob/42ac36412f2b3b7a8547b6bdb25806a6" alt="MiniDisc Lime" loading="lazy">
         <h3>Lime</h3>
         <ul><li>Acid green shell; warm yellows in the disc.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-smoke">
-        <img class="render" src="/_blob/f2e672daddf114c97fa4c06e540dc3f5" alt="MiniDisc Smoke" loading="lazy">
+        <img class="render" src="/_blob/70088efc2612ef8b8c4610731172b4a6" alt="MiniDisc Smoke" loading="lazy">
         <h3>Smoke</h3>
         <ul><li>Dark smoked plastic; the disc glints only where the light catches.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-clear">
-        <img class="render" src="/_blob/96412cac4db6cc8212f407546a1de348" alt="MiniDisc Clear" loading="lazy">
+        <img class="render" src="/_blob/2bd8763d5f8b920f7ee8ff431e2e9f8b" alt="MiniDisc Clear" loading="lazy">
         <h3>Clear</h3>
         <ul><li>Untinted; the whole mechanism and disc on show.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-amber">
-        <img class="render" src="/_blob/7b9b6ae5d1751578a75939ecc8e5ac96" alt="MiniDisc Amber" loading="lazy">
+        <img class="render" src="/_blob/0530c1d88eb89a0456a98b11ee175726" alt="MiniDisc Amber" loading="lazy">
         <h3>Amber</h3>
         <ul><li>Warm amber; the kissa colour.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-red">
-        <img class="render" src="/_blob/216effad73b3875f61ade59de1d831e0" alt="MiniDisc Red" loading="lazy">
+        <img class="render" src="/_blob/ca1ccf3b5aae3918272bcbce7a02c57f" alt="MiniDisc Red" loading="lazy">
         <h3>Red</h3>
         <ul><li>Signal red tint.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-aqua">
-        <img class="render" src="/_blob/3f7244305672ea8632b844b49a44abf1" alt="MiniDisc Aqua" loading="lazy">
+        <img class="render" src="/_blob/530ba29531f9feaeaf00b84b17d1f667" alt="MiniDisc Aqua" loading="lazy">
         <h3>Aqua</h3>
         <ul><li>Cool aqua tint.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-color-pink">
-        <img class="render" src="/_blob/028e884693ee26cd814334bc26fb6cc3" alt="MiniDisc Pink" loading="lazy">
+        <img class="render" src="/_blob/a80ccacca2b960f365b6467270b3d7cc" alt="MiniDisc Pink" loading="lazy">
         <h3>Pink</h3>
         <ul><li>Soft pink tint; Dopamine Deco.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
@@ -445,42 +454,42 @@ h2[id]{scroll-margin-top:16px}
     <h3 class="subhead mono">Material</h3>
     <div class="grid studies">
       <div class="card study" data-sid="md-material-clear">
-        <img class="render" src="/_blob/8662fa310a5180f83680fb6521c70935" alt="MiniDisc Clear, gloss" loading="lazy">
+        <img class="render" src="/_blob/571f8d1f9465c5481b43827ccc8bf789" alt="MiniDisc Clear, gloss" loading="lazy">
         <h3>Clear, gloss</h3>
         <ul><li>The v1 shell: tinted, clear, glossy.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-material-frosted">
-        <img class="render" src="/_blob/9fea4233017b3963c76b9c2376085dec" alt="MiniDisc Frosted" loading="lazy">
+        <img class="render" src="/_blob/16af694703b41e8cb423802dcb118416" alt="MiniDisc Frosted" loading="lazy">
         <h3>Frosted</h3>
         <ul><li>Bead-blasted translucent: the disc softens behind it.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-material-opaque-white">
-        <img class="render" src="/_blob/34adb5186443cba99737219e137781d5" alt="MiniDisc Opaque white" loading="lazy">
+        <img class="render" src="/_blob/127f4156f5b03cbf943c679ececded28" alt="MiniDisc Opaque white" loading="lazy">
         <h3>Opaque white</h3>
         <ul><li>Gloss white moulding with a clear coat: the Nothing Turntable language.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-material-matte-black">
-        <img class="render" src="/_blob/86102e11c5ea71a946662593f34d8d35" alt="MiniDisc Matte black" loading="lazy">
+        <img class="render" src="/_blob/9cb5f74f0acbbcdd33d86234d73dab8d" alt="MiniDisc Matte black" loading="lazy">
         <h3>Matte black</h3>
         <ul><li>Graphite moulding; the shutter becomes the bright part.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-material-machined">
-        <img class="render" src="/_blob/f2fbef4802fbf6d11d5170a246ecbe23" alt="MiniDisc Machined aluminium" loading="lazy">
+        <img class="render" src="/_blob/51e3894d2c3d58b8336ec51ebe7b76e9" alt="MiniDisc Machined aluminium" loading="lazy">
         <h3>Machined aluminium</h3>
         <ul><li>A Highcraft reading: the shell milled from metal.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-material-smoke-gold">
-        <img class="render" src="/_blob/47e2ac6275b4d00eb2e9c6d955a1ae50" alt="MiniDisc Smoke and gold" loading="lazy">
+        <img class="render" src="/_blob/5e38ffe22df5ba0ad1696005b1b1ba73" alt="MiniDisc Smoke and gold" loading="lazy">
         <h3>Smoke and gold</h3>
         <ul><li>Smoked shell with a gold shutter: a premium edition.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
@@ -490,42 +499,42 @@ h2[id]{scroll-margin-top:16px}
     <h3 class="subhead mono">Lighting</h3>
     <div class="grid studies">
       <div class="card study" data-sid="md-light-studio">
-        <img class="render" src="/_blob/4e41a4eccd5e96e7d257a54c9b940fdc" alt="MiniDisc Studio" loading="lazy">
+        <img class="render" src="/_blob/7b2c629a90759d938a61f9d0555c1cc7" alt="MiniDisc Studio" loading="lazy">
         <h3>Studio</h3>
         <ul><li>A large soft key: product-shot light.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-light-night">
-        <img class="render" src="/_blob/6a741d3005c99c4de0ed9a9f53bbc0e5" alt="MiniDisc Night" loading="lazy">
+        <img class="render" src="/_blob/75df16b3c37cf4aca5c28ac0fd10ad3f" alt="MiniDisc Night" loading="lazy">
         <h3>Night</h3>
         <ul><li>No key; a cool rim draws the edges and the spine.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-light-kissa">
-        <img class="render" src="/_blob/4475a47e1a3e442e5c6716b3b251031e" alt="MiniDisc Kissa" loading="lazy">
+        <img class="render" src="/_blob/0bff704e636e1e8f773df48408e15dce" alt="MiniDisc Kissa" loading="lazy">
         <h3>Kissa</h3>
         <ul><li>A low warm key on dark warm ground.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-light-backlit">
-        <img class="render" src="/_blob/c5cff091ec7734db7cbe22f59d2536de" alt="MiniDisc Backlit" loading="lazy">
+        <img class="render" src="/_blob/7a94baa985d6af23fbf78a205f8d47db" alt="MiniDisc Backlit" loading="lazy">
         <h3>Backlit</h3>
         <ul><li>The shell on a lightbox: light comes through the plastic.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-light-raking">
-        <img class="render" src="/_blob/3b4954a812e3a3335a24d0bfe74a699d" alt="MiniDisc Raking" loading="lazy">
+        <img class="render" src="/_blob/b479d157d3fd59640d9c7780954ef456" alt="MiniDisc Raking" loading="lazy">
         <h3>Raking</h3>
         <ul><li>The key skims the surface from the horizon.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-light-wall">
-        <img class="render" src="/_blob/bd9c534e34b5fdd1093d7e45fca308ee" alt="MiniDisc On the wall" loading="lazy">
+        <img class="render" src="/_blob/d5a33923ef7ded7aac062b29044cb4c2" alt="MiniDisc On the wall" loading="lazy">
         <h3>On the wall</h3>
         <ul><li>Face-on, lit from above, like the TV.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
@@ -535,23 +544,51 @@ h2[id]{scroll-margin-top:16px}
     <h3 class="subhead mono">Motion (real-time, EEVEE)</h3>
     <div class="grid studies">
       <div class="card study" data-sid="md-motion-open-spin">
-        <video class="render" src="/_blob/4c99405a3cc63b4cef054efcec5d7ab5" autoplay muted loop playsinline></video>
+        <video class="render" src="/_blob/786a641692624d6abc404ac991426b29" autoplay muted loop playsinline></video>
         <h3>Open and spin</h3>
         <ul><li>The shutter slides open, the disc spins up from rest, runs, slows and the shutter closes. Rendered in EEVEE, the real-time engine.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-motion-insert">
-        <video class="render" src="/_blob/ce83b53f7f9c8b1ebad5cb542613cbba" autoplay muted loop playsinline></video>
+        <video class="render" src="/_blob/0e97153a6372c848ad0b4370936f9463" autoplay muted loop playsinline></video>
         <h3>Insert</h3>
         <ul><li>Seen from above, as the app sees it: the cartridge slides in from the top edge, settles with a small overshoot, and the shutter opens. EEVEE.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
       <div class="card study" data-sid="md-motion-orbit">
-        <video class="render" src="/_blob/5efdebc0bdb3e3ec6865f45b64a08c04" autoplay muted loop playsinline></video>
+        <video class="render" src="/_blob/783acb72bfc50eb674f7bdadeb5a586b" autoplay muted loop playsinline></video>
         <h3>Orbit</h3>
         <ul><li>A full turn around the cartridge: the shell, edges, spine label and shutter catch the light in turn. EEVEE.</li></ul>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+    </div>
+    <h3 class="subhead mono">Editions</h3>
+    <p class="subnote">One album (Telemetry, The Lunar Choir), three tiers. Your own listening sets the tier; the media player supplies title, artist, art and tracks; artist data (hometown from MusicBrainz, Spotify popularity) adds details. Known flaw: the moulded “INSERT THIS END” on the shell overlaps the disc’s printed rim text.</p>
+    <div class="grid studies">
+      <div class="card study" data-sid="md-edition-basic">
+        <img class="render" src="/_blob/721a7840e79b3b516f20c54845166a8d" alt="MiniDisc Basic edition, front" loading="lazy">
+        <img class="render" src="/_blob/afb2caa78772137591d64467544efc17" alt="MiniDisc Basic edition, three-quarter" loading="lazy">
+        <h3>Basic</h3>
+        <ul><li>A new album. The album’s shell tint, the cover on the paper label, the disc printed with an art band and rim text (title, artist, year, hometown), the plain aluminium shutter.</li></ul>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="md-edition-premium">
+        <img class="render" src="/_blob/bcefc00b16a8e5058e3ebad27d259846" alt="MiniDisc Premium edition, front" loading="lazy">
+        <img class="render" src="/_blob/8cbc19837cd5010131e801dcbd4df558" alt="MiniDisc Premium edition, three-quarter" loading="lazy">
+        <h3>Premium</h3>
+        <ul><li>An album you return to. Graphite shell, a track-list label, a darker shutter pressed with the cover’s emblem and a ten-tick popularity meter (the artist’s Spotify score; 68 here).</li></ul>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+      <div class="card study" data-sid="md-edition-gold">
+        <img class="render" src="/_blob/b4828f59a8ac7c04de67e701c5b153db" alt="MiniDisc Gold edition, front" loading="lazy">
+        <img class="render" src="/_blob/dafe9b1629b284cbd2e563bb7fe11cc5" alt="MiniDisc Gold edition, three-quarter" loading="lazy">
+        <h3>Gold</h3>
+        <ul><li>Your most-played. Smoke shell, a gold-plated disc engraved with the cover and your play count, a gold-ink track list on clear film, a gold shutter with the emblem.</li></ul>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
@@ -1079,9 +1116,9 @@ render();
 // technologies. Invented tracks; synthetic stereo signal.
 (() => {
   const TRACKS = [
-    { title: "Orbit of the Quiet Moon", artist: "The Lunar Choir", album: "Telemetry", dur: 247, fmt: "FLAC · 44.1 kHz · 24-bit", rate: "44.1", bits: 24 },
-    { title: "Lagonda Nights", artist: "Mira Vale", album: "Instrument Panel", dur: 198, fmt: "AAC · 48 kHz · 16-bit", rate: "48", bits: 16 },
-    { title: "Signal Decay", artist: "Kestrel Array", album: "Phosphor", dur: 312, fmt: "FLAC · 96 kHz · 24-bit", rate: "96", bits: 24 },
+    { title: "Orbit of the Quiet Moon", artist: "The Lunar Choir", album: "Telemetry", dur: 247, fmt: "FLAC · 44.1 kHz · 24-bit", rate: "44.1", bits: 24, year: "2026" },
+    { title: "Lagonda Nights", artist: "Mira Vale", album: "Instrument Panel", dur: 198, fmt: "AAC · 48 kHz · 16-bit", rate: "48", bits: 16, year: "2025" },
+    { title: "Signal Decay", artist: "Kestrel Array", album: "Phosphor", dur: 312, fmt: "FLAC · 96 kHz · 24-bit", rate: "96", bits: 24, year: "2024" },
   ];
   const W = 480, H = 300;
   let track = 0, pos = 41, changedAt = -1e9, paused = false, room = 0.7, last = 0, clock = 0;
@@ -1156,6 +1193,61 @@ render();
     }
     return w + th * 1.2;
   }
+  // ---- fourteen-segment (starburst) characters, as on character LCDs ----
+  // Segments: A top, B/C right, D bottom, E/F left, G/N middle halves,
+  // H/J upper diagonals, I/L centre verticals, K/M lower diagonals.
+  const S14 = {
+    0: "ABCDEFJK", 1: "BCJ", 2: "ABGNED", 3: "ABNCD", 4: "FGNBC", 5: "AFGNCD", 6: "AFEDCGN", 7: "ABC", 8: "ABCDEFGN", 9: "ABCDFGN",
+    A: "ABCEFGN", B: "ABCDILN", C: "ADEF", D: "ABCDIL", E: "ADEFG", F: "AEFG", G: "ACDEFN", H: "BCEFGN", I: "ADIL", J: "BCDE",
+    K: "EFGJM", L: "DEF", M: "BCEFHJ", N: "BCEFHM", O: "ABCDEF", P: "ABEFGN", Q: "ABCDEFM", R: "ABEFGNM", S: "AFGNCD", T: "AIL",
+    U: "BCDEF", V: "EFKJ", W: "BCEFKM", X: "HJKM", Y: "HJL", Z: "AJKD", "-": "GN", "/": "JK", ">": "HK", "<": "JM",
+    "(": "JM", ")": "HK", "+": "GNIL", "_": "D", "=": "GND", "?": "ABNL", "'": "I", " ": "",
+  };
+  const S14P = { A: [0, 0, 1, 0], B: [1, 0, 1, .5], C: [1, .5, 1, 1], D: [0, 1, 1, 1], E: [0, .5, 0, 1], F: [0, 0, 0, .5], G: [0, .5, .5, .5], N: [.5, .5, 1, .5],
+    H: [0, 0, .5, .5], I: [.5, 0, .5, .5], J: [1, 0, .5, .5], K: [0, 1, .5, .5], L: [.5, .5, .5, 1], M: [1, 1, .5, .5] };
+  // Draw text in a cell of height h (width 0.62h); returns the x after it.
+  function seg14(ctx, text, x, y, h, ink, ghost = null, th = h * 0.085) {
+    const w = h * 0.62, pitch = w + h * 0.3;
+    ctx.lineCap = "round"; ctx.lineWidth = th;
+    for (const raw of text) {
+      const ch = raw.toUpperCase();
+      if (ch === "." || ch === ":" || ch === "·" || ch === "…") {
+        const dots = ch === ":" ? [.3, .78] : ch === "·" ? [.5] : [1], n = ch === "…" ? 3 : 1;
+        ctx.fillStyle = ink;
+        for (let k = 0; k < n; k++) for (const fy of dots) { ctx.beginPath(); ctx.arc(x + th + k * th * 3.2, y + h * fy - th * 0.2, th * 0.75, 0, 6.2832); ctx.fill(); }
+        x += ch === "…" ? th * 10 : th * 3.4; continue;
+      }
+      if (ch === "(" || ch === ")") {
+        const r = h * 0.75, open = ch === "(", edge = x + w * (open ? 0.4 : 0.2), cx = open ? edge + r : edge - r, a = open ? Math.PI : 0;
+        ctx.strokeStyle = ink; ctx.beginPath(); ctx.arc(cx, y + h / 2, r, a - 0.62, a + 0.62); ctx.stroke();
+        x += w * (open ? 0.9 : 0.5); continue;
+      }
+      const lit = S14[ch] ?? "", gap = th * 1.1;
+      for (const k in S14P) {
+        const on = lit.includes(k);
+        if (!on && !ghost) continue;
+        // A lit middle bar reads as one stroke, not two halves.
+        if (k === "N" && on && lit.includes("G")) continue;
+        const [x0, y0, x1, y1] = k === "G" && on && lit.includes("N") ? [0, .5, 1, .5] : S14P[k], ax = x + x0 * w, ay = y + y0 * h, bx = x + x1 * w, by = y + y1 * h;
+        const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+        ctx.strokeStyle = on ? ink : ghost; ctx.beginPath();
+        ctx.moveTo(ax + ux * gap, ay + uy * gap); ctx.lineTo(bx - ux * gap, by - uy * gap); ctx.stroke();
+      }
+      x += pitch;
+    }
+    return x;
+  }
+  // Micro text from the 5x7 matrix, one square dot per cell (graphic LCD).
+  function dots57(ctx, text, x, y, px, ink) {
+    ctx.fillStyle = ink;
+    for (const ch of text) {
+      const g = glyph(ch);
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (g[r * 5 + c] === "1") ctx.fillRect(x + c * px, y + r * px, px * 0.86, px * 0.86);
+      x += 6 * px;
+    }
+    return x;
+  }
+
   const segText = (ctx, s, x, y, w, h, on, ghost, th) => { for (const ch of s) x += seg7(ctx, x, y, w, h, ch, on, ghost, th); return x; };
 
   // ---- studies -----------------------------------------------------------
@@ -1693,27 +1785,91 @@ render();
       ctx.fillStyle = "#2a2a2c"; ctx.fillRect(302, 236, 156, 2); ctx.fillStyle = "#f2f2ee"; ctx.fillRect(302, 236, 156 * p, 2);
     },
 
-    // After the NTT telephone and the comms unit: an amber backlit LCD with
-    // black monospace prompt lines and a boxed now-playing panel.
+    // After the NTT Cyberspace Telephone: a striped emblem and ruled header on
+    // deep teal, then a backlit amber character LCD in fourteen-segment type.
+    // The ink casts a faint shadow onto the reflector, as real STN ink does.
     amber(ctx, s, t, T, p, since) {
-      ctx.fillStyle = "#121212"; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#e8e6e0"; ctx.font = "700 15px Inter, sans-serif"; ctx.fillText("LISTENING STATION", 22, 30);
-      ctx.fillStyle = "#8a8a86"; ctx.font = "500 9px 'JetBrains Mono', monospace"; ctx.textAlign = "right"; ctx.fillText("MODEL LS-1 · 2026", W - 22, 30); ctx.textAlign = "left";
-      for (let i = 0; i < 4; i++) { ctx.fillStyle = "#3a3a38"; ctx.fillRect(22, 40 + i * 4, W - 44, 1); }
-      const g = ctx.createLinearGradient(0, 64, 0, 284); g.addColorStop(0, "#ffb347"); g.addColorStop(1, "#f59a2a");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(22, 64, W - 44, 220, 4); ctx.fill();
-      const ink = "#1c1206"; ctx.fillStyle = ink; ctx.font = "600 12px 'JetBrains Mono', monospace";
-      const typed = Math.min(1, since / 1.2), line1 = `>LOADING ${T.title.toUpperCase()}...`;
-      ctx.fillText(line1.slice(0, Math.ceil(line1.length * typed)), 34, 88);
-      if (since > 1.2) ctx.fillText(`>RATE ${T.rate} KHZ / ${T.bits} BIT`, 34, 104);
-      if (since > 1.6) { ctx.font = "500 11px 'JetBrains Mono', monospace"; ctx.fillText("THANK YOU FOR LISTENING", 34, 128); ctx.fillText("ご清聴ありがとうございます", 34, 144); }
-      ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.strokeRect(70.5, 158.5, 300, 106);
-      ctx.font = "700 12px 'JetBrains Mono', monospace"; ctx.fillText(T.artist.toUpperCase().slice(0, 30), 84, 180);
-      ctx.font = "500 11px 'JetBrains Mono', monospace"; ctx.fillText(fmtTime(pos) + " / " + fmtTime(T.dur), 84, 198);
-      for (let i = 0; i < 24; i++) { if (i < p * 24) ctx.fillRect(84 + i * 11, 210, 8, 10); else ctx.fillRect(84 + i * 11, 214, 8, 2); }
-      ctx.font = "700 12px 'JetBrains Mono', monospace"; ctx.fillText(Math.floor(t * 1.5) % 2 ? "PLAYING..." : "PLAYING", 160, 248);
-      ctx.strokeRect(384.5, 168.5, 64, 86); ctx.font = "700 22px 'Yu Gothic', sans-serif"; ctx.fillText("再", 404, 205); ctx.fillText("生", 404, 236);
-      ctx.fillStyle = "#6a6a66"; ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.textAlign = "right"; ctx.fillText("LS", W - 26, 298); ctx.textAlign = "left";
+      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#10201f"); bg.addColorStop(1, "#091312");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // Emblem: a record drawn in horizontal stripes, ring and label.
+      const ex = 40, ey = 34, er = 17, rule = "#c3d0d3";
+      ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.arc(ex, ey, er - 6, 0, 6.2832, true);
+      ctx.moveTo(ex + 6, ey); ctx.arc(ex, ey, 6, 0, 6.2832); ctx.moveTo(ex + 1.6, ey); ctx.arc(ex, ey, 1.6, 0, 6.2832, true); ctx.clip("evenodd");
+      ctx.fillStyle = rule; for (let y = ey - er; y < ey + er; y += 2.6) ctx.fillRect(ex - er, y, er * 2, 1.5);
+      ctx.restore();
+      ctx.fillStyle = "#d4dfe2"; ctx.font = "800 24px Inter, sans-serif"; ctx.letterSpacing = "-1px"; ctx.fillText("Listening Station", 66, 43); ctx.letterSpacing = "0px";
+      // Rules: tight under the wordmark, opening out toward the panel.
+      ctx.fillStyle = rule;
+      [[66, 52], [66, 56], [22, 60], [22, 64], [22, 69], [22, 75], [22, 83]].forEach(([x, y], i) => { ctx.globalAlpha = 0.9 - i * 0.04; ctx.fillRect(x, y, W - 22 - x, 1.4); });
+      ctx.globalAlpha = 1; ctx.fillRect(22, 104, W - 44, 1.4);
+      ctx.font = "500 9px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.textAlign = "right"; ctx.fillText(T.year + "年 · " + T.rate + "kHz", W - 22, 98); ctx.textAlign = "left";
+      // Amber panel with an even backlight that falls off a touch at the edges.
+      const px = 22, py = 112, pw = W - 44, ph = 172;
+      const lit = ctx.createRadialGradient(W / 2, py + ph * 0.45, 20, W / 2, py + ph / 2, pw * 0.62);
+      lit.addColorStop(0, "#ff9a2c"); lit.addColorStop(1, "#f27a12");
+      ctx.fillStyle = lit; ctx.fillRect(px, py, pw, ph);
+      const ink = "#2a1003", shadow = "rgba(120,40,0,0.22)";
+      const say = (str, x, y, h = 9.5) => { seg14(ctx, str, x + 0.7, y + 0.9, h, shadow); return seg14(ctx, str, x, y, h, ink); };
+      const line1 = ">LOADING " + T.title + "…";
+      const n = Math.ceil(Math.min(1, since / 1.4) * line1.length);
+      say(line1.slice(0, n).replace("…", "") + (n >= line1.length ? (Math.floor(t * 2) % 2 ? "…" : "") : ""), px + 10, py + 10);
+      if (since > 1.4) say(`>CURRENT RATE:${T.rate} KHZ/${T.bits} BIT`, px + 10, py + 26);
+      ctx.fillStyle = ink; ctx.globalAlpha = 0.7; ctx.fillRect(px + 8, py + 42, pw - 16, 1); ctx.globalAlpha = 1;
+      say("THANK YOU FOR LISTENING TO", px + 10, py + 50);
+      say(T.artist, px + 10, py + 66);
+      ctx.fillStyle = ink; ctx.font = "500 12px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.fillText("ご清聴ありがとうございます", px + 10, py + 92);
+      // Now-playing box, a progress bar in an outline, the play glyph box.
+      const bx = px + 8, by = py + 100, bw = pw - 16, bh = 64;
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.strokeRect(bx + 0.5, by + 0.5, bw, bh);
+      say(T.album + " · TRACK " + String(track % 3 * 4 + 3).padStart(2, "0"), bx + 70, by + 8);
+      const after = say(fmtTime(pos) + " / " + fmtTime(T.dur) + " ", bx + 70, by + 24);
+      ctx.fillStyle = ink; ctx.fillRect(after, by + 24, 30, 9.5);
+      say(Math.floor(t * 2) % 2 ? "PLAYING…" : "PLAYING", bx + 120, by + 38, 8.5);
+      ctx.strokeRect(bx + 70.5, by + 51.5, 230, 7); ctx.fillRect(bx + 72, by + 53, 227 * p, 4);
+      const gx = bx + bw - 50, gy = by + 6;
+      ctx.strokeRect(gx + 0.5, gy + 0.5, 44, bh - 12);
+      ctx.beginPath(); ctx.moveTo(gx + 7, gy + 16); ctx.lineTo(gx + 17, gy + 22); ctx.lineTo(gx + 7, gy + 28); ctx.closePath(); ctx.fill();
+      ctx.font = "700 14px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.fillText("再", gx + 22, gy + 22); ctx.fillText("生", gx + 22, gy + 42);
+      ctx.fillStyle = "#c3d0d3"; ctx.font = "800 10px Inter, sans-serif"; ctx.textAlign = "right"; ctx.fillText("LS", W - 22, 296); ctx.textAlign = "left";
+    },
+
+    // After the cassette deck's "(ERROR 404)": a yellow-green graphic LCD.
+    // One big starburst message in brackets, dense dot-matrix micro text
+    // around it, a dark level bar. Ink with its own faint shadow.
+    glcd(ctx, s, t, T, p, since) {
+      const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#c8de4c"); g.addColorStop(0.55, "#b9d43c"); g.addColorStop(1, "#a6c22e");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const ink = "rgba(24,34,6,0.88)", soft = "rgba(24,34,6,0.55)", shadow = "rgba(40,60,0,0.16)";
+      const big = (str, x, y, h) => { seg14(ctx, str, x + 1.2, y + 1.6, h, shadow, null, h * 0.07); return seg14(ctx, str, x, y, h, ink, null, h * 0.07); };
+      const micro = (str, x, y, c = ink, px = 1) => dots57(ctx, str.toUpperCase(), x, y, px, c);
+      // Top-left stack and the long caption line.
+      micro("LS-1", 18, 16, ink, 1.3); micro("SIDE A", 18, 28); micro(T.rate + "K " + T.bits + "B", 18, 38);
+      micro(`${T.artist} - ${T.album} - ${T.year}`, 18, 56, soft);
+      ctx.fillStyle = ink; ctx.fillRect(330, 52, 132, 12); micro("NOW PLAYING", 340, 55, "#bdd640");
+      // Big message.
+      const msg = Math.floor(since / 4) % 2 ? `(${fmtTime(pos)})` : `(TRACK ${String(track % 3 * 4 + 3).padStart(2, "0")})`;
+      const w = seg14(ctx, msg, 0, -999, 34, "rgba(0,0,0,0)") - 34 * 0.3;
+      big(msg, (W - w) / 2, 112, 34);
+      micro(T.title, (W - T.title.length * 6 * 1.2) / 2, 162, ink, 1.2);
+      // Side readouts.
+      [["EQ", "FLAT"], ["VOL", "100"], ["OUT", "USB"]].forEach(([k, v], i) => { micro(k, 18, 104 + i * 16, soft); micro(v, 42, 104 + i * 16); });
+      [["ELAPSED", fmtTime(pos)], ["REMAIN", "-" + fmtTime(T.dur - pos)]].forEach(([k, v], i) => { micro(k, 392, 104 + i * 26, soft); big(v, 392, 113 + i * 26, 10); });
+      // Spectrum in square dots under the title.
+      for (let i = 0; i < 64; i++) {
+        const v = Math.max(0, env(t) * (0.8 * Math.exp(-i / 22) + 0.3 * Math.sin(i * 0.5 + t * 3) * Math.sin(t * 0.8 + i * 0.11)) + 0.06 * Math.sin(i * 1.9 + t * 6));
+        for (let k = 0; k < 8; k++) { ctx.fillStyle = k < v * 16 ? ink : "rgba(24,34,6,0.08)"; ctx.fillRect(144 + i * 3, 216 - k * 3, 2.4, 2.4); }
+      }
+      // Track ticks across the album.
+      for (let i = 0; i < 12; i++) { const cur = i === track % 3 * 4 + 2; ctx.fillStyle = cur ? ink : soft; ctx.fillRect(18 + i * 9, 236, 6, cur ? 8 : 4); }
+      micro("TRK", 18, 250, soft);
+      // Level bar, bottom right: the dark block from the reference, metered.
+      const lv = levels(t);
+      for (let c = 0; c < 2; c++) {
+        ctx.fillStyle = "rgba(24,34,6,0.14)"; ctx.fillRect(300, 236 + c * 10, 162, 7);
+        ctx.fillStyle = ink; for (let i = 0; i < 32; i++) if (i / 32 < lv[c]) ctx.fillRect(300 + i * 5.06, 236 + c * 10, 4, 7);
+        micro(c ? "R" : "L", 290, 236 + c * 10, soft);
+      }
+      ctx.fillStyle = ink; ctx.fillRect(18, 274, 444 * p, 2); ctx.fillStyle = soft; ctx.fillRect(18 + 444 * p, 274.5, 444 * (1 - p), 1);
     },
 
     // After the orange instrument cluster poster: giant segment digits, a
