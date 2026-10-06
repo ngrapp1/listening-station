@@ -241,7 +241,7 @@ h2[id]{scroll-margin-top:16px}
       <div class="card study" data-sid="amber">
         <canvas data-study="amber" aria-label="Amber terminal screen study"></canvas>
         <h3>Amber terminal</h3>
-        <ul><li>A striped emblem and ruled header on deep teal over a backlit amber character LCD in fourteen-segment type: prompt lines typing in, a thank-you in two languages, a boxed now-playing panel with an outlined progress bar and a 再生 (play) box. The ink casts a faint shadow onto the reflector, as real LCD ink does.</li></ul>
+        <ul><li>Only the amber screen, full frame, as a fine dot-matrix LCD (240 × 150 dots): prompt lines typing in, a thank-you in English and Japanese, a boxed now-playing panel with a two-channel meter, the album in double-size type, an outlined progress bar and a 再生 (play) box. Every element, the Japanese included, is made of the same square dots; the ink casts a faint shadow onto the reflector.</li></ul>
         <div class="meta"><b>Lineage:</b> NTT Cyberspace Telephone (your image)</div>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
@@ -1155,6 +1155,7 @@ render();
     ":":"00000011000110000000011000110000000","-":"00000000000000011111000000000000000",".":"00000000000000000000000000110001100",
     "/":"00000000010001000100010001000000000","·":"00000000000000001100011000000000000",",":"00000000000000000000011000010001000",
     "'":"01100001000100000000000000000000000","&":"01100100101010001000101011001001101","?":"01110100010000100010001000000000100",
+    ">":"10000010000010000010001000100010000",
   };
   const glyph = (c) => F[c] || F[c.toUpperCase()] || F[c === "−" ? "-" : "?"];
   // Set cells of a grid (w columns) from text; returns columns used.
@@ -1785,52 +1786,53 @@ render();
       ctx.fillStyle = "#2a2a2c"; ctx.fillRect(302, 236, 156, 2); ctx.fillStyle = "#f2f2ee"; ctx.fillRect(302, 236, 156 * p, 2);
     },
 
-    // After the NTT Cyberspace Telephone: a striped emblem and ruled header on
-    // deep teal, then a backlit amber character LCD in fourteen-segment type.
-    // The ink casts a faint shadow onto the reflector, as real STN ink does.
+    // After the NTT Cyberspace Telephone: only the amber screen, full frame,
+    // as a fine dot-matrix LCD (240 x 150 dots). Everything is drawn onto
+    // the dot grid first, Japanese included, then each dot is lit or not.
+    // The ink casts a faint shadow onto the reflector, as real LCD ink does.
     amber(ctx, s, t, T, p, since) {
-      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#10201f"); bg.addColorStop(1, "#091312");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      // Emblem: a record drawn in horizontal stripes, ring and label.
-      const ex = 40, ey = 34, er = 17, rule = "#c3d0d3";
-      ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.arc(ex, ey, er - 6, 0, 6.2832, true);
-      ctx.moveTo(ex + 6, ey); ctx.arc(ex, ey, 6, 0, 6.2832); ctx.moveTo(ex + 1.6, ey); ctx.arc(ex, ey, 1.6, 0, 6.2832, true); ctx.clip("evenodd");
-      ctx.fillStyle = rule; for (let y = ey - er; y < ey + er; y += 2.6) ctx.fillRect(ex - er, y, er * 2, 1.5);
-      ctx.restore();
-      ctx.fillStyle = "#d4dfe2"; ctx.font = "800 24px Inter, sans-serif"; ctx.letterSpacing = "-1px"; ctx.fillText("Listening Station", 66, 43); ctx.letterSpacing = "0px";
-      // Rules: tight under the wordmark, opening out toward the panel.
-      ctx.fillStyle = rule;
-      [[66, 52], [66, 56], [22, 60], [22, 64], [22, 69], [22, 75], [22, 83]].forEach(([x, y], i) => { ctx.globalAlpha = 0.9 - i * 0.04; ctx.fillRect(x, y, W - 22 - x, 1.4); });
-      ctx.globalAlpha = 1; ctx.fillRect(22, 104, W - 44, 1.4);
-      ctx.font = "500 9px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.textAlign = "right"; ctx.fillText(T.year + "年 · " + T.rate + "kHz", W - 22, 98); ctx.textAlign = "left";
-      // Amber panel with an even backlight that falls off a touch at the edges.
-      const px = 22, py = 112, pw = W - 44, ph = 172;
-      const lit = ctx.createRadialGradient(W / 2, py + ph * 0.45, 20, W / 2, py + ph / 2, pw * 0.62);
-      lit.addColorStop(0, "#ff9a2c"); lit.addColorStop(1, "#f27a12");
-      ctx.fillStyle = lit; ctx.fillRect(px, py, pw, ph);
-      const ink = "#2a1003", shadow = "rgba(120,40,0,0.22)";
-      const say = (str, x, y, h = 9.5) => { seg14(ctx, str, x + 0.7, y + 0.9, h, shadow); return seg14(ctx, str, x, y, h, ink); };
-      const line1 = ">LOADING " + T.title + "…";
+      const GW = 240, GH = 150, d = W / GW;
+      if (!s.g) { s.g = document.createElement("canvas"); s.g.width = GW; s.g.height = GH; s.gx = s.g.getContext("2d", { willReadFrequently: true }); }
+      const g = s.gx, K = "#000";
+      g.clearRect(0, 0, GW, GH); g.fillStyle = K; g.strokeStyle = K; g.lineWidth = 1;
+      const say = (str, x, y, sc = 1) => dots57(g, str.toUpperCase(), x, y, sc, K);
+      const jp = (str, x, y, px) => { g.font = `${px}px 'MS Gothic', 'Yu Gothic', monospace`; g.fillText(str, x, y); };
+      // Prompt lines.
+      const line1 = ">LOADING " + T.title + "...";
       const n = Math.ceil(Math.min(1, since / 1.4) * line1.length);
-      say(line1.slice(0, n).replace("…", "") + (n >= line1.length ? (Math.floor(t * 2) % 2 ? "…" : "") : ""), px + 10, py + 10);
-      if (since > 1.4) say(`>CURRENT RATE:${T.rate} KHZ/${T.bits} BIT`, px + 10, py + 26);
-      ctx.fillStyle = ink; ctx.globalAlpha = 0.7; ctx.fillRect(px + 8, py + 42, pw - 16, 1); ctx.globalAlpha = 1;
-      say("THANK YOU FOR LISTENING TO", px + 10, py + 50);
-      say(T.artist, px + 10, py + 66);
-      ctx.fillStyle = ink; ctx.font = "500 12px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.fillText("ご清聴ありがとうございます", px + 10, py + 92);
-      // Now-playing box, a progress bar in an outline, the play glyph box.
-      const bx = px + 8, by = py + 100, bw = pw - 16, bh = 64;
-      ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.strokeRect(bx + 0.5, by + 0.5, bw, bh);
-      say(T.album + " · TRACK " + String(track % 3 * 4 + 3).padStart(2, "0"), bx + 70, by + 8);
-      const after = say(fmtTime(pos) + " / " + fmtTime(T.dur) + " ", bx + 70, by + 24);
-      ctx.fillStyle = ink; ctx.fillRect(after, by + 24, 30, 9.5);
-      say(Math.floor(t * 2) % 2 ? "PLAYING…" : "PLAYING", bx + 120, by + 38, 8.5);
-      ctx.strokeRect(bx + 70.5, by + 51.5, 230, 7); ctx.fillRect(bx + 72, by + 53, 227 * p, 4);
-      const gx = bx + bw - 50, gy = by + 6;
-      ctx.strokeRect(gx + 0.5, gy + 0.5, 44, bh - 12);
-      ctx.beginPath(); ctx.moveTo(gx + 7, gy + 16); ctx.lineTo(gx + 17, gy + 22); ctx.lineTo(gx + 7, gy + 28); ctx.closePath(); ctx.fill();
-      ctx.font = "700 14px 'Yu Gothic', 'Meiryo', sans-serif"; ctx.fillText("再", gx + 22, gy + 22); ctx.fillText("生", gx + 22, gy + 42);
-      ctx.fillStyle = "#c3d0d3"; ctx.font = "800 10px Inter, sans-serif"; ctx.textAlign = "right"; ctx.fillText("LS", W - 22, 296); ctx.textAlign = "left";
+      say(n >= line1.length ? line1.slice(0, -3) + ".".repeat(1 + Math.floor(t * 2) % 3) : line1.slice(0, n), 6, 6);
+      if (since > 1.4) say(`>CURRENT RATE:${T.rate} KHZ/${T.bits} BIT`, 6, 16);
+      g.fillRect(4, 27, GW - 8, 1);
+      say("THANK YOU FOR LISTENING TO", 6, 32);
+      say(T.artist, 6, 42);
+      jp("ご清聴ありがとうございます", 6, 63, 12);
+      // Now-playing box.
+      g.strokeRect(4.5, 70.5, GW - 9, 74);
+      const lv = levels(t);
+      for (let c = 0; c < 2; c++) for (let k = 0; k < 14; k++) if (k / 14 < lv[c]) g.fillRect(12 + c * 8, 134 - k * 4, 5, 3);
+      say(T.album, 40, 77, 2);
+      const tn = "TRACK " + String(track % 3 * 4 + 3).padStart(2, "0") + "  " + fmtTime(pos) + " / " + fmtTime(T.dur);
+      const ex = say(tn, 40, 97); g.fillRect(ex + 2, 97, 16, 7);
+      say(Math.floor(t * 2) % 2 ? "PLAYING..." : "PLAYING", 40, 109);
+      g.strokeRect(40.5, 122.5, 140, 8); g.fillRect(42, 124, Math.round(137 * p), 5);
+      // Play box: triangle and 再生 set vertically.
+      g.strokeRect(194.5, 77.5, 36, 60);
+      g.beginPath(); g.moveTo(199, 99); g.lineTo(207, 104); g.lineTo(199, 109); g.closePath(); g.fill();
+      jp("再", 212, 99, 14); jp("生", 212, 121, 14);
+      // Light the dots.
+      const px = g.getImageData(0, 0, GW, GH).data;
+      const lit = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H / 2, W * 0.62);
+      lit.addColorStop(0, "#ff9e30"); lit.addColorStop(1, "#f07812");
+      ctx.fillStyle = lit; ctx.fillRect(0, 0, W, H);
+      const dot = d * 0.86, on = [];
+      ctx.fillStyle = "rgba(42,16,3,0.05)";
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+        if (px[(y * GW + x) * 4 + 3] > 110) on.push(x, y); else ctx.fillRect(x * d, y * d, dot, dot);
+      }
+      ctx.fillStyle = "rgba(120,40,0,0.22)";
+      for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i] * d + 0.6, on[i + 1] * d + 0.7, dot, dot);
+      ctx.fillStyle = "#2a1003";
+      for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i] * d, on[i + 1] * d, dot, dot);
     },
 
     // After the cassette deck's "(ERROR 404)": a yellow-green graphic LCD.
