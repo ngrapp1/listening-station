@@ -288,3 +288,8 @@ Each phase ends with checks that can fail. Do not mark a phase done on self-repo
 - **Loopback and system volume:** confirm whether the endpoint volume affects the captured level on this device. If it does, compensate using the endpoint volume value.
 - **Device format:** set the output device to 44.1 kHz / 24-bit in Windows for a locked path; the app only reports this, it does not change system settings.
 - **Mini-LED tuning:** final stroke weights and ground luminance must be judged on the TCL itself, from the chair, in the dark.
+
+### Roadmap: playlists (owner, 7 October 2026; to revisit)
+- **The gap:** Windows media sessions report the current track only, not the playlist it came from. The playlist name, its order and its cover need the optional Spotify Web API module (the `context` of the currently playing item; the queue endpoint). Without sign-in, a run of tracks from different albums is the only hint.
+- **The question to design:** an album is one medium, but a playlist mixes albums. Options to study as concept cards: a playlist always plays on a recordable medium (a mixtape cassette or a recordable MiniDisc whose label is set from the playlist's name and track list); the medium swaps per track; or the playlist's own cover becomes the art.
+- **Data model:** each track keeps its own album, art and editions; the playlist adds a name, an order and a position, which the reader's ledger or track scale can show.

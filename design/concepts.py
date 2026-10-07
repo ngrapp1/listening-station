@@ -1333,12 +1333,510 @@ def _(s):
     s.line([(-10, -50), (100, -50)], "#1a1a1a", 0.5)
 
 
+# ================================================================ sprint four
+# Fewer ideas, thought through (owner, 7 October 2026: "meaningfully thought
+# through, critically considered, and refined"). Each concept synthesises the
+# keeps of all three sprints for its medium, and is argued: why it works, how
+# it reads from the chair, its motion in each state, where the screen modes
+# live, editions, what changes per album, materials and light, and the risks
+# with the test that would settle them. Two sketches show two states.
+DEEP = {}
+
+
+def deep(key, **kw):
+    """Attach the full argument to a concept already registered."""
+    def wrap(f):
+        DEEP[key] = kw
+        return f
+    return wrap
+
+
+def stylus(p, c, L, r):
+    """Where an arm of effective length L from pivot p meets radius r."""
+    dx, dy = c[0] - p[0], c[1] - p[1]; d = math.hypot(dx, dy)
+    a = (L * L - r * r + d * d) / (2 * d); h = math.sqrt(max(0.0, L * L - a * a))
+    mx, my = p[0] + a * dx / d, p[1] + a * dy / d
+    pts = [(mx - h * dy / d, my + h * dx / d), (mx + h * dy / d, my - h * dx / d)]
+    return max(pts, key=lambda q: q[0])
+
+
+SIDE_A = TRACKS[:6]                              # Telemetry, side A (seconds)
+GROOVE_R = (146.0, 60.0)                         # lead-in to lead-out, mm
+
+
+def side_r(frac):
+    return GROOVE_R[0] - (GROOVE_R[0] - GROOVE_R[1]) * frac
+
+
+def side_bounds():
+    tot, acc, out = sum(SIDE_A), 0, []
+    for t in SIDE_A:
+        out.append(acc / tot); acc += t
+    return out + [1.0]
+
+
+def callout(s, x, y, tx, ty, label, color="#5f5e5a"):
+    s.line([(x, y), (tx, ty)], color, 0.5)
+    s.circ(x, y, 1.4, color)
+    s.text(tx + (3 if tx >= x else -3), ty + 2, label, 7, color, "start" if tx >= x else "end", weight=500, mono=True)
+
+
+# ---- Turntable
+@concept("grandcomp", "Turntable", "Grand complication", "A turntable built like a fine watch, where the tonearm is the retrograde hand.",
+         "At the end of the side the arm lifts and flies back to rest in one eased stroke: a retrograde hand returning to zero.",
+         "The tonearm sweeps an engraved scale of the side's tracks, like a retrograde hand; the subdials are the two VU meters; a power-reserve arc shows time left on the side.",
+         "Complication · Astrolabe · Orrery · Meridian · the Swiss railway clock · Revox machining", sprint=4, builds="Complication, Astrolabe, Orrery, Meridian")
+@deep("grandcomp",
+      states=("Playing, track 3", "Side end: retrograde return"),
+      thesis="The sprint-three Complication added watch dials to a turntable. This one makes the turntable itself the movement: the tonearm already sweeps an arc in time, so it becomes the watch's retrograde hand reading an engraved scale of the side's tracks, and its real return to rest at the end of a side is the retrograde fly-back. Nothing is a costume; every watch element is doing a turntable's job.",
+      chair="From three metres the silhouette is a silver dial plate, a black record and one bright arm crossing a fine engraved arc. The track numbers on the arc are about 12 mm tall on the object, roughly 40 mm on the 50-inch screen: legible.",
+      motion=[("Play", "Platter at a true 33⅓; the arm creeps inward with the groove, about 4 mm a minute."),
+              ("Track change", "The arm's tip crosses the next engraved index. Nothing flashes; the track subdial's blued hand steps once."),
+              ("Pause", "The arm lifts 3 mm (its shadow tightens); the platter coasts to rest with the label upright."),
+              ("Side end", "Retrograde: the arm lifts and returns to rest over 1.4 s, eased; the A/B aperture turns to B.")],
+      screens="Meters lives in the two subdials as true VU needles with 300 ms ballistics. The aperture at upper right is a window onto a rotating disc of modes: Now playing (title in fine type), Loudness (LUFS numerals), Spectrogram (a narrow strip). Scope stays in the full-screen mode.",
+      editions="Basic: silver engine-turned plate, blued hands. Premium: salmon dial, rhodium hands. Gold: black onyx plate, applied gold indices, gold hands.",
+      per_album="The engraved indices fall at the real radii of the side's track boundaries (groove radius from time), so every album engraves a different scale. Dial colour stays within the edition's three options; the label carries the cover.",
+      materials="Engine-turned (guilloché) silver dial plate with a faint sunray; heat-blued steel hands; machined aluminium arm; one large soft key from upper left so the guilloché catches light.",
+      risks=["Reads as a watch costume if indices and hands are decorative. Rule: every watch element must map to a turntable function (arm = hand, subdials = VU, reserve = side time).",
+             "The guilloché moiré at 4K: render the pattern as geometry with a mip-aware normal map and check on the TV from the chair.",
+             "Index crowding on albums with many short tracks: below 8 mm spacing, label only every other index."],
+      test="Render the side-end retrograde and a track change in EEVEE at 4K; judge both from the chair: is the scale legible, and does the return feel like a watch or like a glitch?")
+def _(s, st=0):
+    P, C, L = (205.0, -170.0), (0.0, 0.0), 236.0
+    s.rect(-200, -200, 460, 400, "#d6d6d2", r=14)
+    guilloche(s, 0, 0, 158, 194, "#a2a29e", 110, 0.3)
+    s.vinyl(0, 0)
+    b = side_bounds()
+    for i, f in enumerate(b):
+        x, y = stylus(P, C, L, side_r(f))
+        a = math.degrees(math.atan2(y - P[1], x - P[0]))
+        x0, y0 = P[0] + (L + 12) * math.cos(math.radians(a)), P[1] + (L + 12) * math.sin(math.radians(a))
+        x1, y1 = P[0] + (L + 20) * math.cos(math.radians(a)), P[1] + (L + 20) * math.sin(math.radians(a))
+        s.line([(x0, y0), (x1, y1)], "#2a2a2a", 0.9)
+        if i < len(SIDE_A):
+            xm, ym = P[0] + (L + 28) * math.cos(math.radians(a + 2.5)), P[1] + (L + 28) * math.sin(math.radians(a + 2.5))
+            s.text(xm, ym + 2.5, str(i + 1), 7, "#2a2a2a", "middle", weight=500)
+    a0 = math.degrees(math.atan2(stylus(P, C, L, side_r(0))[1] - P[1], stylus(P, C, L, side_r(0))[0] - P[0]))
+    a1 = math.degrees(math.atan2(stylus(P, C, L, side_r(1))[1] - P[1], stylus(P, C, L, side_r(1))[0] - P[0]))
+    pts = [(P[0] + (L + 12) * math.cos(math.radians(a0 + (a1 - a0) * k / 40)), P[1] + (L + 12) * math.sin(math.radians(a0 + (a1 - a0) * k / 40))) for k in range(41)]
+    s.line(pts, "#2a2a2a", 0.6)
+    frac = (b[2] + b[3]) / 2 if st == 0 else None
+    if frac is not None:
+        x, y = stylus(P, C, L, side_r(frac)); s.arm(P[0], P[1], x, y, "#e2e3e6", base_c="#b9b9b5")
+    else:
+        s.arm(P[0], P[1], 228, 40, "#e2e3e6", base_c="#b9b9b5")
+    for k, (cy0, lv) in enumerate(((60, 0.55), (140, 0.48))):
+        s.circ(214, cy0, 28, "#ecebe6", stroke="#3a3a3a", sw=0.6)
+        s.arc(214, cy0 + 6, 22, -50, 50, "#3a3a3a", 0.5)
+        s.arc(214, cy0 + 6, 22, 25, 50, "#b0201a", 1.2)
+        ang = -50 + 100 * (lv if st == 0 else 0.0)
+        x, y = polar(214, cy0 + 6, 22, ang); s.line([(214, cy0 + 6), (x, y)], "#1a1a1a", 0.8)
+        s.text(214, cy0 + 16, "L" if k == 0 else "R", 5, "#3a3a3a", "middle", mono=True)
+    s.rect(196, -110, 36, 16, "#1a1a1a", r=2)
+    s.text(214, -99, "A" if st == 0 else "B", 9, "#f2f2ee", "middle", weight=600)
+    s.arc(150, 150, 30, 200, 340, "#3a3a3a", 0.5)
+    s.arc(150, 150, 30, 200, 200 + 140 * (0.55 if st == 0 else 0.01), "#2a3fa0", 2.2)
+    callout(s, 150, 120, 120, 190, "reserve", "#5f5e5a")
+
+
+@concept("meridianii", "Turntable", "Meridian", "One graduated brass line through polished stone; the arm travels it.",
+         "Over twenty minutes the brass carriage creeps from the lead-in mark to the last index: the only movement besides the record.",
+         "A linear-tracking arm rides a brass rail inlaid flush in the stone; the rail is graduated with the side's track boundaries at their true radii, and the current track's marks are filled with a faint luminous fill.",
+         "Meridian · Astrolabe · Complication · the vertical turntable's linear arm · 2001", sprint=4, builds="Meridian, Astrolabe, Complication")
+@deep("meridianii",
+      states=("Early in the side", "Late in the side"),
+      thesis="Meridian was kept for its restraint: one line, one movement. Its risk was emptiness on a 50-inch screen. The refinement gives the line a job: it is a scale, graduated at the real radii where each track begins, so reading the carriage against it tells you where you are in the side. The stone and its reflection of one strip light fill the frame with material, not elements (design rule 2).",
+      chair="A black field, a black record, one warm line across both. The carriage (40 mm brass) is about 140 mm on screen. The graduations are fine; legibility comes from the filled marks of the current track.",
+      motion=[("Play", "Carriage advances along the rail with the groove; nothing else moves but the platter."),
+              ("Track change", "The carriage crosses a graduation; the luminous fill moves to the next track's marks over 2 s."),
+              ("Pause", "The carriage lifts 2 mm; its reflection in the stone separates from it."),
+              ("Side end", "The carriage glides back along the rail to the outer mark.")],
+      screens="A flush black-glass strip continues the rail beyond the plinth's right edge; Now playing in brass-coloured type sits in it. The other modes take over the same strip as a single line (Loudness as numerals, Meters as two bars) or go full-screen.",
+      editions="Basic: Nero Marquina black stone, brass. Premium: Verde Guatemala green stone, brass. Gold: black granite, gold-plated rail and carriage.",
+      per_album="Graduations at the album's real track-boundary radii; side A or B decides which set is engraved. The luminous fill takes the cover's dominant warm colour.",
+      materials="Polished stone with a long showroom-strip reflection; brushed brass rail flush to 0.1 mm; the record's sheen. Light: one strip from above-left, mirrored in the stone.",
+      risks=["Too empty on the screen: the stone must carry it. Test the strip reflection and the stone's veining at 4K; if bare, widen the plinth so the record sits left of centre with the strip screen at right.",
+             "A linear arm over the full diameter reads as a ruler. Keep the rail flush and the carriage small; the line is engraved, not a bar.",
+             "Luminous fill can look like a UI highlight: keep it below 15% of the brass's brightness."],
+      test="One EEVEE clip of a full side compressed to 20 s, plus one still at 4K judged from the chair for emptiness.")
+def _(s, st=0):
+    s.rect(-240, -190, 520, 380, "#0d0d0f", r=4)
+    s.poly([(-240, -120), (-140, -190), (-90, -190), (-190, -120)], "#ffffff", op=0.05)
+    s.line([(-240, 0), (240, 0)], "#c9a35a", 1.0)
+    s.vinyl(0, 0)
+    s.line([(-240, 0), (240, 0)], "#c9a35a", 0.6, op=0.65)
+    b = side_bounds()
+    for i, f in enumerate(b):
+        r = side_r(f)
+        cur = i in (2, 3)
+        for sx in (1, -1):
+            s.line([(sx * r, -5), (sx * r, 5)], "#e8c97a" if cur else "#c9a35a", 1.0 if cur else 0.6)
+    r = side_r((b[2] + b[3]) / 2 if st == 0 else 0.92)
+    s.rect(r - 10, -9, 40, 18, "#c9a35a", r=2)
+    s.rect(240, -12, 60, 24, "#050506", r=2)
+    s.text(246, 3, "03 SIGNAL DECAY", 5, "#c9a35a", mono=True)
+
+
+@concept("posterii", "Turntable", "Broadside", "The plinth is a reflective display set like a Swiss poster.",
+         "At a track change the plinth re-sets in a slow e-paper wipe; the record stays the composition's circle.",
+         "The whole plinth top is a matte reflective display (the kept reflective LCD), so the poster can honestly change: each track and each screen mode is a typographic layout in two inks drawn from the cover.",
+         "Poster deck · Type specimen · Colophon · Spine · reflective LCD (kept) · Rams", sprint=4, builds="Poster deck, Type specimen, Colophon")
+@deep("posterii",
+      states=("Now playing layout", "Loudness layout"),
+      thesis="You kept every typographic idea (Poster, Poster deck, Type specimen, Colophon, Spine) and dropped the deboss that could not change. The tension was honesty: printed type cannot re-set. A reflective display solves it without glow: it looks like paper in room light, refreshes slowly like e-paper, and makes every screen mode a poster. The record, the arm and the type are the only elements.",
+      chair="Large type: the title at about 60 mm cap height on the object, roughly 200 mm on screen. Two inks only. The record is the one dark circle.",
+      motion=[("Play", "Static type; the record turns. Elapsed time updates once a second in a small mono figure."),
+              ("Track change", "A slow vertical wipe (1.2 s) re-sets the layout, like e-paper refreshing."),
+              ("Pause", "The type stays; the record stops with the label upright; the time figure dims."),
+              ("Mode change", "Same wipe; the layout becomes that mode's poster.")],
+      screens="All five modes are layouts: Now playing (title, artist, track), Meters (two large needles drawn as rules), Scope (a single line figure), Spectrogram (the track as a band of bars across the plinth), Loudness (huge LUFS numerals).",
+      editions="Basic: black on paper white. Premium: two inks from the cover. Gold: black on warm grey with the title in metallic ink.",
+      per_album="Two inks from the cover's palette, contrast-checked; the grid stays fixed so albums differ by colour and words, never by layout chaos.",
+      materials="Reflective display with a paper-like matte; machined aluminium arm; a thin aluminium frame. Light: room light only; no backlight.",
+      risks=["A display plinth can read as a tablet. Keep it matte, unbacklit, with a visible paper grain and a 3 mm aluminium frame.",
+             "Long titles: a fixed type ramp with three sizes and a hyphenation rule, tested on the ten longest titles in your library.",
+             "Refresh wipes on every track can feel busy; limit to track changes and mode changes."],
+      test="Set the layout for twenty real album titles from your library as flat posters (no 3D) and judge the system before modelling.")
+def _(s, st=0):
+    s.rect(-200, -220, 420, 520, "#e9e7df")
+    ink, acc = "#151515", "#d8402a"
+    s.vinyl(10, -40)
+    s.line([(170, -190), (70, 60)], "#9a9a9a", 3)
+    s.circ(170, -190, 12, "#9a9a9a")
+    if st == 0:
+        s.text(-184, 182, "SIGNAL", 50, ink, weight=800); s.text(-184, 230, "DECAY", 50, acc, weight=800)
+        s.text(-184, 262, "THE LUNAR CHOIR — TELEMETRY", 9, ink, mono=True)
+        s.text(204, 262, "03 / 12   1:52", 9, ink, "end", mono=True)
+    else:
+        s.text(-184, 236, "−14.2", 96, ink, weight=800)
+        s.text(196, 236, "LUFS", 14, acc, "end", weight=700, mono=True)
+        s.text(-184, 266, "INTEGRATED · RANGE 6.1 LU · PEAK −1.0 dBTP", 8, ink, mono=True)
+    s.rect(-184, 276, 388, 1.2, ink)
+
+
+# ---- MiniDisc
+@concept("foldii", "MiniDisc", "Fold", "One sheet of anodised aluminium, folded once over the cartridge.",
+         "The cartridge slides under the upper leaf, the shutter opens beneath a round window, and the fold's hairline display lights its twelve segments.",
+         "The upper leaf has one round window over the disc; the fold's edge carries a hairline display that is the album's ledger (one segment per track) and its frame counter.",
+         "Fold · Rangefinder · Ledger · Glass stack · Rams and Braun", sprint=4, builds="Fold, Rangefinder, Ledger")
+@deep("foldii",
+      states=("Playing, track 3", "Inserting"),
+      thesis="Fold was the one MiniDisc idea kept for restraint; Rangefinder and Ledger were kept for counting. The refinement merges them: the fold is the only form, its edge the only display, and that display counts the album out like a frame counter. Seen from above, the fold reads as a change of finish (bead-blasted lower leaf, brushed upper leaf) and one bright edge.",
+      chair="Two greys and one line of light. The round window (44 mm) shows the turning disc and its pressed band; the hairline is 3 mm, about 10 mm on screen, enough for twelve segments.",
+      motion=[("Insert", "The cartridge slides in under the leaf, insert end first; the shutter opens; the disc spins up under the window."),
+              ("Play", "Disc turns; the current segment of the hairline fills slowly over the track."),
+              ("Track change", "The next segment begins to fill; the track number at the end of the line changes."),
+              ("Pause", "The hairline dims to 30%; the disc stops with its print upright in the window.")],
+      screens="The hairline carries the ledger and track number. The other modes appear on the hairline as a single line (Loudness as a bar, Meters as two short bars) or full-screen.",
+      editions="Basic: natural anodised aluminium. Premium: graphite anodised. Gold: champagne anodised with the window ring polished.",
+      per_album="Segment lengths proportional to track lengths; the cartridge's own edition and colour come from the MiniDisc editions.",
+      materials="Bead-blasted lower leaf, brushed upper leaf, a sharp radius at the fold catching a highlight; the window ring diamond-cut. Light: a broad soft key raking along the fold.",
+      risks=["A fold is hard to read in plan. Test the two-finish contrast and the fold highlight at 4K; if weak, add a 0.5 mm shadow line where the leaf lifts.",
+             "The window hides the label: deliberate, the disc is the art here; check that the pressed band reads in the 44 mm window.",
+             "Minimal can mean empty: show it large, the cartridge at about a third of the screen."],
+      test="Model just the fold and window in Blender (an hour), render top-down at 4K under two lights, and judge legibility of the fold and hairline.")
+def _(s, st=0):
+    s.rect(-140, -110, 280, 220, "#e4e3df")
+    s.rect(-110, -80, 220, 160, "#a9adb2", r=3)
+    s.dots(-106, -76, 55, 40, 4, 0.5, "#9da1a6", op=0.6)
+    if st == 0:
+        s.md(-36, -10, "#c9ccd1")
+    else:
+        s.md(-36, 30, "#c9ccd1")
+    s.rect(-110, -80, 220, 92, "#c3c6ca", r=3)
+    for k in range(18):
+        s.line([(-110, -76 + k * 5), (110, -76 + k * 5)], "#d4d7da", 0.4, op=0.7)
+    cx = -36 + 33
+    s.circ(cx, -30, 22, "#b9bcc0", stroke="#e8e9eb", sw=1.4)
+    if st == 0:
+        s.circ(cx, -30, 20.5, "#c9cbd0")
+        s.circ(cx, -30, 17, "none", stroke="#ff6ad8", sw=6, op=0.3)
+        s.circ(cx, -30, 5, "#8a8d92")
+    s.rect(-110, 10, 220, 3, "#1a1a1a", r=1.5)
+    tot, acc = sum(TRACKS), 0
+    for i, t in enumerate(TRACKS):
+        x0 = -104 + 190 * acc / tot; acc += t; x1 = -104 + 190 * acc / tot - 1.2
+        on = 1 if (st == 0 and i < 2) else (0.5 if st == 0 and i == 2 else 0)
+        if on:
+            s.rect(x0, 10.6, (x1 - x0) * on, 1.8, "#f2f2ee", r=0.8)
+    s.text(104, 13, "03" if st == 0 else "--", 4, "#f2f2ee", "end", mono=True)
+    callout(s, 60, 11.5, 100, 50, "hairline ledger")
+
+
+@concept("lensmd", "MiniDisc", "Pane", "Three panes of transparent display stacked over a ceramic plinth.",
+         "At a mode change the panes trade places: the one with the new mode rises to the top; their shadows show the reorder.",
+         "Each pane is a transparent display carrying one screen mode; their heights read from their shadows on the white ceramic, not from perspective.",
+         "Glass stack (MiniDisc, cassette) · Ceramic · Float glass · tinted glass", sprint=4, builds="Glass stack, Ceramic")
+@deep("lensmd",
+      states=("Now playing on top", "Spectrogram on top"),
+      thesis="Glass stack was kept twice; Float glass was dropped twice. The difference: the kept versions carried information, the dropped ones were just glass. So the panes earn their place as the screen modes themselves, and the critique of 'glassmorphism' is answered by making them real objects with thickness, green edges and shadows on a ceramic plinth, so depth reads in a top-down view through shadow alone.",
+      chair="A white ceramic slab, a cartridge, three clear rectangles with green edges and soft shadows. The top pane's type is legible; the others recede.",
+      motion=[("Play", "The cartridge's disc turns under the panes; the top pane's content updates."),
+              ("Track change", "The Now playing pane's text cross-fades over 600 ms."),
+              ("Mode change", "Panes reorder vertically over 900 ms; their shadows slide and sharpen or soften."),
+              ("Pause", "All panes drop 2 mm (shadows tighten); content dims.")],
+      screens="Three panes hold Now playing, Meters and Spectrogram; Loudness and Scope replace the lower panes when chosen.",
+      editions="Basic: porcelain white plinth. Premium: celadon. Gold: black basalt with gold standoffs.",
+      per_album="Pane tint takes a trace of the cover colour at the edges only.",
+      materials="Glazed ceramic plinth; low-iron glass with polished green edges; brushed steel standoffs. Light: a high soft key so pane shadows fall short and soft.",
+      risks=["Glass over the cartridge hides it: keep the panes over half the plinth, the cartridge uncovered.",
+             "Shadows as the only depth cue may be too subtle at 4K; test three shadow softnesses.",
+             "Transparent displays look like UI if the type is too bright: cap luminance and use the board's screen styles."],
+      test="A three.js sketch (the remix bench's first job): three panes, real shadows, the app's lighting, judged on the TV.")
+def _(s, st=0):
+    s.rect(-140, -100, 300, 200, "#f2f1ee", r=14)
+    s.md(-120, -34, "#c9ccd1")
+    order = ([("np", -10, -76), ("me", 10, -20), ("sp", -4, 36)] if st == 0 else [("sp", -10, -76), ("np", 10, -20), ("me", -4, 36)])
+    for k, (kind, x, y) in enumerate(reversed(order)):
+        h = 3 - k
+        s.rect(x + 6 * h, y + 6 * h, 130, 46, "#000", r=4, op=0.06 + 0.02 * h)
+    for k, (kind, x, y) in enumerate(reversed(order)):
+        s.rect(x, y, 130, 46, "#ffffff", r=4, op=0.45, stroke="#7fbfa6", sw=1.4)
+        if kind == "np":
+            s.text(x + 8, y + 16, "TELEMETRY", 9, "#1a1a1a", weight=600)
+            s.text(x + 8, y + 28, "03 SIGNAL DECAY  1:52", 5, "#3a3a3a", mono=True)
+        elif kind == "me":
+            for j in range(2):
+                s.rect(x + 8, y + 12 + j * 14, 80 - j * 12, 5, "#3a3a3a", r=1)
+        else:
+            for j in range(26):
+                hh = 6 + 20 * abs(math.sin(j * 0.6))
+                s.rect(x + 8 + j * 4.4, y + 40 - hh, 2.6, hh, "#d8553a", r=0.6)
+
+
+# ---- CD
+@concept("armillaryii", "CD", "Armillary", "The disc at the centre of a working armillary: three rings, three timescales.",
+         "Over the album the outer ring's pointer completes one turn; at each track the inner ring steps to the next engraved name.",
+         "A fixed horizon ring engraved with the track names; a meridian ring turning once per album; an inner ring turning once per track. The disc is the sun.",
+         "Armillary · Little orrery · Astrolabe · Complication · brass", sprint=4, builds="Armillary, Little orrery, Astrolabe")
+@deep("armillaryii",
+      states=("Track 3", "Track 9"),
+      thesis="The celestial ideas (Orrery, Astrolabe, Little orrery, Armillary) were kept across every sprint, but each was decoration around the disc. The refinement gives each ring one clock: album, track and side, so the instrument is read, not admired. The horizon ring is the album's map in engraved names, which is information the cover never shows.",
+      chair="Thin brass ellipses round a bright disc. The horizon ring's names are small; the reading at a glance comes from the meridian pointer's position against them.",
+      motion=[("Play", "Disc turns; the meridian ring turns at one revolution per album (about 50 minutes), imperceptibly."),
+              ("Track change", "The inner ring rotates to the next name over 2 s, eased."),
+              ("Pause", "Rings hold; the disc stops with its print upright."),
+              ("Album end", "The meridian pointer reaches its start again; the rings settle.")],
+      screens="Now playing is the horizon ring itself (names engraved, current one lit by a narrow warm light); other modes appear on a small elliptical brass-framed screen at the base.",
+      editions="Basic: brushed steel rings. Premium: brass. Gold: gold plate with a black lacquer base.",
+      per_album="Names engraved round the horizon at angles proportional to track lengths, so long tracks get wide arcs.",
+      materials="Thin brass bands with engraved scales, a black lacquer base, the disc's real diffraction. Light: a single warm key so the brass glints and the rainbow appears.",
+      risks=["Rings crossing the disc hide the cover print: keep rings outside r 62 mm in plan.",
+             "Engraved names too small: at most twelve names; for longer albums, numbers.",
+             "Three moving rings can feel busy: only the inner ring moves visibly, and only at track changes."],
+      test="A flat animated sketch of the three rings over one album, compressed to 30 s, to judge whether the timescales read.")
+def _(s, st=0):
+    s.rect(-150, -140, 300, 280, "#0f1116", r=6)
+    tot = sum(TRACKS)
+    acc = 0
+    for i, t in enumerate(TRACKS):
+        a = 360 * acc / tot; acc += t
+        x0, y0 = polar(0, 0, 112, a); x1, y1 = polar(0, 0, 120, a)
+        s.line([(x0, y0), (x1, y1)], "#c9a35a", 0.8)
+        xm, ym = polar(0, 0, 128, a + 360 * t / tot / 2)
+        s.text(xm, ym + 2, f"{i + 1:02d}", 5, "#e6c27a" if i == (2 if st == 0 else 8) else "#8a7448", "middle", mono=True)
+    s.circ(0, 0, 116, "none", stroke="#c9a35a", sw=1.2)
+    s.cd(0, 0)
+    pos = (sum(TRACKS[:2]) + 112) / tot if st == 0 else (sum(TRACKS[:8]) + 60) / tot
+    ellipse(s, 0, 0, 96, 34, "#c9a35a", 1.0, 0.9, pos * 360)
+    ellipse(s, 0, 0, 84, 60, "#c9a35a", 0.8, 0.8, (2 if st == 0 else 8) * 30 + 20)
+    x, y = polar(0, 0, 108, pos * 360)
+    s.circ(x, y, 3, "#f2d48a")
+
+
+@concept("colophonii", "CD", "Colophon", "A page of credits on a reflective display; the disc is its end mark.",
+         "When a track begins its credits are set as a paragraph, and the spinning disc closes it like the end mark of a magazine article.",
+         "The disc stands for the end mark (■) of the text, not a full stop at text size; credits come from MusicBrainz; when there are none, the page sets a plainer colophon from what Windows reports.",
+         "Colophon · Type specimen · Poster deck · Spine · Jewel case · reflective LCD (kept)", sprint=4, builds="Colophon, Type specimen, Jewel case")
+@deep("colophonii",
+      states=("With credits (MusicBrainz)", "Without credits (fallback)"),
+      thesis="Colophon was the wittiest keep, but the sketch quietly cheated: a 120 mm disc cannot be a full stop in readable text. As an end mark (the square that closes a magazine article) it is typographically correct at any size. The other honest question is data: Windows reports title, artist, album and track number, not credits. Credits need MusicBrainz, which the plan already uses for the artist's hometown; when it has none, the page degrades to a colophon set from what we do know.",
+      chair="A cream page, type at about 14 mm x-height on the object (around 45 mm on screen), a bright disc at the end of the last line.",
+      motion=[("Play", "Static page; the disc turns."),
+              ("Track change", "The paragraph re-sets in a slow wipe; the disc slides to the new end position over 1.2 s."),
+              ("Pause", "The disc stops with its print upright; the page stays."),
+              ("No data", "Fallback colophon, same grid, never an empty page.")],
+      screens="The page is the Now playing mode. Other modes take the page over as set type (Loudness figures in a table, a spectrogram as a printer's ornament band).",
+      editions="Basic: white stock, black ink. Premium: cream stock, two inks. Gold: grey stock, title in metallic ink.",
+      per_album="Credits per track from MusicBrainz; ink colour from the cover; catalogue number line.",
+      materials="Reflective display with paper grain; a thin frame; the disc's diffraction against matte type. Light: room light only.",
+      risks=["MusicBrainz coverage is uneven: test hit rates on your recent listening before committing.",
+             "Line breaking must leave room for the disc on the last line: a layout rule (the disc takes the last 130 mm of the final line, or a new line).",
+             "Slow wipes feel like e-paper; good, but limit to track changes."],
+      test="Pull credits for 30 recent tracks from MusicBrainz and set them as flat pages, including the fallbacks.")
+def _(s, st=0):
+    s.rect(-170, -120, 380, 250, "#f3efe6")
+    if st == 0:
+        lines = ["Signal Decay. Written by M. Arroyo and", "the Lunar Choir. Produced by T. Okafor.", "Recorded at Ground Station, Lisbon;", "mastered for the long exposure"]
+    else:
+        lines = ["Signal Decay. Track three of twelve,", "from Telemetry, by The Lunar Choir,", "2026"]
+    for i, t in enumerate(lines):
+        s.text(-150, -80 + i * 22, t, 14, "#1a1a1a", weight=400)
+    last_w = len(lines[-1]) * 7.2
+    s.cd(-150 + last_w + 70, -80 + (len(lines) - 1) * 22 - 4)
+    s.line([(-150, 104), (190, 104)], "#b4ab98", 0.5)
+    s.text(-150, 116, "LS-01  ·  TRACK 03 OF 12" + ("  ·  CREDITS: MUSICBRAINZ" if st == 0 else "  ·  NO CREDITS FOUND"), 6, "#8a8478", mono=True)
+
+
+# ---- Cassette
+@concept("movementii", "Cassette", "Movement", "A cassette transport finished like a fine watch movement.",
+         "The capstan flywheel turns steadily like a balance wheel while the two hubs drift apart in speed as the tape moves.",
+         "Real deck parts with watchmaking finishes: a perlage main plate, Côtes de Genève bridges with openings over the hubs, ruby jewels at every pivot, and the capstan flywheel shown as the balance.",
+         "Movement · Reel wheel · Reel-out · Complication · Revox", sprint=4, builds="Movement, Reel wheel, Reel-out")
+@deep("movementii",
+      states=("Start of side", "End of side"),
+      thesis="Movement was kept because it is authentic: a cassette deck is a small machine, and fine watchmaking is the vocabulary of small machines made beautiful. The refinement removes invention: every visible part is a real transport part (hubs, capstan, pinch roller, flywheel, guides), and only the finish is horological. The flywheel is the hero: it turns at constant speed, like a balance, while the hubs change speed with the tape packs.",
+      chair="A silver plate with fine stripes and circles, two dark hub openings, one large spoked flywheel, red jewel points. The flywheel's motion reads from across the room.",
+      motion=[("Play", "Flywheel constant; hubs at v/r, the supply hub slowing and the take-up hub speeding as the packs change."),
+              ("Track change", "No mechanical event; the small sapphire window updates the title."),
+              ("Pause", "Pinch roller lifts 1 mm; flywheel coasts down over 3 s."),
+              ("Side end", "Auto-reverse: the head carriage rotates 180° with a soft click; hubs reverse.")],
+      screens="A sapphire window at the plate's edge shows Now playing; Meters as two subdials on a bridge; other modes full-screen.",
+      editions="Basic: rhodium plate and bridges. Premium: ruthenium (dark grey) with gold engraving. Gold: rose-gold plating with blued screws.",
+      per_album="Tape pack sizes follow the album's real length (the packs on cassette_model.py conserve area); the engraved bridge text carries title and artist.",
+      materials="Perlage plate, Côtes de Genève bridges, ruby jewels, blued screws, polished bevels (anglage). Light: a small hard key so the bevels glint, plus a broad fill.",
+      risks=["Busy surface: restrict to three finishes and symmetric bridges; no fake gears.",
+             "Perlage and stripes moiré at 4K: geometry or normal maps tested on the TV.",
+             "The cassette itself disappears under bridges: openings must show both hubs and the window."],
+      test="Model the plate, two bridges and flywheel only; render the hub-speed difference over a compressed side.")
+def _(s, st=0):
+    s.rect(-110, -90, 220, 190, "#cfd0d2", r=10)
+    for i in range(10):
+        for j in range(8):
+            s.circ(-100 + i * 22, -80 + j * 24, 9, "none", stroke="#e6e7e9", sw=0.5, op=0.7)
+    s.cass(-50.2, -70, "#d9dadc")
+    sup, take = (13.0, 6.0) if st == 0 else (6.0, 13.0)
+    for hx, rr_ in ((-21.25, sup), (21.25, take)):
+        s.circ(hx, -36.5, rr_, "#5a3a24", op=0.6)
+        s.circ(hx, -36.5, 2.2, "#b0102a")
+    s.poly([(-100, 0), (100, 0), (90, 18), (-90, 18)], "#e2e3e5")
+    for k in range(4):
+        s.line([(-96, 3 + k * 4), (96, 3 + k * 4)], "#cfd0d2", 1.2)
+    s.circ(52, 58, 30, "none", stroke="#b9bbbe", sw=4)
+    for k in range(6):
+        x, y = polar(52, 58, 28, k * 60 + (0 if st == 0 else 22))
+        s.line([(52, 58), (x, y)], "#b9bbbe", 2)
+    s.circ(52, 58, 2.4, "#b0102a")
+    s.circ(-52, 58, 6, "#9a9da2"); s.circ(-52, 58, 1.8, "#b0102a")
+    for x, y in ((-100, -80), (100, -80), (-100, 90), (100, 90)):
+        s.circ(x, y, 3, "#2a3fa0")
+    s.rect(-90, 30, 70, 14, "#0c0c0e", r=2)
+    s.text(-86, 40, "03 SIGNAL DECAY", 4.5, "#d9dadc", mono=True)
+    callout(s, 52, 28, 96, 20, "flywheel")
+
+
+@concept("lithophane", "Cassette", "Lithophane", "White porcelain that reveals the music when lit from within.",
+         "The spectrogram glows through the thin porcelain beside the cassette, soft and warm, and fades when paused.",
+         "Thin areas of the porcelain body are a lithophane: invisible in room light, they show the Spectrogram or Meters as soft light when the display behind them is on. The cassette sits under a domed glass lens.",
+         "Ceramic · Spine · Glass stack · acrylic glow · your lighting studies", sprint=4, builds="Ceramic, Spine, Glass stack")
+@deep("lithophane",
+      states=("Playing: spectrogram glows", "Paused: plain porcelain"),
+      thesis="Ceramic was kept for calm; Spine for type; Glass stack for information. A lithophane joins them honestly: porcelain thin enough to pass light is an old, real technique, and here it lets the screen modes exist without a screen. In room light the object is plain white ceramic with a lens and one line of fired type; when music plays, the music appears in the material.",
+      chair="A white form, a lens, a soft warm glow to one side. The glow's shape (the spectrogram's bands) reads; its detail does not need to.",
+      motion=[("Play", "Hubs turn under the lens; the glow follows the spectrogram with a slow 2 s smoothing (design rule 1)."),
+              ("Track change", "The glow fades out over 1 s and back in for the new track."),
+              ("Pause", "The glow fades to nothing; the object is just porcelain."),
+              ("Mode change", "The lithophane area shows Meters as two soft vertical glows instead.")],
+      screens="Spectrogram and Meters glow through the porcelain; Now playing is the fired spine type (title only, set large along the long side); Loudness and Scope go full-screen.",
+      editions="Basic: porcelain white. Premium: celadon glaze. Gold: black basalt (unglazed) with the lens ring in gold; the glow passes through a thin porcelain inlay.",
+      per_album="The fired spine type carries the title; the glow takes a warm tint from the cover.",
+      materials="Porcelain with a satin glaze, a domed glass lens, anodised hub caps; light transmission through 2 mm porcelain. Light: soft room key; the glow is the only emissive.",
+      risks=["A lithophane is low resolution by nature: design the modes for soft shapes, not detail.",
+             "A glow on mini-LED blooms: keep peak low and the area large.",
+             "Changing fired type is not physical: the spine type stays the album title, never per-track."],
+      test="A Cycles test of light through 2 mm porcelain with a simple bar pattern behind, judged on the TV at night and in day light.")
+def _(s, st=0):
+    s.rect(-150, -80, 300, 160, "#f3f2ef", r=26)
+    s.rect(-130, -50, 120.4, 84, "#ffffff", r=14, op=0.6, stroke="#d9d8d4", sw=1)
+    s.cass(-120.2, -41.9, "#ececea")
+    for hx in (-91.25, -48.75):
+        s.circ(hx, -8.4, 6, "#c2502a")
+    if st == 0:
+        for j in range(22):
+            hh = 14 + 46 * abs(math.sin(j * 0.45)) * math.exp(-j / 30)
+            s.rect(14 + j * 5.6, 30 - hh, 4.2, hh, "#ffb46a", r=1.5, op=0.35)
+        s.glow(70, 0, 70, "#ffb46a", 0.25)
+    s.text(-130, 64, "TELEMETRY", 9, "#a9a8a4", weight=600)
+
+
+@concept("loomii", "Cassette", "Signature", "The tape draws the album's signature through a ring of pins.",
+         "Across the album the tape is led from pin to pin, one pin per track, so the finished figure is a signature unique to that album.",
+         "Polished steel pins on a black anodised field, one per track at an angle set by the album's running time; a moving guide leads the tape to the next pin at each track change.",
+         "Loom · Reel-out · Armillary · Spine", sprint=4, builds="Loom, Reel-out")
+@deep("loomii",
+      states=("Track 3", "Album complete"),
+      thesis="Loom was kept, but as string art it risked craft. The refinement makes the figure mean something: each pin is a track at its true position in the album's time (like the Armillary's names), so the drawing is the album's shape, and two albums never draw the same figure. Black anodised field and polished pins keep it an instrument, not a craft.",
+      chair="A black field, a ring of bright points, a fine brown line building a figure. By the end of the album the figure is complete and reads as a single mark.",
+      motion=[("Play", "Hubs turn; the tape runs along the current chord."),
+              ("Track change", "The guide carries the tape to the next pin over 3 s; a new chord appears."),
+              ("Pause", "Tape stops; the figure holds."),
+              ("Album end", "The last chord closes the figure; it stays until the next album.")],
+      screens="Now playing in fine type round the pin ring (track names at their pins); other modes on a slim screen under the field.",
+      editions="Basic: black anodised, steel pins. Premium: graphite with brass pins. Gold: black with gold pins and gold-tinted tape guide.",
+      per_album="Pin angles from cumulative track times; the figure's chords join each pin to the pin of the track that follows by a fixed step, so the shape is the album's.",
+      materials="Black anodised aluminium, polished steel pins, the tape's oxide brown. Light: a low raking key so pins throw small shadows.",
+      risks=["Real tape cannot be routed arbitrarily: the figure is drawn by a guide on the field (a visual tape), which must be stated honestly in the model.",
+             "Twelve chords can look like a doodle: fixed step rule, symmetric pin ring, hairline weight.",
+             "Albums with three tracks give weak figures; minimum of six pins (sub-dividing long tracks)."],
+      test="Generate the figure for twenty real albums as flat line drawings and judge whether they read as signatures.")
+def _(s, st=0):
+    s.rect(-170, -150, 340, 300, "#101012", r=6)
+    tot, acc, pins = sum(TRACKS), 0, []
+    for t in TRACKS:
+        pins.append(polar(0, -10, 120, 360 * acc / tot)); acc += t
+    n = 3 if st == 0 else len(pins)
+    order = [(k * 5) % len(pins) for k in range(n + 1)]
+    s.line([pins[i] for i in order], "#7a4a2a", 1.0)
+    for i, (x, y) in enumerate(pins):
+        s.circ(x, y, 3.2, "#d9dadc")
+        xm, ym = polar(0, -10, 134, 360 * sum(TRACKS[:i]) / tot)
+        s.text(xm, ym + 2, f"{i + 1:02d}", 5, "#8a8a8a", "middle", mono=True)
+    s.cass(-50.2, 100, "#1c1c1e")
+
+
 # ---------------------------------------------------------------- the board
 CSS = (".study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}"
        ".card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}")
+CSS_DEEP = (".studies.deep{grid-template-columns:repeat(auto-fill,minmax(520px,1fr))}"
+            ".card .states{display:grid;grid-template-columns:1fr 1fr;gap:8px}"
+            ".card .states figure{margin:0}.card .states figcaption{font-size:11.5px;color:var(--dim);margin-top:4px}"
+            ".card .thesis{margin:0;color:var(--dim);font-size:14.5px}"
+            ".card details{font-size:14px;color:var(--dim)}.card details summary{cursor:pointer;color:var(--ink);font-weight:600}"
+            ".card dl{margin:6px 0 0}.card dt{font-weight:600;color:var(--ink);margin-top:10px}.card dd{margin:2px 0 0}"
+            ".card dd ul{padding-left:18px;margin:2px 0}"
+            "@media (max-width:640px){.studies.deep{grid-template-columns:1fr}}")
+
+
+def deep_card(c, d):
+    e = html.escape
+    figs = []
+    for st, label in enumerate(d["states"]):
+        sk = S("#e9e8e4"); c["draw"](sk, st)
+        figs.append(f'<figure>{sk.svg()}<figcaption>{e(label)}</figcaption></figure>')
+    motion = "".join(f"<li><b>{e(k)}:</b> {e(v)}</li>" for k, v in d["motion"])
+    risks = "".join(f"<li>{e(r)}</li>" for r in d["risks"])
+    rows = [("From the chair", e(d["chair"])), ("Motion", f"<ul>{motion}</ul>"), ("Screen modes", e(d["screens"])),
+            ("Editions", e(d["editions"])), ("Per album", e(d["per_album"])), ("Materials and light", e(d["materials"])),
+            ("Risks", f"<ul>{risks}</ul>"), ("The test that settles it", e(d["test"]))]
+    dl = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
+    return f'''      <div class="card study" data-sid="concept-{c["key"]}">
+        <div class="states">{"".join(figs)}</div>
+        <h3>{e(c["name"])} · {c["medium"]}</h3>
+        <p class="hook">{e(c["hook"])}</p>
+        <p class="thesis">{e(d["thesis"])}</p>
+        <ul><li><b>Hero moment:</b> {e(c["hero"])}</li><li><b>The trick:</b> {e(c["trick"])}</li></ul>
+        <details><summary>Full concept</summary><dl>{dl}</dl></details>
+        <div class="meta"><b>Builds on:</b> {e(c["builds"])}<br><b>Crosses:</b> {e(c["crosses"])}</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
+      </div>
+'''
 
 
 def card(c):
+    if c["key"] in DEEP:
+        return deep_card(c, DEEP[c["key"]])
     s = S("#e9e8e4")
     c["draw"](s)
     li = f'<li><b>Hero moment:</b> {html.escape(c["hero"])}</li><li><b>The trick:</b> {html.escape(c["trick"])}</li>'
@@ -1355,7 +1853,9 @@ def card(c):
 
 
 SPRINTS = {
-    3: ("studies-concepts", "Concepts · sprint three",
+    4: ("studies-concepts", "Concepts · sprint four",
+        "Fewer ideas, argued. Each card synthesises the keeps of all three sprints for its medium and makes the case: why it works, how it reads from the chair, its motion in each state, where the screen modes live, editions, what changes per album, materials and light, and the risks with the test that would settle them. Two sketches show two states. Open Full concept for the argument."),
+    3: ("studies-concepts-3", "Concepts · sprint three",
         "High end and restrained, built on your sprint-two keeps: celestial and horological instruments (Astrolabe, Little orrery), refined type (Poster deck, Type specimen), glass (Glass stack) and one sculptural gesture (Cantilever). The craft props and novelty mechanics you dropped are gone; no wood, per the plan."),
     2: ("studies-concepts-2", "Concepts · sprint two",
         "Built on your sprint-one keeps. They leaned toward crafted physical objects (brass, lacquer, lenses, a camera), layers and glass, queues you can see, type set like a poster, and mechanisms made big; the drops leaned toward light used as a clock, lab and car instruments, game handhelds and busy tech patterns. Each card names what it builds on."),
@@ -1377,7 +1877,7 @@ def section():
         for m in ("Turntable", "MiniDisc", "CD", "Cassette"):
             cs = [c for c in CONCEPTS if c["medium"] == m and c["sprint"] == n]
             if cs:
-                out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies">\n')
+                out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies{" deep" if n >= 4 else ""}">\n')
                 out += [card(c) for c in cs]
                 out.append("    </div>\n")
         out.append("  </section>\n\n")
@@ -1395,6 +1895,8 @@ if __name__ == "__main__":
         b = b.replace(anchor, section() + "\n\n" + anchor)
         b = b.replace('<a href="#studies-readers">Readers</a>', '<a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a>')
         b = b.replace("</style>", CSS + "\n</style>", 1)
+    if CSS_DEEP not in b:
+        b = b.replace("</style>", CSS_DEEP + "\n</style>", 1)
     keys = [c["key"] for c in CONCEPTS]
     assert len(keys) == len(set(keys))
     open(BOARD, "w", encoding="utf-8").write(b)
