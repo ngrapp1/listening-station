@@ -28,7 +28,7 @@ One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
   - Constant-Q spectrum, about 10 octaves, 24 bins per octave
 - **Signal path:** report the device mix format (rate, bit depth). "Locked" means the device is at 44.1 kHz, so Spotify is not being resampled. The source rate is inferred, not read; say so in the UI wording.
 - **Track cache:** per-track analysis stored in the app data folder, keyed by artist + title + album + duration. Holds the spectrogram columns, the per-revolution groove data and loudness summary. Seeks and skips leave marked gaps that later plays fill.
-- **Command endpoint:** HTTP + WebSocket on `127.0.0.1` only. Commands: `play`, `pause`, `next`, `previous`, `face <name>`, `face next`, `label_size <0..1>`, `dim`, `wake`. This is the single control surface for the dial now and for voice later.
+- **Command endpoint:** HTTP + WebSocket on `127.0.0.1` only. Commands: `play`, `pause`, `next`, `previous`, `reader <name>`, `reader next`, `screen <mode>`, `label_size <0..1>`, `dim`, `wake`. This is the single control surface for the dial now and for voice later.
 
 ### Frontend (the faces)
 
@@ -161,19 +161,34 @@ Expect every visual value to be wrong at first. Nothing visual is hard-coded.
 - **Reference frames.** A key saves a 4K screenshot with the active preset embedded, so a look can be restored exactly.
 - **Check:** change any parameter from the tablet and see it on the TV within one frame; restart and the value persists; switching presets A/B takes under 100 ms.
 
-## 4. The faces
+## 4. The readers
 
-All share one engine and one disc renderer where relevant.
+(Owner decision, 7 October 2026; replaces the seven faces.) The display shows one **reader**: a device that reads one medium, the way a turntable reads vinyl and a MiniDisc player reads a MiniDisc. The playing album is shown as that medium, held and turned by its reader. Everything that was a face is now either a reader or a screen mode.
 
-| Face | What it shows | Notes |
+**Core readers.** All share one engine; the disc readers share one disc renderer and the grating material.
+
+| Reader | Medium | Absorbs | Character |
+|---|---|---|---|
+| **Turntable** (default) | Vinyl | Cover, Sleeve, Lathe, Pressings (4a) | The groove cut from the signal, the label art turning, the tonearm options (3c); the most developed object |
+| **MiniDisc** | MiniDisc | | The cartridge in a reader with a window, its shutter opening, the disc turning; editions and the pressed band (4b) |
+| **CD** | Compact Disc | | The disc on show (after Vivia, SYITREN, Orion), the printed disc as the cover, the rainbow from the grating material |
+| **Cassette** | Compact Cassette | | Reels turning, tape running over the heads, the J-card as the art; the most kinetic |
+
+**More readers** join when they earn it on motion and visuals (owner, 7 October 2026). Candidates from the media studies: UMD, floppy, SD and other cards (a calm card-scanner reader, art framed, no motion), DAT, VMU. Each is judged as a study first.
+
+**Screen modes, on every reader.** Each reader carries a screen. The measurement views that were faces become modes of that screen, drawn in the chosen screen style (the screen studies):
+
+| Mode | Was | What it shows |
 |---|---|---|
-| **Cover** (default) | Album art as the rotating label of a near-full-height disc; groove cut from the signal; palette-tinted lacquer and ground | `label_size` controls how much of the disc is artwork |
-| **Sleeve** | Cover when paused: disc stopped with art upright, full metadata and signal format | Zero motion |
-| **Lathe** | Black lacquer cut live on first play, complete on replay; tonearm (per setting) as playhead; strobe ring | Strobe dots stand still when locked, drift when not |
-| **Scope** | Macro zoom of the Lathe: stylus path in the groove cross-section, which is the vectorscope rotated 45°, with phosphor-style persistence | Heavy temporal smoothing |
-| **Needle** | Two large VU meters with full engraved scales, true 300 ms ballistics | Scales and faces must fill the screen; no bare needles on black |
-| **Plate** | Constant-Q spectrogram painting across the full screen over the track's length | Shows the whole track at once on replay, from cache |
-| **Instrument** | LUFS (M/S/I), true peak, loudness range, correlation, spectrum, signal format | Dense, typographic, mastering-meter lineage |
+| Now playing | Sleeve's metadata | Title, artist, album, position, signal format |
+| Meters | Needle | Two VU meters with engraved scales, true 300 ms ballistics |
+| Scope | Scope | The vectorscope (stylus path rotated 45° on the turntable), phosphor-style persistence |
+| Spectrogram | Plate | Constant-Q spectrogram over the track's length; the whole track on replay, from cache |
+| Loudness | Instrument | LUFS (M/S/I), true peak, loudness range, correlation, spectrum, signal format |
+
+**Paused** is a state of every reader, not a face: the medium stops (a disc with its art upright), the screen shows full metadata, zero motion.
+
+**Editions.** Every medium has editions (basic, premium, gold, set by your own listening; details from artist data). Vinyl's editions are its pressings (4a). MiniDisc editions: design/media/minidisc_editions.py and minidisc_edition_studies.py.
 
 ### Disc renderer specifics
 
@@ -226,6 +241,10 @@ Each album is pressed in its own vinyl, the way special editions are. The pressi
 
 **Checks.** The same album produces a pixel-identical disc across restarts. Palette extraction returns the same colours for the same artwork. Every variant at default settings stays inside the stimulation caps. Frame time stays under 8 ms at 4K with the most expensive variant.
 
+## 4b. The pressed disc (MiniDisc and CD)
+
+An album ships as a pressed disc, whose pits run only as far as the programme. The recorded band ends at the radius the album's length reaches, r = sqrt(r0² + (r1² − r0²)·t / t_full), with a faint ring at each track gap, so no two albums' discs look alike. The band's colour is a reflection grating, d·|(L+V)·r̂| = mλ at the 1.6 µm track pitch, rendered in real time by design/media/grating.js.
+
 ## 5. Phases and acceptance checks
 
 Each phase ends with checks that can fail. Do not mark a phase done on self-report; show the evidence.
@@ -236,21 +255,25 @@ Each phase ends with checks that can fail. Do not mark a phase done on self-repo
 - The full tuning system from section 3b is working against the debug face: registry, live panel, presets, capture and replay, hot reload.
 - Check: a 1 kHz sine at −18 dBFS reads −18 dBFS ±0.1. Skipping a track in Spotify updates metadata within 1 s.
 
-**Phase 1 — Instrument renderer, Cover and Sleeve**
+**Phase 1 — The Turntable reader (was: Instrument renderer, Cover and Sleeve)**
 - Build the full instrument from section 3c in Night and Lit states, with the motion rules and checks from section 3d.
 - Check: rotation measured from a screen recording is 33⅓ rpm ±0.5%. Pause stops with art upright. No visible judder at the rim. Frame time under 8 ms at 4K.
 
-**Phase 2 — Lathe, cache and Scope**
+**Phase 2 — Lathe and cache on the Turntable; the Scope screen mode**
 - Check: second play of a track shows the full disc from second zero. A mono test file gives a vertical line in the Scope; an out-of-phase file gives a horizontal one.
 
 **Phase 2b — Pressings**
 - Palette extraction, all variants, deterministic assignment, manual re-press and pinning, per section 4a and its checks.
 
-**Phase 3 — Needle, Plate and Instrument**
+**Phase 3 — Meters, Spectrogram and Loudness screen modes (were Needle, Plate and Instrument)**
 - Check: integrated LUFS on EBU R128 test signals matches the reference values within 0.1 LU. VU needle reaches 99% of a step input in 300 ms ±10%.
 
+**Phase 3b — MiniDisc, CD and Cassette readers**
+- Each from its Blender model (glTF) with its medium's editions; the disc readers use the grating material.
+- Check: frame time under 8 ms at 4K with the most expensive edition; the medium's motion follows the audio clock as the platter does (3d).
+
 **Phase 4 — Control**
-- Command endpoint live; Surface Dial mapped to it (rotate = label size or volume, press = play/pause, press-and-rotate = face).
+- Command endpoint live; Surface Dial mapped to it (rotate = label size or volume, press = play/pause, press-and-rotate = reader).
 - Idle dimming.
 - Check: every command works with the app unfocused and another window in front.
 
