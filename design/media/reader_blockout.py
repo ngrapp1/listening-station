@@ -135,6 +135,8 @@ def seat_cartridge():
     ed.disc_face("ed_disc_print.png", False)
     sh = next(n for n in bpy.data.materials["md_shell"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     sh.inputs["Base Color"].default_value = (0.86, 0.86, 0.9, 1)
+    # Seated: the drive has slid the shutter open.
+    bpy.data.objects["md_shutter"].location.y = md.SHUTTER_TRAVEL * MM
     root = bpy.data.objects["minidisc"]
     root.location = R(MD_AT[0] + md.W / 2, MD_AT[1] + md.H / 2, (MD_Z[0] + MD_Z[1]) / 2 - 0.2) - Vector((0, 0, 0))
     return root
@@ -166,7 +168,15 @@ def motion():
     sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE"
     sc.eevee.use_raytracing = True
     sc.eevee.taa_render_samples = 16 if PREVIEW else 64
-    for name in ("md_shell", "md_substrate", "rd_glass"):
+    # EEVEE refracts through one clear layer well, not three: the window
+    # glass becomes a thin blended sheet so the shell and disc keep theirs.
+    g = bpy.data.materials["rd_glass"]; gb = next(n for n in g.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    gb.inputs["Transmission Weight"].default_value = 0.0; gb.inputs["Alpha"].default_value = 0.06; gb.inputs["Roughness"].default_value = 0.02
+    try:
+        g.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        pass
+    for name in ("md_shell", "md_substrate"):
         m = bpy.data.materials[name]
         for attr, val in (("use_raytrace_refraction", True), ("thickness_mode", "SLAB"), ("surface_render_method", "DITHERED")):
             try:
@@ -178,7 +188,7 @@ def motion():
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
     sc.camera = bpy.data.objects["cam_top"]
-    root, disc = bpy.data.objects["minidisc"], bpy.data.objects["md_disc"]
+    root, disc, sh = bpy.data.objects["minidisc"], bpy.data.objects["md_disc"], bpy.data.objects["md_shutter"]
     seated = root.location.copy()
     out = seated + Vector((0, -(md.H + 14) * MM, 0))
     F = 210
@@ -189,6 +199,7 @@ def motion():
             u = min(1, max(0, u)); return u * u * (3 - 2 * u)
         k = e((t - 0.2) / 1.2) - e((t - 5.6) / 1.2)
         root.location = out.lerp(seated, k); root.keyframe_insert("location", frame=f)
+        sh.location.y = md.SHUTTER_TRAVEL * MM * (e((t - 1.3) / 0.4) - e((t - 5.3) / 0.3)); sh.keyframe_insert("location", frame=f)
         spin = max(0.0, min(1.0, (t - 1.6) / 0.8)) * max(0.0, min(1.0, (5.4 - t) / 0.6))
         disc.rotation_euler.z = (disc.rotation_euler.z + spin * 2 * math.pi * 1.2 / 30) if f > 1 else 0
         disc.keyframe_insert("rotation_euler", frame=f)
