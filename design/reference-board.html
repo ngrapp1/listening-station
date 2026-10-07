@@ -1790,8 +1790,14 @@ render();
     // as a fine dot-matrix LCD (240 x 150 dots). Everything is drawn onto
     // the dot grid first, Japanese included, then each dot is lit or not.
     // The ink casts a faint shadow onto the reflector, as real LCD ink does.
+    // Drawn in device pixels: each dot is a whole number of screen pixels,
+    // so the grid stays pixel-aligned at any size (16 px per dot on a 4K TV).
     amber(ctx, s, t, T, p, since) {
-      const GW = 240, GH = 150, d = W / GW;
+      const GW = 240, GH = 150, c = ctx.canvas, dpr = window.devicePixelRatio || 1;
+      const cw = Math.round(c.clientWidth * dpr), chh = Math.round(c.clientHeight * dpr);
+      if (!cw || !chh) return;
+      if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!s.g) { s.g = document.createElement("canvas"); s.g.width = GW; s.g.height = GH; s.gx = s.g.getContext("2d", { willReadFrequently: true }); }
       const g = s.gx, K = "#000";
       g.clearRect(0, 0, GW, GH); g.fillStyle = K; g.strokeStyle = K; g.lineWidth = 1;
@@ -1821,18 +1827,21 @@ render();
       jp("再", 212, 99, 14); jp("生", 212, 121, 14);
       // Light the dots.
       const px = g.getImageData(0, 0, GW, GH).data;
-      const lit = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H / 2, W * 0.62);
+      const lit = ctx.createRadialGradient(cw / 2, chh * 0.45, cw * 0.04, cw / 2, chh / 2, cw * 0.62);
       lit.addColorStop(0, "#ff9e30"); lit.addColorStop(1, "#f07812");
-      ctx.fillStyle = lit; ctx.fillRect(0, 0, W, H);
-      const dot = d * 0.86, on = [];
+      ctx.fillStyle = lit; ctx.fillRect(0, 0, cw, chh);
+      // Integer pitch; the gap between dots is whole pixels too.
+      const P = Math.max(1, Math.floor(Math.min(cw / GW, chh / GH)));
+      const gap = P >= 3 ? Math.max(1, Math.round(P * 0.14)) : P - 1, D = P - gap;
+      const sh = P >= 4 ? Math.max(1, Math.round(P * 0.12)) : 0;
+      const ox = Math.floor((cw - GW * P) / 2), oy = Math.floor((chh - GH * P) / 2), on = [];
       ctx.fillStyle = "rgba(42,16,3,0.05)";
       for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-        if (px[(y * GW + x) * 4 + 3] > 110) on.push(x, y); else ctx.fillRect(x * d, y * d, dot, dot);
+        if (px[(y * GW + x) * 4 + 3] > 110) on.push(ox + x * P, oy + y * P); else ctx.fillRect(ox + x * P, oy + y * P, D, D);
       }
-      ctx.fillStyle = "rgba(120,40,0,0.22)";
-      for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i] * d + 0.6, on[i + 1] * d + 0.7, dot, dot);
+      if (sh) { ctx.fillStyle = "rgba(120,40,0,0.22)"; for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i] + sh, on[i + 1] + sh, D, D); }
       ctx.fillStyle = "#2a1003";
-      for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i] * d, on[i + 1] * d, dot, dot);
+      for (let i = 0; i < on.length; i += 2) ctx.fillRect(on[i], on[i + 1], D, D);
     },
 
     // After the cassette deck's "(ERROR 404)": a yellow-green graphic LCD.
