@@ -349,7 +349,7 @@ def motion(name, cfg):
                 except (AttributeError, TypeError):
                     pass
     sc.render.fps = 30
-    sc.render.resolution_x, sc.render.resolution_y = (640, 427) if PREVIEW else (1280, 853)
+    sc.render.resolution_x, sc.render.resolution_y = (640, 428) if PREVIEW else (1280, 854)
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
     sc.camera = bpy.data.objects["cam_hero"]
