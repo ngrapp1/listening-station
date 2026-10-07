@@ -17,3 +17,8 @@ design/renders/minidisc/edition_studies/*.png
 design/renders/minidisc/edition_studies/frames_*/
 design/renders/reader/*.png
 design/renders/reader/frames_*/
+design/renders/cassette/*.png
+design/renders/cassette/frames_*/
+design/renders/cd/*.png
+design/renders/cd/frames_*/
+design/renders/_queue.sh
