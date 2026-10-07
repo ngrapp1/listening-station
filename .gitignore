@@ -13,3 +13,7 @@ design/renders/minidisc/studies/frames_*/
 design/renders/minidisc/*.log
 design/renders/minidisc/editions/*.png
 __pycache__/
+design/renders/minidisc/edition_studies/*.png
+design/renders/minidisc/edition_studies/frames_*/
+design/renders/reader/*.png
+design/renders/reader/frames_*/
