@@ -62,6 +62,33 @@ def teardrop_window():
     return im.filter(ImageFilter.GaussianBlur(0.6))
 
 
+def shaped_window(shape):
+    """The teardrop's siblings, each from an owner image: a porthole and a
+    pill (the silver recorder), an octagon (the octagonal player), a D (the
+    D-shaped reader). The label covers the left of the disc and the shutter
+    its middle right, so the porthole, octagon and D sit in the clear upper
+    right; the pill runs past the shutter top to bottom."""
+    im = shell_canvas(); d = ImageDraw.Draw(im)
+    qx, qy = sxy(57.0, 55.6)                 # centre of the upper-right field
+    if shape == "porthole":
+        r = 10.6 * SPX
+        d.ellipse([qx - r, qy - r, qx + r, qy + r], fill=255)
+    elif shape == "pill":
+        w, h = 17.0 * SPX, 54.0 * SPX
+        x, cy = sxy(58.0, 0)[0], sxy(*DISC_C)[1]
+        d.rounded_rectangle([x - w / 2, cy - h / 2, x + w / 2, cy + h / 2], radius=w / 2, fill=255)
+    elif shape == "octagon":
+        hw, hh, c = 13.5 * SPX, 10.6 * SPX, 4.4 * SPX
+        x0, y0, x1, y1 = qx - hw, qy - hh, qx + hw, qy + hh
+        d.polygon([(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)], fill=255)
+    elif shape == "d":
+        r = 10.6 * SPX
+        ox = qx - 4 * SPX
+        d.pieslice([ox - r, qy - r, ox + r, qy + r], -90, 90, fill=255)
+        d.rectangle([ox - 10 * SPX, qy - r, ox, qy + r], fill=255)
+    return im.filter(ImageFilter.GaussianBlur(0.6))
+
+
 def turned_rings():
     """In-mould texture: fine concentric rings, 0.5 mm pitch, round the disc
     centre (a height map; white is raised)."""
@@ -98,6 +125,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     ring_window().save(os.path.join(OUT, "em_ring_window.png"))
     teardrop_window().save(os.path.join(OUT, "em_teardrop_window.png"))
+    for shape in ("porthole", "pill", "octagon", "d"):
+        shaped_window(shape).save(os.path.join(OUT, f"em_{shape}_window.png"))
     turned_rings().save(os.path.join(OUT, "em_turned_rings.png"))
     band, r = pressed_band()
     band.save(os.path.join(OUT, "em_pressed_band.png"))

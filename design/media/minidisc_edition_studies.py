@@ -252,6 +252,10 @@ VARIANTS = {
     # Premium: windows in opaque shells, embossing, foil.
     "p_teardrop": ("Premium", "Teardrop window", lambda: (shell((0.05, 0.05, 0.055), rough=0.3, transmission=0.0, coat=0.4, window="em_teardrop_window.png"),
                                                           pressed(), dress(shutter=(0.3, 0.31, 0.33), emblem=True), blind_emboss())),
+    # The teardrop's siblings (owner note: "several other shapes").
+    **{f"p_win_{k}": ("Premium", f"{k.capitalize()} window", (lambda k=k: (shell((0.05, 0.05, 0.055), rough=0.3, transmission=0.0, coat=0.4, window=f"em_{k}_window.png"),
+                                                                              pressed(), dress(shutter=(0.3, 0.31, 0.33), emblem=True), blind_emboss())))
+       for k in ("porthole", "pill", "octagon", "d")},
     "p_pearl": ("Premium", "Pearl", lambda: (turned_texture(shell((0.86, 0.85, 0.83), rough=0.22, transmission=0.0, coat=1.0, window="em_ring_window.png", film=420.0)),
                                              pressed(), dress(label="ed_label_tracklist.png", shutter=(0.3, 0.31, 0.33), emblem=True))),
     "p_holo": ("Premium", "Hologram foil", lambda: (shell((0.3, 0.3, 0.32)), pressed(), dress(shutter=(0.3, 0.31, 0.33), emblem=True), foil(True))),
