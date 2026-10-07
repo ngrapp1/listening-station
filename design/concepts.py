@@ -1024,6 +1024,315 @@ def _(s):
         s.rect(20 + k * 9, 44 - (k * 7) % 26, 5, (k * 7) % 26 + 4, "#d8553a", r=1)
 
 
+# ================================================================ sprint three
+# High end and restrained (owner, 7 October 2026: "high end and elegant, not
+# silly or goofy"). Built on the sprint-two keeps: Astrolabe, Little orrery
+# (celestial and horological instruments), Poster deck and Type specimen
+# (refined type), Glass stack (glass), Cantilever (one sculptural gesture).
+# No wood or nostalgia props (PLAN §3, rule 5).
+
+
+def ellipse(s, cx, cy, rx, ry, stroke, sw=0.6, op=1, rot=0):
+    s.items.append(f'<ellipse cx="{cx:.2f}" cy="{cy:.2f}" rx="{rx:.2f}" ry="{ry:.2f}" fill="none" stroke="{stroke}" stroke-width="{sw}" opacity="{op}" transform="rotate({rot} {cx:.2f} {cy:.2f})"/>')
+    s._ext(cx - rx, cy - rx, cx + rx, cy + rx)
+
+
+def guilloche(s, cx, cy, r0, r1, color, n=60, op=0.35):
+    """Engine-turned rosette: offset circles round the centre."""
+    for k in range(n):
+        a = 360 * k / n
+        ox, oy = polar(0, 0, (r1 - r0) / 2, a)
+        s.circ(cx + ox, cy + oy, (r0 + r1) / 2, "none", stroke=color, sw=0.35, op=op)
+
+
+def hand(s, cx, cy, r, a, color, w=1.2, tail=6):
+    x, y = polar(cx, cy, r, a); xt, yt = polar(cx, cy, tail, a + 180)
+    s.line([(xt, yt), (x, y)], color, w)
+
+
+def subdial(s, cx, cy, r, ground, ink, frac, hand_c):
+    s.circ(cx, cy, r, ground, stroke=ink, sw=0.5)
+    for k in range(12):
+        x0, y0 = polar(cx, cy, r - 3, k * 30); x1, y1 = polar(cx, cy, r - 0.8, k * 30)
+        s.line([(x0, y0), (x1, y1)], ink, 0.6)
+    hand(s, cx, cy, r - 4, frac * 360, hand_c, 1.0, 2)
+    s.circ(cx, cy, 1.4, hand_c)
+
+
+# ---- Turntable
+@concept("complication", "Turntable", "Complication", "The record as the main dial of a grand complication.",
+         "At a track change the track subdial's blued hand steps on; the reserve arc empties as the side runs down.",
+         "An engine-turned silver plinth with applied indices; subdials for track and elapsed time, a power-reserve arc for time left on the side; the record is the dial's centre.",
+         "Astrolabe · Little orrery · the Swiss railway clock · your camera's engraved rings", sprint=3, builds="Astrolabe, Little orrery")
+def _(s):
+    s.rect(-200, -200, 440, 400, "#d9d9d6", r=16)
+    guilloche(s, 0, 0, 160, 196, "#9a9a96", 90)
+    s.vinyl(0, 0)
+    subdial(s, 196, -110, 26, "#e6e6e2", "#3a3a3a", 2 / 12, "#2a3fa0")
+    subdial(s, 196, 110, 26, "#e6e6e2", "#3a3a3a", 0.42, "#2a3fa0")
+    s.arc(196, 0, 34, 200, 340, "#3a3a3a", 0.6)
+    s.arc(196, 0, 34, 200, 290, "#2a3fa0", 2.2)
+    s.text(196, 4, "RESERVE", 5, "#3a3a3a", "middle", mono=True)
+    s.arm(150, -170, 60, 92, "#cfd0d2", base_c="#bfbfbc")
+
+
+@concept("travertine", "Turntable", "Travertine", "A single block of stone, a bronze platter, one arm.",
+         "Raking light grazes the stone's pores and the turning bronze; nothing else moves.",
+         "A monolithic honed travertine plinth; a solid bronze platter; the cantilevered arm grows from a bronze post set into the stone. No screen on the object: the screen modes live beside it.",
+         "Cantilever · Pedestal · Brionvega and Rams restraint · raking lighting study", sprint=3, builds="Cantilever")
+def _(s):
+    s.rect(-210, -190, 430, 380, "#d8cbb4", r=4)
+    for k in range(140):
+        x, y = -200 + (k * 97) % 410, -180 + (k * 53) % 360
+        s.rect(x, y, 6 + k % 9, 1.2, "#bba98a", r=0.6, op=0.6)
+    s.circ(0, 0, 156, "#8a6a3e")
+    s.vinyl(0, 0)
+    s.circ(170, -150, 16, "#8a6a3e")
+    s.line([(170, -150), (100, -10), (62, 88)], "#8a6a3e", 3.4)
+    s.rect(52, 82, 20, 12, "#3a2a1a", r=2, rot=(60, 62, 88))
+
+
+@concept("imprint", "Turntable", "Imprint", "The title blind-debossed into a white plinth.",
+         "At a track change the raking light slides across and the new title appears in relief, as if pressed into the plinth.",
+         "Uncoated white plinth with the album set large and blind (no ink): it is legible only by light and shadow. The record is the composition's one dark form.",
+         "Poster deck · Type specimen · the blind emboss of the premium edition · raking light", sprint=3, builds="Poster deck, Type specimen")
+def _(s):
+    s.rect(-200, -220, 420, 520, "#f1efea")
+    s.vinyl(10, -40)
+    s.text(-184, 190, "SIGNAL", 54, "#e2dfd8", weight=800)
+    s.text(-182.6, 191.4, "SIGNAL", 54, "#ffffff", weight=800)
+    s.text(-184, 240, "DECAY", 54, "#e2dfd8", weight=800)
+    s.text(-182.6, 241.4, "DECAY", 54, "#ffffff", weight=800)
+    s.text(204, 276, "03 / 12", 10, "#b9b5ac", "end", mono=True)
+    s.line([(170, -190), (70, 60)], "#9a968e", 2.4)
+    s.circ(170, -190, 10, "#d8d5ce")
+
+
+@concept("glassdeck", "Turntable", "Glass deck", "The record beneath panes of low-iron glass.",
+         "A pane slides a hand's width at a track change, revealing the label, and settles back.",
+         "Three thick, polished-edge panes hover over the platter on steel standoffs, each etched with one screen mode; their green edges are the only colour.",
+         "Glass stack · tinted glass · Nothing plate", sprint=3, builds="Glass stack")
+def _(s):
+    s.rect(-200, -190, 460, 380, "#ececea", r=10)
+    s.vinyl(0, 0)
+    for (x, y, w, h) in ((-120, -170, 240, 90), (40, -40, 200, 120), (-160, 100, 220, 70)):
+        s.rect(x, y, w, h, "#ffffff", r=4, op=0.42, stroke="#7fbfa6", sw=1.6)
+        for cx, cy in ((x + 8, y + 8), (x + w - 8, y + 8), (x + 8, y + h - 8), (x + w - 8, y + h - 8)):
+            s.circ(cx, cy, 2.4, "#9a9da2")
+    s.text(-108, -146, "TELEMETRY", 14, "#1a1a1a", weight=600)
+    s.text(-108, -130, "03  SIGNAL DECAY  1:52", 7, "#3a3a3a", mono=True)
+    s.arm(200, -160, 64, 92, "#cfd0d2", base_c="#b9bbbe")
+
+
+@concept("meridian", "Turntable", "Meridian", "One brass line through black granite, and the arm runs along it.",
+         "The linear arm travels the inlaid meridian inward across the side, at the pace of the music.",
+         "A polished black granite slab with a single fine brass line inlaid through the spindle; the linear-tracking arm rides exactly on that line. One line, one movement.",
+         "Astrolabe's meridian · Crater's linear arm · 2001 black", sprint=3, builds="Astrolabe, Cantilever")
+def _(s):
+    s.rect(-230, -190, 460, 380, "#0e0e10", r=4)
+    s.line([(-230, 0), (230, 0)], "#c9a35a", 1.0)
+    s.vinyl(0, 0)
+    s.line([(-230, 0), (230, 0)], "#c9a35a", 0.6, op=0.6)
+    s.rect(96, -9, 40, 18, "#c9a35a", r=2)
+    s.glow(-80, -90, 70, "#ffffff", 0.06)
+
+
+# ---- MiniDisc
+@concept("planisphere", "MiniDisc", "Planisphere", "A star wheel in deep enamel around the cartridge.",
+         "The wheel turns once per album; the current track's star crosses the gold horizon window.",
+         "A rotating planisphere of deep blue enamel with gold stars at each track's position; the cartridge sits at the pole under glass.",
+         "Astrolabe · Little orrery · your deco objects' enamel and gold", sprint=3, builds="Astrolabe, Little orrery")
+def _(s):
+    s.circ(0, 0, 130, "#13205a")
+    for k in range(4):
+        s.circ(0, 0, 60 + k * 18, "none", stroke="#c9a35a", sw=0.3, op=0.5)
+    for i, a in enumerate(ticks_by_track()):
+        x, y = polar(0, 0, 104, a + 60)
+        s.circ(x, y, 2.6 if i == 2 else 1.6, "#f2d48a")
+    s.arc(0, 0, 118, -50, 50, "#c9a35a", 1.2)
+    s.md(-36, -34, "#b9c2cc")
+    s.circ(0, 0, 130, "none", stroke="#c9a35a", sw=2)
+
+
+@concept("sheet", "MiniDisc", "Specimen sheet", "The cartridge set like the plate in a fine book.",
+         "At a track change the bold weight moves down one line in the track list.",
+         "A cream two-ink page: the cartridge as the plate, the album set in a strict grid beside it, the current track in bold, a hairline rule between.",
+         "Type specimen · Poster deck · Rams typography", sprint=3, builds="Type specimen, Poster deck")
+def _(s):
+    s.rect(-110, -100, 300, 210, "#f3efe6")
+    s.md(-90, -60, "#c9ccd1")
+    s.line([(0, -70), (0, 80)], "#b4ab98", 0.5)
+    s.text(12, -58, "TELEMETRY", 13, "#1a1a1a", weight=700)
+    s.text(12, -46, "The Lunar Choir · 2026", 6, "#6a6458", weight=400)
+    for i, t in enumerate(("Orbit of the Quiet Moon", "Lagonda Nights", "Signal Decay", "Low Earth", "Carrier Wave", "Phosphor", "Ground Station")):
+        s.text(12, -28 + i * 11, f"{i + 1:02d}  {t}", 6, "#1a1a1a" if i == 2 else "#8a8478", weight=700 if i == 2 else 400, mono=False)
+    s.text(-90, 22, "Plate III", 5, "#8a8478", weight=400)
+
+
+@concept("floatmd", "MiniDisc", "Float glass", "The cartridge held between two thick plates of glass.",
+         "The disc turns in the cartridge, suspended in clear glass; the screen modes are etched into the upper plate.",
+         "Two low-iron glass plates, 10 mm each, with polished green edges and four steel standoffs; nothing else touches the cartridge.",
+         "Glass stack · tinted glass · Cantilever's restraint", sprint=3, builds="Glass stack")
+def _(s):
+    s.rect(-130, -100, 260, 200, "#e9eceb", r=4)
+    s.rect(-96, -76, 192, 152, "#ffffff", r=3, op=0.5, stroke="#7fbfa6", sw=2.2)
+    s.md(-60, -34, "#c9ccd1")
+    for cx, cy in ((-84, -64), (84, -64), (-84, 64), (84, 64)):
+        s.circ(cx, cy, 4, "#9a9da2", stroke="#6a6d72", sw=0.6)
+    s.text(22, -20, "TELEMETRY", 7, "#3a3a3a", weight=600)
+    s.text(22, -11, "03 · 1:52", 5, "#6a6a6a", mono=True)
+
+
+@concept("fold", "MiniDisc", "Fold", "One sheet of aluminium, one bend, holding the cartridge.",
+         "The cartridge slides into the fold and the sheet's edge lights a single line of type.",
+         "A single bead-blasted anodised sheet folded once to cradle the cartridge, the fold's edge carrying a hairline screen; Rams-like economy.",
+         "Cantilever · Rams and Braun · the titanium material study", sprint=3, builds="Cantilever")
+def _(s):
+    s.rect(-120, -90, 240, 180, "#e6e5e1")
+    s.rect(-90, -60, 180, 120, "#9fa3a8", r=2)
+    s.rect(-90, -60, 180, 34, "#b8bbbf", r=2)
+    s.md(-36, -40, "#c9ccd1")
+    s.rect(-80, 40, 160, 4, "#0c0c0d", r=2)
+    s.text(-78, 50, "TELEMETRY · 03 SIGNAL DECAY", 4.5, "#3a3a3a", mono=True)
+
+
+@concept("enamel", "MiniDisc", "Enamel", "A grand feu enamel dial with the cartridge as its centre.",
+         "A small seconds subdial turns quietly; applied gold indices mark the album's tracks round the window.",
+         "Deep enamel in the album's colour, applied gold indices (one per track), a small seconds and a date window for the track number.",
+         "Little orrery · Astrolabe · watchmaking", sprint=3, builds="Little orrery, Astrolabe")
+def _(s):
+    s.rect(-110, -110, 220, 220, "#0d2a24", r=110)
+    for a in ticks_by_track():
+        x, y = polar(0, 0, 92, a)
+        s.rect(x - 1.5, y - 7, 3, 14, "#d9b36a", r=0.6, rot=(a, x, y))
+    s.md(-36, -34, "#b9c2cc")
+    subdial(s, 0, 68, 14, "#0a221d", "#d9b36a", 0.62, "#d9b36a")
+    s.rect(54, -6, 18, 12, "#f3efe6", r=1)
+    s.text(63, 3, "03", 7, "#1a1a1a", "middle", mono=True)
+
+
+# ---- CD
+@concept("armillary", "CD", "Armillary", "The disc inside fine rings of an armillary sphere.",
+         "As the album plays the rings rotate slowly at different rates, so their crossings drift across the disc.",
+         "Seen from above, hairline brass rings become nested ellipses round the disc; one ring is the album, one the track, one the side.",
+         "Little orrery · Astrolabe · brass", sprint=3, builds="Little orrery, Astrolabe")
+def _(s):
+    s.rect(-140, -130, 280, 260, "#0f1116", r=6)
+    s.cd(0, 0)
+    for rx, ry, rot in ((96, 96, 0), (100, 44, 20), (100, 64, -35), (98, 30, 70)):
+        ellipse(s, 0, 0, rx, ry, "#c9a35a", 1.0, 0.9, rot)
+    s.circ(0, -96, 3, "#e6c27a")
+
+
+@concept("floatcd", "CD", "Float glass", "The disc turning between two plates of glass.",
+         "The disc seems to hang in clear space; its rainbow slides across the glass edges.",
+         "Two thick low-iron plates on steel standoffs; the disc clamps to a slim steel hub through the lower plate; one etched line of type.",
+         "Glass stack · tinted glass · Prism reader", sprint=3, builds="Glass stack")
+def _(s):
+    s.rect(-130, -120, 260, 240, "#ececea", r=4)
+    s.rect(-96, -96, 192, 192, "#ffffff", r=3, op=0.5, stroke="#7fbfa6", sw=2.2)
+    s.cd(0, -6)
+    for cx, cy in ((-84, -84), (84, -84), (-84, 84), (84, 84)):
+        s.circ(cx, cy, 4, "#9a9da2", stroke="#6a6d72", sw=0.6)
+    s.text(0, 82, "TELEMETRY  ·  03  SIGNAL DECAY", 5, "#3a3a3a", "middle", mono=True)
+
+
+@concept("gimbal", "CD", "Gimbal", "One polished ring holds the disc in the air.",
+         "The ring tilts a few degrees as the disc spins up and settles level when it plays.",
+         "A single mirror-polished steel ring on one slender arm, the disc held at its centre by a fine clamp, like a gyroscope at rest.",
+         "Cantilever · Pedestal · Little orrery", sprint=3, builds="Cantilever")
+def _(s):
+    s.rect(-140, -140, 300, 280, "#e8e6e1")
+    s.circ(0, 0, 74, "none", stroke="#b9bbbe", sw=6)
+    s.circ(0, 0, 74, "none", stroke="#ffffff", sw=1.4, op=0.8)
+    s.cd(0, 0)
+    s.line([(52, 52), (130, 120)], "#b9bbbe", 4)
+    s.circ(130, 120, 14, "#9a9da2")
+
+
+@concept("colophon", "CD", "Colophon", "The disc is the full stop of the album's colophon.",
+         "When a track begins its credits are set as a paragraph; the turning disc ends the last sentence.",
+         "A cream sheet of fine type: the credits of the current track, the disc as the final point, a hairline and the catalogue number below.",
+         "Type specimen · Poster deck · liner notes", sprint=3, builds="Type specimen")
+def _(s):
+    s.rect(-160, -120, 360, 250, "#f3efe6")
+    lines = ["Signal Decay. Written and produced by", "The Lunar Choir. Recorded at Ground", "Station, Lisbon. Mastered for the", "long exposure"]
+    for i, t in enumerate(lines):
+        s.text(-140, -80 + i * 22, t, 15, "#1a1a1a", weight=400)
+    s.cd(80, -14 + 3 * 22 - 4)
+    s.line([(-140, 96), (180, 96)], "#b4ab98", 0.5)
+    s.text(-140, 110, "LS-01  ·  TRACK 03 OF 12", 6, "#8a8478", mono=True)
+
+
+@concept("moonrise", "CD", "Moonrise", "The disc rises across a black lacquer field like the moon.",
+         "Over the album the disc travels one slow arc from horizon to horizon above a fine gold line.",
+         "A black lacquer panel, a single gold horizon line, the disc on a hidden carriage following an arc set by the album's length.",
+         "Little orrery · Astrolabe · 2001", sprint=3, builds="Little orrery, Astrolabe")
+def _(s):
+    s.rect(-240, -130, 480, 260, "#08080a", r=4)
+    s.arc(0, 140, 200, -80, 80, "#c9a35a", 0.4, 0.5)
+    s.line([(-230, 100), (230, 100)], "#c9a35a", 0.8)
+    s.cd(-70, -14)
+    for k in range(6):
+        s.circ(-200 + k * 80, -100 + (k * 37) % 50, 0.8, "#e6e6e6", op=0.6)
+
+
+# ---- Cassette
+@concept("movement", "Cassette", "Movement", "The cassette shown as a fine watch movement.",
+         "The hubs turn like a balance and gear train under polished bridges; ruby jewels sit at their axes.",
+         "Bridges with Côtes de Genève striping span the cassette, openings over the hubs, ruby jewels, blued screws; the tape path is the gear train.",
+         "Little orrery · Astrolabe · watchmaking · Rangefinder's finishing", sprint=3, builds="Little orrery, Astrolabe")
+def _(s):
+    s.rect(-90, -70, 180, 140, "#cfd0d2", r=8)
+    for k in range(8):
+        s.rect(-90, -70 + k * 17.5, 180, 9, "#e2e3e5", op=0.8)
+    s.cass(-50.2, -31.9, "#d9dadc")
+    for hx in (-21.25, 21.25):
+        s.circ(hx, 1.6, 11, "none", stroke="#9a9da2", sw=3)
+        s.circ(hx, 1.6, 2.2, "#b0102a")
+    for x, y in ((-80, -60), (80, -60), (-80, 60), (80, 60)):
+        s.circ(x, y, 3, "#2a3fa0")
+
+
+@concept("ceramic", "Cassette", "Ceramic", "White ceramic, a glass lens, nothing else.",
+         "Through the lens the hubs turn quietly in anodised caps, the only colour in the object.",
+         "A matte white ceramic body, a domed glass lens over the cassette, anodised hub caps in the album's colour, one hairline of type.",
+         "Glass stack · the ceramic material study · Rams", sprint=3, builds="Glass stack, Cantilever")
+def _(s):
+    s.rect(-90, -70, 180, 150, "#f2f1ee", r=22)
+    s.rect(-60, -40, 120.4, 84, "#ffffff", r=14, op=0.6, stroke="#d9d8d4", sw=1)
+    s.cass(-50.2, -31.9, "#ececea")
+    for hx in (-21.25, 21.25):
+        s.circ(hx, 1.6, 6, "#c2502a")
+    s.text(0, 64, "TELEMETRY", 5, "#8a8a86", "middle", mono=True)
+
+
+@concept("binary", "Cassette", "Binary", "The two hubs as a binary star.",
+         "Hairline orbits round each hub widen and narrow as the tape moves from one to the other.",
+         "Black lacquer with two engraved orbit systems centred on the hubs, their radii the tape packs; a fine brass bar is the tape between them.",
+         "Little orrery · Astrolabe · 2001", sprint=3, builds="Little orrery")
+def _(s):
+    s.rect(-150, -100, 300, 200, "#0b0b0d", r=6)
+    for hx, n in ((-60, 7), (60, 4)):
+        for k in range(n):
+            s.circ(hx, 0, 14 + k * 9, "none", stroke="#c9a35a", sw=0.4, op=0.7)
+    s.line([(-60, 0), (60, 0)], "#c9a35a", 0.8)
+    s.cass(-50.2, 40, "#1a1a1c")
+
+
+@concept("spine", "Cassette", "Spine", "The cassette set inside its own spine, writ large.",
+         "At a track change the spine's type re-sets around the cassette, which stays the composition's anchor.",
+         "The J-card's spine scaled to a wall: the title set vertically in a strict grid; the cassette is one block of the layout.",
+         "Type specimen · Poster deck · J-cards as album art", sprint=3, builds="Type specimen, Poster deck")
+def _(s):
+    s.rect(-120, -200, 240, 420, "#ece7dc")
+    s.text(-60, 190, "TELEMETRY", 58, "#1a1a1a", weight=800, rot=-90)
+    s.cass(-10, -150, "#e6e2d8")
+    s.text(-10, -70, "THE LUNAR CHOIR", 7, "#1a1a1a", mono=True)
+    s.text(-10, -58, "03  SIGNAL DECAY", 7, "#c2502a", mono=True)
+    s.line([(-10, -50), (100, -50)], "#1a1a1a", 0.5)
+
+
 # ---------------------------------------------------------------- the board
 CSS = (".study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}"
        ".card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}")
@@ -1046,7 +1355,9 @@ def card(c):
 
 
 SPRINTS = {
-    2: ("studies-concepts", "Concepts · sprint two",
+    3: ("studies-concepts", "Concepts · sprint three",
+        "High end and restrained, built on your sprint-two keeps: celestial and horological instruments (Astrolabe, Little orrery), refined type (Poster deck, Type specimen), glass (Glass stack) and one sculptural gesture (Cantilever). The craft props and novelty mechanics you dropped are gone; no wood, per the plan."),
+    2: ("studies-concepts-2", "Concepts · sprint two",
         "Built on your sprint-one keeps. They leaned toward crafted physical objects (brass, lacquer, lenses, a camera), layers and glass, queues you can see, type set like a poster, and mechanisms made big; the drops leaned toward light used as a clock, lab and car instruments, game handhelds and busy tech patterns. Each card names what it builds on."),
     1: ("studies-concepts-1", "Concepts · sprint one",
         "Ideas before models. Each card is a reader idea: the hook, its hero moment, the trick that makes it work, and the cards it crosses, with a flat top-down sketch (the TV's view) with the media at real size. Keep the ones worth building; a note on any card steers the next sprint. Only kept ideas go to 3D."),
