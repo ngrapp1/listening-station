@@ -12,7 +12,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud">MiniDisc v1 · live · <span id="info"></span></div>
+<div id="hud">MiniDisc v2 · live · real-time grating · <span id="info"></span></div>
 <script type="module">
 // The MiniDisc model rendered live with the app's stack (three.js WebGPU,
 // same as the Instrument face): a check of real-time fidelity, not a render.
@@ -20,6 +20,7 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { gratingMaterial } from "./grating.js";
 
 const canvas = document.getElementById("c");
 const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
@@ -60,10 +61,14 @@ scene.add(md);
 const disc = md.getObjectByName("md_disc");
 const shutter = md.getObjectByName("md_shutter");
 const root = md.getObjectByName("minidisc");
-// The recorded band: Blender's grating shader doesn't travel in glTF; the
-// live stand-in is the standard thin-film iridescence.
+// The recorded band: a real-time grating (grating.js), pressed to the album's
+// length with a ring at each track gap (Telemetry's track lengths).
 const data = md.getObjectByName("md_data");
-if (data) { Object.assign(data.material, { iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [300, 1100], metalness: 1, roughness: 0.16 }); data.material.color.setRGB(0.55, 0.55, 0.6); }
+const Q = new URLSearchParams(location.search);
+const grating = gratingMaterial({ tracks: [262, 247, 231, 198, 305, 214, 276, 189, 341, 258, 233, 294], strength: +(Q.get("s") ?? 6), lobe: +(Q.get("lobe") ?? 12) });
+if (Q.has("noshell")) md.traverse((o) => { if (o.isMesh && /shell/.test(o.name)) o.visible = false; });
+if (data) data.material = grating;
+const G = grating.userData.grating;
 document.getElementById("info").textContent = `travel ${root?.userData.shutter_travel_mm ?? "?"} mm · drag to orbit`;
 
 function resize() {
@@ -84,6 +89,10 @@ renderer.setAnimationLoop(() => {
   const e = open * open * (3 - 2 * open);
   shutter.position.copy(shutter0).add(new THREE.Vector3(0, 0, -travel * e));
   disc.rotation.y -= 0.002 + e * 0.12;
+  disc.getWorldPosition(G.centre.value);
+  G.axis.value.set(0, 1, 0).applyQuaternion(disc.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  G.light.value.copy(key.position).normalize();
+  G.lightPower.value = key.intensity / 2.2;
   controls.update();
   renderer.render(scene, camera);
 });
