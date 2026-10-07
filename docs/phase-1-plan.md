@@ -161,3 +161,12 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Rule:** every reader starts from a named owner image and keeps its form, colour and ground. Measured accuracy applies to the media only.
 - **New readers** (`design/media/readers_ref.py`): CD: Octagon (the white-and-violet octagonal player, arcs of light per track round the disc), Pocket (the saffron player with the red module), D (the D-shaped reader recording). Cassette: Gradient (the pink-to-lavender player), Recorder (the charcoal-and-orange recorder), Silver (the silver sci-fi recorder, porthole and pill windows over the hubs). Pioner and Deck stay.
 - **Window shapes** (owner note on the teardrop): porthole, pill, octagon and D windows, each from an owner image, on the premium graphite edition. The label and shutter cover most of the disc, so the windows live in the clear upper right.
+
+### 7 October 2026: readers as hybrids (owner direction)
+
+- **Set four** (`design/media/readers_ref2.py`, art `reader_art3.py`): six more readers, each from an owner image not used before: Bowl and Column (CD), Sampler and Salmon (cassette), Glow and Orange (MiniDisc).
+- **Owner direction:** cross any references, not only those about the medium. Forms, materials, lighting, devices and mechanisms combine freely, aiming for readers that are beautiful, clever, authentic and full-featured. This applies to every reader. Each design names the sources it crosses.
+- **MiniDisc hybrids** (`readers_ref3.py`): Tiles, TM, Field, Terrazzo, Lightbox, Breadboard.
+- **Turntable hybrids** (`readers_ref3.py`): Halo (Nothing plate × frosted acrylic × light ring), Crater (blue bowl × linear-tracking gantry), Terrazzo (stone and chrome × sampler tiles × VU), Lantern (backlit window × vertical turntable, face-on), Cobalt (one colour × fins × dot-matrix levels), Toybox. The record is the instrument model's turned 12-inch profile with a pressed label (`rd_tt_label.png`).
+- **CD and cassette hybrids** (`readers_ref4.py`, art `reader_art4.py`): Dial (Swiss railway clock: the disc is the face, one index per track), Prism (tinted glass × titanium × strip light × phosphor scope), Totem (Brionvega Totem wings in orange lacquer, VFD), Algol (Brionvega Algol in red lacquer, pillowed glass, scope), Lagonda (black glass dash, red LEDs, touch keys), Monolith (2001 slab, HAL's eye as play).
+- **Studio:** the light rig and floor now scale with the reader's size; at MiniDisc scale, big readers saw the lamps.

@@ -321,7 +321,12 @@ DESIGNS = {"octagon": octagon, "pocket": pocket, "dshape": dshape, "gradient": g
 
 def render(name, cfg):
     md.studio()
-    f = bpy.data.objects["studio_floor"]; f.location.z = -0.0002; f.scale = (2, 2, 1)
+    # The studio is sized for a MiniDisc; scale the rig with the reader so
+    # big readers (turntables) keep the same light and never see a lamp.
+    s = max(1.0, max(rd.D["W"], rd.D["H"]) * cfg.get("frame", (1.16, 0.0))[0] / 1.16 / 200.0)
+    for l in (o for o in bpy.data.objects if o.type == "LIGHT"):
+        l.location *= s; l.data.size *= s; l.data.energy *= s * s
+    f = bpy.data.objects["studio_floor"]; f.location.z = -0.0002; f.scale = (2 * s, 2 * s, 1)
     next(n for n in f.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*cfg["floor"], 1)
     sc = bpy.context.scene
     W, H, T = rd.D["W"], rd.D["H"], cfg["T"]
