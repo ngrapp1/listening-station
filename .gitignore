@@ -22,3 +22,5 @@ design/renders/cassette/frames_*/
 design/renders/cd/*.png
 design/renders/cd/frames_*/
 design/renders/_queue.sh
+design/renders/*.log
+design/renders/**/*.webp
