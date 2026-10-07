@@ -161,9 +161,9 @@ class S:
 CONCEPTS = []
 
 
-def concept(key, medium, name, hook, hero, trick, crosses):
+def concept(key, medium, name, hook, hero, trick, crosses, sprint=1, builds=None):
     def wrap(f):
-        CONCEPTS.append(dict(key=key, medium=medium, name=name, hook=hook, hero=hero, trick=trick, crosses=crosses, draw=f))
+        CONCEPTS.append(dict(key=key, medium=medium, name=name, hook=hook, hero=hero, trick=trick, crosses=crosses, draw=f, sprint=sprint, builds=builds))
         return f
     return wrap
 
@@ -640,6 +640,390 @@ def _(s):
     s.cass(-50.2, 30)
 
 
+# ================================================================ sprint two
+# Builds on the sprint-one keeps (owner verdicts, 7 October 2026): crafted
+# physical objects (Rangefinder, Deco case, Fresnel, Comb, Orrery,
+# Pedestal), layers and glass (Exploded, Glass stack), visible queues
+# (Conveyor), type and grids (Poster, Ledger, Grid wall), mechanisms made big
+# (Reel-out, Reel wheel), packaging as the reader (Jewel case).
+TRACKS = [262, 247, 231, 198, 305, 214, 276, 189, 341, 258, 233, 294]
+
+
+def polar(cx, cy, r, a):
+    return cx + r * math.sin(math.radians(a)), cy - r * math.cos(math.radians(a))
+
+
+def ticks_by_track(total=360.0):
+    tot, acc, out = sum(TRACKS), 0, []
+    for t in TRACKS:
+        out.append(total * acc / tot); acc += t
+    return out
+
+
+# ---- Turntable
+@concept("astrolabe", "Turntable", "Astrolabe", "A brass astrolabe laid over the record.",
+         "The pierced rete turns once per side; when a track's star pointer reaches the meridian, that track begins.",
+         "An engraved brass plate frames the record; the rete, a pierced ring with one star pointer per track, rotates slowly with the album's position.",
+         "Orrery's brass and readable album · Rangefinder's engraving · Brionvega", sprint=2, builds="Orrery, Rangefinder")
+def _(s):
+    s.circ(0, 0, 200, "#9c7a3e")
+    for r in (196, 186, 182):
+        s.circ(0, 0, r, "none", stroke="#5a4320", sw=0.8)
+    for k in range(72):
+        x0, y0 = polar(0, 0, 186, k * 5); x1, y1 = polar(0, 0, 196 if k % 6 == 0 else 191, k * 5)
+        s.line([(x0, y0), (x1, y1)], "#5a4320", 0.8)
+    s.vinyl(0, 0)
+    s.circ(0, 0, 168, "none", stroke="#d9b36a", sw=6)
+    for i, a in enumerate(ticks_by_track()):
+        a += 40
+        x, y = polar(0, 0, 168, a); xt, yt = polar(0, 0, 180, a)
+        s.poly([(x + 4 * math.cos(math.radians(a)), y + 4 * math.sin(math.radians(a))), (xt, yt), (x - 4 * math.cos(math.radians(a)), y - 4 * math.sin(math.radians(a)))], "#f2c46a" if i == 2 else "#d9b36a")
+    s.line([(0, -200), (0, -168)], "#e8553a", 2)
+    s.arm(150, -150, 60, 92, "#d9b36a", base_c="#5a4320")
+
+
+@concept("musicroom", "Turntable", "Music room", "A lacquered music box with the record inside.",
+         "Open the lid and the mirror shows the comb flicking over the turning record, doubled.",
+         "A deco case in deep lacquer: the record in the base, a tuned comb as the arm, the lid's mirror carrying the album's cover etched into it.",
+         "Comb · Deco case · your deco objects in one bold colour", sprint=2, builds="Comb, Deco case")
+def _(s):
+    s.rect(-200, -400, 400, 220, "#0d4a3e", r=12)
+    s.rect(-186, -388, 372, 196, "#b9c7c4", r=8, op=0.8)
+    s.circ(0, -290, 151, "#2a3533", op=0.35)
+    s.rect(-200, -170, 400, 340, "#0d4a3e", r=12)
+    s.rect(-186, -158, 372, 316, "#2a0d14", r=8)
+    s.vinyl(-20, 0)
+    s.rect(40, -16, 150, 32, "#c9ccd2", r=3)
+    for k in range(16):
+        s.rect(44 + k * 6.6, 12, 4, 22 - (k % 5) * 3, "#e6e8ec", r=1)
+    for x in (-150, -120):
+        s.circ(x, 150, 6, "#e8c56a")
+
+
+@concept("ledgerwall", "Turntable", "Ledger wall", "The record beside a wall that fills in the album.",
+         "Each column is a track and fills from the floor up while it plays; once heard, it stays lit, so the wall ends as the album's silhouette.",
+         "Grid wall's pads become Ledger's columns: one colour, slow fill, never on the beat.",
+         "Grid wall · Ledger · monome · TM-4 single colour", sprint=2, builds="Grid wall, Ledger")
+def _(s):
+    s.rect(-190, -200, 620, 400, "#1736b8", r=10)
+    s.vinyl(0, 0)
+    s.arm(150, -150, 62, 92, "#cfe0ff", base_c="#0f2690")
+    for i, t in enumerate(TRACKS):
+        n = int(3 + (t - 180) / 14)
+        for j in range(14):
+            on = j < n and (i < 2 or (i == 2 and j < 6))
+            s.rect(178 + i * 20, 170 - j * 26, 15, 22, "#cfe0ff" if on else "#2a4ad0", r=3)
+
+
+@concept("cantilever", "Turntable", "Cantilever", "The record held out in the air on one sculpted arm.",
+         "Raking light runs along the arm and onto the turning record; nothing else is near it.",
+         "Pedestal's single cast arm grows from a weighted base and carries the platter at its tip; the tonearm rides on the same casting.",
+         "Pedestal · Orion and ENSA P1 (Dubrovin) · your deco lacquer", sprint=2, builds="Pedestal")
+def _(s):
+    s.rect(-260, -220, 520, 440, "#e8e2d6")
+    s.circ(170, 150, 64, "#c23a1a")
+    s.poly([(150, 140), (190, 160), (30, 30), (-10, -10)], "#c23a1a")
+    s.circ(-30, -30, 156, "#1a1a1c", op=0.35)
+    s.vinyl(-40, -40)
+    s.arm(110, -170, 20, 52, "#d9d9dc", base_c="#c23a1a")
+    s.glow(-120, -140, 60, "#ffffff", 0.4)
+
+
+@concept("explodeddeck", "Turntable", "Exploded deck", "The turntable shown as its layers, apart.",
+         "In the idle state the plinth, platter, mat and record drift a few millimetres apart; play draws them together.",
+         "Each layer is a tinted translucent slab offset diagonally like an exploded drawing, so you see the machine's anatomy at rest.",
+         "Exploded · tinted glass · translucent materials", sprint=2, builds="Exploded")
+def _(s):
+    s.rect(-260, -250, 420, 360, "#ff8ad8", r=10, op=0.25, stroke="#fff", sw=1)
+    s.circ(-60, -70, 156, "#7ad6ff", op=0.35, stroke="#fff", sw=1)
+    s.circ(-30, -35, 149, "#ffe07a", op=0.4, stroke="#fff", sw=1)
+    s.vinyl(0, 0)
+    s.arm(150, -150, 62, 92)
+
+
+@concept("posterdeck", "Turntable", "Poster deck", "A turntable set like a Swiss poster.",
+         "At each track the type re-sets: the title grows, the rules shift, the record stays the poster's circle.",
+         "The plinth is printed sheet steel in two inks; the record is the composition's circle, the arm its one diagonal.",
+         "Poster · acid graphic systems · Rams typography", sprint=2, builds="Poster")
+def _(s):
+    s.rect(-200, -220, 420, 520, "#f2d22a")
+    s.vinyl(10, -40)
+    s.line([(170, -190), (70, 60)], "#111", 4)
+    s.circ(170, -190, 12, "#111")
+    s.text(-184, 190, "SIGNAL", 54, "#111", weight=800)
+    s.text(-184, 240, "DECAY", 54, "#111", weight=800)
+    s.text(204, 270, "03 / 12  ·  1:52", 12, "#111", "end", mono=True)
+    for k in range(3):
+        s.rect(-184, 252 + k * 10, 388, 2, "#111")
+
+
+# ---- MiniDisc
+@concept("tlr", "MiniDisc", "Twin lens", "Look down into a camera's hood and see the album.",
+         "The hood's four flaps open and the ground glass shows the cartridge, framed by the focusing grid; the frame counter clicks per track.",
+         "Seen top-down, a twin-lens reflex is a square hood with a ground glass: the reader's window. Wind crank, focus knob, frame counter.",
+         "Rangefinder · your camera's concentric rings · leatherette and black chrome", sprint=2, builds="Rangefinder")
+def _(s):
+    s.rect(-90, -90, 180, 180, "#1b1b1c", r=8)
+    s.dots(-84, -84, 30, 30, 5.8, 1.1, "#2c2c2e")
+    for pts in ([(-60, -60), (60, -60), (80, -130), (-80, -130)], [(-60, 60), (60, 60), (80, 130), (-80, 130)],
+                [(-60, -60), (-60, 60), (-130, 80), (-130, -80)], [(60, -60), (60, 60), (130, 80), (130, -80)]):
+        s.poly(pts, "#2a2a2c", stroke="#4a4a4e", sw=1)
+    s.rect(-60, -60, 120, 120, "#cfd2c8", r=2)
+    s.md(-36, -34, "#aeb8c4")
+    for k in (-20, 20):
+        s.line([(k, -60), (k, 60)], "#000", 0.4, op=0.4); s.line([(-60, k), (60, k)], "#000", 0.4, op=0.4)
+    s.circ(108, 30, 20, "#2a2a2c", stroke="#c7c8cc", sw=1.5)
+    s.circ(-108, 30, 16, "#2a2a2c", stroke="#c7c8cc", sw=1.5)
+    s.text(-108, 35, "03", 11, "#ffb02a", "middle", mono=True)
+
+
+@concept("abacus", "MiniDisc", "Abacus", "Brass beads count the album out.",
+         "As a track plays, its bead slides along its rail; finished tracks rest at the far end.",
+         "Ledger's columns become rails of an abacus in brass and walnut, one rail per track, the bead's travel its progress.",
+         "Ledger · Orrery's brass · your deco objects", sprint=2, builds="Ledger, Orrery")
+def _(s):
+    s.rect(-110, -100, 330, 210, "#4a2e1c", r=6)
+    s.rect(-100, -90, 310, 190, "#2a1a10", r=4)
+    s.md(-92, -34, "#c9ccd1")
+    for i, t in enumerate(TRACKS):
+        y = -82 + i * 15
+        s.line([(-10, y), (200, y)], "#c9a35a", 1.6)
+        x = 192 if i < 2 else (-2 + 0.45 * 194 if i == 2 else -2)
+        s.circ(x, y, 6, "#e0b45a" if i == 2 else "#a07a3a")
+
+
+@concept("explodedmd", "MiniDisc", "Exploded cartridge", "The MiniDisc taken apart in the air.",
+         "Idle, the shell halves, label, disc and shutter drift apart; at play they close and the disc spins up.",
+         "Each part floats in its own layer over a light table, offset like a parts drawing; the pressed band glows on the bare disc.",
+         "Exploded · Glass stack · translucent shells", sprint=2, builds="Exploded")
+def _(s):
+    s.rect(-140, -140, 280, 260, "#f4f1ea", r=8)
+    s.rect(-110, -110, 72, 68, "#7ad6ff", r=2, op=0.4, stroke="#fff", sw=1)
+    s.circ(-40, -40, 32, "#c9cbd0")
+    s.circ(-40, -40, 26, "none", stroke="#ff6ad8", sw=8, op=0.35)
+    s.rect(-6, -18, 30, 40, "#9a9ea6", r=1)
+    s.cover(20, 10, 46, 40)
+    s.rect(30, 20, 72, 68, "#ffe07a", r=2, op=0.35, stroke="#fff", sw=1)
+
+
+@concept("typecase", "MiniDisc", "Type case", "A printer's type drawer holding the album.",
+         "At a track change, the letter blocks for its title slide into the long compartment.",
+         "A walnut type case with compartments: the cartridge in the big one, the title set in wooden letter blocks, track numbers in brass.",
+         "Poster's typography · Deco case's craft · Ledger's order", sprint=2, builds="Poster, Deco case, Ledger")
+def _(s):
+    s.rect(-140, -110, 300, 220, "#6a4426", r=4)
+    cells = [(-130, -100, 90, 84), (-36, -100, 186, 30), (-36, -66, 60, 50), (28, -66, 60, 50), (92, -66, 58, 50),
+             (-130, -12, 44, 40), (-82, -12, 44, 40), (-34, -12, 90, 40), (60, -12, 90, 40), (-130, 32, 280, 68)]
+    for x, y, w, h in cells:
+        s.rect(x, y, w, h, "#2e1c10", r=1)
+    s.md(-121, -92, "#c9ccd1")
+    for k, ch in enumerate("SIGNAL DECAY"):
+        if ch != " ":
+            s.rect(-30 + k * 14.5, -96, 13, 22, "#e8dcc4", r=1)
+            s.text(-23.5 + k * 14.5, -80, ch, 13, "#2e1c10", "middle", weight=800)
+    for k in range(12):
+        s.circ(-118 + k * 23, 66, 8, "#c9a35a" if k == 2 else "#8a6a3a")
+
+
+@concept("glassmd", "MiniDisc", "Glass stack", "The cartridge under floating panes of glass.",
+         "Panes slide aside at a track change to show the disc, then settle back over it.",
+         "Three frosted panes hover at different heights, each carrying one screen mode; the cartridge lies beneath on a pale plinth.",
+         "Glass stack · tinted glass · glass UI", sprint=2, builds="Glass stack")
+def _(s):
+    s.rect(-120, -100, 260, 200, "#cfd6e2", r=12)
+    s.md(-96, -34, "#b9c2cc")
+    s.rect(-20, -80, 110, 66, "#ffffff", r=10, op=0.45, stroke="#fff", sw=1)
+    s.rect(0, -6, 120, 50, "#ffffff", r=10, op=0.4, stroke="#fff", sw=1)
+    s.rect(-50, 52, 130, 36, "#ffffff", r=10, op=0.5, stroke="#fff", sw=1)
+    s.text(-12, -54, "TELEMETRY", 10, "#1a1a1a")
+    for k in range(12):
+        s.rect(8 + k * 9, 36 - (k * 7) % 24, 5, (k * 7) % 24 + 4, "#3a5ad8", r=1)
+
+
+@concept("beltmd", "MiniDisc", "Belt", "The queue rides in on a belt of cartridges.",
+         "At the end of an album the belt advances one step and the next cartridge slides under the lens.",
+         "Conveyor for MiniDisc: a slim graphite track; the cartridge at the head sits under a glass bridge with the screen.",
+         "Conveyor · Glass stack · your modular toys", sprint=2, builds="Conveyor")
+def _(s):
+    s.rect(-300, -44, 520, 88, "#2c2e33", r=44)
+    for k, c in enumerate(("#ff8a5a", "#7ad6ff", "#ffe07a", "#c9ccd1")):
+        s.md(-280 + k * 90, -34, c)
+    s.rect(60, -56, 100, 112, "#ffffff", r=10, op=0.35, stroke="#fff", sw=1.5)
+
+
+# ---- CD
+@concept("lighthouse", "CD", "Lighthouse", "The disc at the heart of a lighthouse lens.",
+         "Turning, the disc throws its rainbow through tier after tier of glass prisms.",
+         "Fresnel grows into a lighthouse lens: concentric glass prisms in brass mullions around the disc; the reader is a lens with music at its focus.",
+         "Fresnel · Pedestal's object quality · tinted glass · brass", sprint=2, builds="Fresnel, Pedestal")
+def _(s):
+    s.circ(0, 0, 150, "#1a2a33")
+    for k, r in enumerate(range(66, 146, 8)):
+        s.circ(0, 0, r, "none", stroke="#bfe6ff", sw=5, op=0.25 + 0.05 * (k % 3))
+    s.cd(0, 0)
+    for k in range(8):
+        x0, y0 = polar(0, 0, 64, k * 45); x1, y1 = polar(0, 0, 148, k * 45)
+        s.line([(x0, y0), (x1, y1)], "#c9a35a", 3)
+    s.circ(0, 0, 148, "none", stroke="#c9a35a", sw=6)
+
+
+@concept("specimen_type", "CD", "Type specimen", "The disc is a letter O in the track's title.",
+         "At a track change the title is re-set; the disc rolls to wherever the next O falls.",
+         "The reader is a sheet of huge type; the spinning disc takes the place of an O (or a full stop, when there is none).",
+         "Poster · acid graphic systems · Rams typography", sprint=2, builds="Poster")
+def _(s):
+    s.rect(-90, -110, 520, 240, "#efe9dc")
+    s.cd(-20, 0)
+    s.text(48, 50, "RBIT", 150, "#111", weight=800)
+    s.text(-80, 112, "01  ORBIT OF THE QUIET MOON  ·  THE LUNAR CHOIR", 9, "#111", mono=True)
+
+
+@concept("booklet", "CD", "Booklet", "The booklet's pages are panes of glass.",
+         "At each track a pane turns like a page, carrying that track's credits, and settles over the disc.",
+         "Jewel case meets Glass stack: the tray holds the disc; the booklet is a fan of frosted panes hinged at the spine.",
+         "Jewel case · Glass stack · CDs as album art", sprint=2, builds="Jewel case, Glass stack")
+def _(s):
+    s.rect(-150, -70, 150, 140, "#dfe6ea", r=3, op=0.6, stroke="#b8c2c8", sw=2)
+    s.cd(-75, 0)
+    for k in range(3):
+        s.rect(4, -70, 150, 140, "#ffffff", r=3, op=0.35, stroke="#ffffff", sw=1, rot=(-8 * k, 4, 0))
+    s.text(20, -46, "03  Signal Decay", 9, "#1a1a1a", mono=True)
+    s.rect(0, -70, 5, 140, "#2a2a2c")
+
+
+@concept("vanity", "CD", "Vanity", "The disc as the glass of a lacquered vanity mirror.",
+         "The mirror tilts a few degrees as the disc spins up, catching the room's light.",
+         "A round lacquer frame on a stepped deco foot holds the disc where the mirror would be; engraved fan rays around it.",
+         "Pedestal · Deco case · your deco objects", sprint=2, builds="Pedestal, Deco case")
+def _(s):
+    s.rect(-120, -150, 240, 300, "#e9dfd0")
+    s.circ(0, -30, 82, "#1e2a5a")
+    for k in range(18):
+        x0, y0 = polar(0, -30, 66, k * 20); x1, y1 = polar(0, -30, 80, k * 20)
+        s.line([(x0, y0), (x1, y1)], "#e8c56a", 1.4)
+    s.cd(0, -30)
+    s.poly([(-50, 120), (50, 120), (30, 70), (-30, 70)], "#1e2a5a")
+    s.rect(-70, 120, 140, 14, "#1e2a5a", r=3)
+
+
+@concept("cdorrery", "CD", "Little orrery", "The disc as a sun with its tracks in orbit.",
+         "When a track begins its planet lights and begins one slow orbit; earlier planets keep turning, dimmer.",
+         "Orrery at CD scale: brass rings round the disc, one planet per track, a small brass arm reading the radius.",
+         "Orrery · brass · 2001", sprint=2, builds="Orrery")
+def _(s):
+    s.rect(-130, -130, 260, 260, "#0e0f14", r=10)
+    for i, t in enumerate(TRACKS):
+        r = 66 + i * 4.8
+        s.circ(0, 0, r, "none", stroke="#b08a4a", sw=0.5, op=0.7)
+        x, y = polar(0, 0, r, 30 + i * 47)
+        s.circ(x, y, 1.6 + t / 140, "#f2c46a" if i == 2 else "#6b5a3a")
+    s.cd(0, 0)
+
+
+@concept("combcd", "CD", "Comb", "A music-box comb reads the disc.",
+         "Teeth flick as the pins on the disc's printed face pass beneath them.",
+         "Comb at CD scale: a steel comb across the disc, pins printed where the onsets are, a lacquer base.",
+         "Comb · Fresnel's machining · Deco case lacquer", sprint=2, builds="Comb")
+def _(s):
+    s.rect(-110, -100, 260, 200, "#7a1a14", r=10)
+    s.cd(0, 0)
+    for k in range(40):
+        x, y = polar(0, 0, 24 + (k * 7) % 34, k * 41)
+        s.circ(x, y, 1.1, "#ffffff")
+    s.rect(10, -10, 130, 20, "#c9ccd2", r=2)
+    for k in range(12):
+        s.rect(14 + k * 6.6, 8, 4, 16 - (k % 4) * 3, "#e6e8ec", r=1)
+
+
+# ---- Cassette
+@concept("loom", "Cassette", "Loom", "The tape drawn out across a field of brass pins.",
+         "Tape winds through the pins in a pattern set by the album's track lengths: every album weaves a different figure.",
+         "Reel-out's exaggerated tape path becomes string art: brass pins on a lacquer board, the cassette at its centre.",
+         "Reel-out · Orrery's brass · Comb's pins", sprint=2, builds="Reel-out")
+def _(s):
+    s.rect(-220, -160, 440, 320, "#122a2a", r=8)
+    pins = [polar(0, 0, 140 if k % 2 else 110, k * 30) for k in range(12)]
+    for x, y in pins:
+        s.circ(x, y, 4, "#d9b36a")
+    path = [(-21, 30)] + [pins[(k * 5) % 12] for k in range(12)] + [(21, 30)]
+    s.line(path, "#6a4a30", 1.4)
+    s.cass(-50.2, -31.9)
+
+
+@concept("gauges", "Cassette", "Gauges", "The hubs drive two big gauges.",
+         "One gauge fills as the other empties: supply and take-up, with the album's tracks marked round both dials.",
+         "Reel wheel doubled into instruments: each hub turns a large needle over an engraved dial ticked at the track boundaries.",
+         "Reel wheel · Ledger's counting · Rangefinder's dials", sprint=2, builds="Reel wheel, Ledger")
+def _(s):
+    s.rect(-160, -60, 320, 200, "#d5d6d8", r=14)
+    s.cass(-50.2, -50)
+    for cx, frac in ((-80, 0.27), (80, 0.73)):
+        s.circ(cx, 70, 56, "#f4f3ef", stroke="#2a2a2c", sw=2)
+        for a in ticks_by_track(270):
+            x0, y0 = polar(cx, 70, 44, a - 135); x1, y1 = polar(cx, 70, 52, a - 135)
+            s.line([(x0, y0), (x1, y1)], "#2a2a2c", 1.4)
+        x, y = polar(cx, 70, 46, frac * 270 - 135)
+        s.line([(cx, 70), (x, y)], "#e8553a", 2.2)
+        s.circ(cx, 70, 4, "#2a2a2c")
+
+
+@concept("compact", "Cassette", "Compact", "A lacquered case whose lid is the J-card.",
+         "Open, the lid shows the full cover art like a booklet; closed, only the window of turning hubs.",
+         "Deco case meets Jewel case: the J-card's art fills the lid under glass, the cassette lies in the velvet bed below.",
+         "Deco case · Jewel case · your deco objects", sprint=2, builds="Deco case, Jewel case")
+def _(s):
+    s.rect(-80, -170, 160, 130, "#7a1a14", r=10)
+    s.cover(-66, -158, 132, 106)
+    s.rect(-80, -30, 160, 130, "#7a1a14", r=10)
+    s.rect(-66, -18, 132, 90, "#1a0a08", r=6)
+    s.cass(-50.2, -6)
+    for x in (-36, -12, 12, 36):
+        s.circ(x, 86, 5, "#e8c56a")
+
+
+@concept("paternoster", "Cassette", "Paternoster", "A vertical lift of cassettes on the wall.",
+         "When a side ends, the column of cassettes rises one step and the next one stops in the glass window.",
+         "Conveyor turned vertical for a wall-hung TV: a tall graphite column, the queue moving up through it, the current one under glass at eye level.",
+         "Conveyor · Grid wall · the wall-mounted view", sprint=2, builds="Conveyor, Grid wall")
+def _(s):
+    s.rect(-70, -260, 140, 520, "#2c2e33", r=20)
+    for k, c in enumerate(("#ff8a5a", "#7ad6ff", "#ffe07a", "#e9e6dc", "#ff8ad8", "#c9e07a")):
+        s.cass(-50.2, -240 + k * 80, c)
+    s.rect(-62, -6, 124, 84, "#ffffff", r=8, op=0.3, stroke="#fff", sw=1.5)
+
+
+@concept("patent", "Cassette", "Patent drawing", "The cassette as its own patent drawing.",
+         "Idle, the parts drift apart along their leader lines; numbered callouts name each one, set in the album's type.",
+         "Exploded meets Poster: line-drawn layers on blueprint white with numbered callouts and a title block carrying the album and track.",
+         "Exploded · Poster · line-and-grain images", sprint=2, builds="Exploded, Poster")
+def _(s):
+    s.rect(-160, -130, 340, 260, "#f6f6f2")
+    for k in range(3):
+        x, y = -120 + k * 30, -110 + k * 30
+        s.rect(x, y, 100.4, 63.8, "none", r=3, stroke="#1a3a8a", sw=1)
+    s.cass(-30, -20, "#ffffff")
+    for k, (x, y) in enumerate(((-130, -110), (-100, -80), (-70, -50), (80, 20))):
+        s.line([(x, y), (x - 20, y - 14)], "#1a3a8a", 0.6)
+        s.text(x - 24, y - 16, str(k + 1), 8, "#1a3a8a", "middle", mono=True)
+    s.rect(80, 80, 96, 44, "none", stroke="#1a3a8a", sw=1)
+    s.text(86, 96, "TELEMETRY", 9, "#1a3a8a")
+    s.text(86, 112, "FIG. 3  SIGNAL DECAY", 7, "#1a3a8a", mono=True)
+
+
+@concept("glasscass", "Cassette", "Glass stack", "The cassette under floating panes.",
+         "Panes part at a track change to show the hubs, then settle.",
+         "Glass stack for cassette: frosted panes carry Now playing, Meters and the spectrum over the turning hubs.",
+         "Glass stack · tinted glass · glass UI", sprint=2, builds="Glass stack")
+def _(s):
+    s.rect(-140, -100, 300, 200, "#e6d6cc", r=12)
+    s.cass(-120, -32)
+    s.rect(-30, -80, 120, 60, "#ffffff", r=10, op=0.45, stroke="#fff", sw=1)
+    s.rect(10, -2, 130, 56, "#ffffff", r=10, op=0.4, stroke="#fff", sw=1)
+    s.rect(-60, 62, 120, 30, "#ffffff", r=10, op=0.5, stroke="#fff", sw=1)
+    for k in range(12):
+        s.rect(20 + k * 9, 44 - (k * 7) % 26, 5, (k * 7) % 26 + 4, "#d8553a", r=1)
+
+
 # ---------------------------------------------------------------- the board
 CSS = (".study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}"
        ".card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}")
@@ -654,25 +1038,39 @@ def card(c):
         <h3>{html.escape(c["name"])} · {c["medium"]}</h3>
         <p class="hook">{html.escape(c["hook"])}</p>
         <ul>{li}</ul>
-        <div class="meta"><b>Crosses:</b> {html.escape(c["crosses"])}</div>
+        <div class="meta">{f'<b>Builds on:</b> {html.escape(c["builds"])}<br>' if c["builds"] else ""}<b>Crosses:</b> {html.escape(c["crosses"])}</div>
         <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
         <textarea class="study-note note-in" rows="1" placeholder="Your note" disabled></textarea>
       </div>
 '''
 
 
+SPRINTS = {
+    2: ("studies-concepts", "Concepts · sprint two",
+        "Built on your sprint-one keeps. They leaned toward crafted physical objects (brass, lacquer, lenses, a camera), layers and glass, queues you can see, type set like a poster, and mechanisms made big; the drops leaned toward light used as a clock, lab and car instruments, game handhelds and busy tech patterns. Each card names what it builds on."),
+    1: ("studies-concepts-1", "Concepts · sprint one",
+        "Ideas before models. Each card is a reader idea: the hook, its hero moment, the trick that makes it work, and the cards it crosses, with a flat top-down sketch (the TV's view) with the media at real size. Keep the ones worth building; a note on any card steers the next sprint. Only kept ideas go to 3D."),
+}
+
+
 def section():
-    out = [START, '''  <section>
+    out = [START]
+    for n in sorted(SPRINTS, reverse=True):
+        sid, title, lede = SPRINTS[n]
+        out.append(f'''  <section>
     <div class="sechead">
-      <h2 id="studies-concepts">Concepts · sprint one</h2>
-      <p>Ideas before models. Each card is a reader idea: the hook, its hero moment, the trick that makes it work, and the cards it crosses, with a flat top-down sketch (the TV's view) with the media at real size. Keep the ones worth building; a note on any card steers the next sprint. Only kept ideas go to 3D.</p>
+      <h2 id="{sid}">{title}</h2>
+      <p>{html.escape(lede)}</p>
     </div>
-''']
-    for m in ("Turntable", "MiniDisc", "CD", "Cassette"):
-        out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies">\n')
-        out += [card(c) for c in CONCEPTS if c["medium"] == m]
-        out.append("    </div>\n")
-    out.append("  </section>\n" + END)
+''')
+        for m in ("Turntable", "MiniDisc", "CD", "Cassette"):
+            cs = [c for c in CONCEPTS if c["medium"] == m and c["sprint"] == n]
+            if cs:
+                out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies">\n')
+                out += [card(c) for c in cs]
+                out.append("    </div>\n")
+        out.append("  </section>\n\n")
+    out.append(END)
     return "".join(out)
 
 
