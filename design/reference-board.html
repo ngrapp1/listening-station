@@ -91,6 +91,22 @@ h2[id]{scroll-margin-top:16px}
 .pattern h3{margin:0 0 6px;font-size:16px}
 .pattern p{margin:0;color:var(--dim);font-size:14.5px}
 .study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}.card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}
+
+/* Collapsible sections and subsections (per-viewer state in localStorage). */
+.sechead h2{cursor:pointer;user-select:none}
+.sechead h2::before{content:"";display:inline-block;width:.5em;height:.5em;margin:0 .55em .12em 0;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .15s}
+section.collapsed>.sechead h2::before{transform:rotate(-45deg)}
+section.collapsed>.sechead{margin-bottom:0}
+section.collapsed>.sechead p{display:none}
+section.collapsed{margin-top:28px}
+section.collapsed>:not(.sechead){display:none}
+.subhead{cursor:pointer;user-select:none}
+.subhead::before{content:"\25BE\00a0"}
+.subhead.collapsed::before{content:"\25B8\00a0"}
+.subhead.collapsed+.subnote,.subhead.collapsed+.grid,.subhead.collapsed+.subnote+.grid{display:none}
+.sechead h2:focus-visible,.subhead:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.jump button{font:inherit;font-size:12px;text-transform:uppercase;color:var(--dim);border:1px dashed var(--rule);border-radius:3px;padding:6px 10px;background:none;cursor:pointer}
+.jump button:hover{color:var(--ink);border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -98,7 +114,7 @@ h2[id]{scroll-margin-top:16px}
   <div class="kicker mono">Listening Station · Reference library · since 5 Oct 2026</div>
   <h1>Highcraft × the 1970s<br>space age</h1>
   <p class="lede">Objects that are designed, not decorated. The studies at the top compare live examples: screens, materials, lighting and motion. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
-  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-media">Media</a><a href="#studies-minidisc">MiniDisc</a><a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a><a href="#studies-cassette-cd">Cassette and CD</a><a href="#studies-material">Material</a><a href="#studies-color">Colour</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a></nav>
+  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-media">Media</a><a href="#studies-minidisc">MiniDisc</a><a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a><a href="#studies-cassette-cd">Cassette and CD</a><a href="#studies-material">Material</a><a href="#studies-color">Colour</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a><button type="button" id="fold-all">Collapse all</button><button type="button" id="open-all">Expand all</button></nav>
 
   <section>
     <div class="sechead">
@@ -4768,6 +4784,78 @@ requestAnimationFrame(frame);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// Collapsible sections: click a section title or a subsection label to fold
+// it. Folded content is display:none, so its live studies stop drawing too.
+// The state is a per-viewer convenience kept in localStorage.
+(() => {
+  const KEY = "boardFold";
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const OPEN_BY_DEFAULT = new Set(["studies-concepts"]);
+  const secKey = (sec) => { const h = sec.querySelector(":scope>.sechead h2"); return h ? (h.id || h.textContent.replace(/\s*\d+\s*$/, "").trim()) : null; };
+  const subKey = (h) => { const sec = h.closest("section"); return (sec ? secKey(sec) : "") + "/" + h.textContent.trim(); };
+  function setSec(sec, folded, remember) {
+    sec.classList.toggle("collapsed", folded);
+    const h = sec.querySelector(":scope>.sechead h2");
+    if (h) h.setAttribute("aria-expanded", String(!folded));
+    if (remember) { st[secKey(sec)] = folded; save(); }
+  }
+  function setSub(h, folded, remember) {
+    h.classList.toggle("collapsed", folded);
+    h.setAttribute("aria-expanded", String(!folded));
+    if (remember) { st[subKey(h)] = folded; save(); }
+  }
+  function apply() {
+    document.querySelectorAll("section").forEach((sec) => {
+      const k = secKey(sec);
+      if (!k) return;
+      const h = sec.querySelector(":scope>.sechead h2");
+      h.tabIndex = 0; h.setAttribute("role", "button");
+      setSec(sec, k in st ? st[k] : !OPEN_BY_DEFAULT.has(k), false);
+    });
+    document.querySelectorAll(".subhead").forEach((h) => {
+      h.tabIndex = 0; h.setAttribute("role", "button");
+      const k = subKey(h);
+      setSub(h, !!st[k], false);
+    });
+  }
+  function toggle(t) {
+    const h2 = t.closest(".sechead h2");
+    if (h2) { const sec = h2.closest("section"); setSec(sec, !sec.classList.contains("collapsed"), true); return true; }
+    const sh = t.closest(".subhead");
+    if (sh) { setSub(sh, !sh.classList.contains("collapsed"), true); return true; }
+    return false;
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest("a, button, input, textarea, select")) toggle(e.target); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches(".sechead h2, .subhead")) { e.preventDefault(); toggle(e.target); }
+  });
+  // Jumping to a section opens it (and the section that holds the target).
+  function reveal(id) {
+    const el = id && document.getElementById(id);
+    if (!el) return;
+    const sec = el.closest("section");
+    if (sec && sec.classList.contains("collapsed")) setSec(sec, false, true);
+    el.scrollIntoView();
+  }
+  document.querySelector(".jump").addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']");
+    if (a) { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); reveal(a.getAttribute("href").slice(1)); }
+  });
+  const all = (folded) => {
+    document.querySelectorAll("section").forEach((sec) => { if (secKey(sec)) setSec(sec, folded, true); });
+    if (!folded) document.querySelectorAll(".subhead.collapsed").forEach((h) => setSub(h, false, true));
+  };
+  document.getElementById("fold-all").addEventListener("click", () => all(true));
+  document.getElementById("open-all").addEventListener("click", () => all(false));
+  apply();
+  if (location.hash) reveal(location.hash.slice(1));
+  // The library re-renders its own sections; fold them again when it does.
+  new MutationObserver(() => apply()).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
