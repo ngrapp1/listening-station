@@ -181,3 +181,8 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Sprint three** (owner: "high end and elegant, not silly or goofy"; 19 cards): celestial and horological instruments, refined type, glass, single sculptural gestures; no wood. Turntable: Complication, Travertine, Imprint, Glass deck, Meridian. MiniDisc: Planisphere, Specimen sheet, Float glass, Fold, Enamel. CD: Armillary, Float glass, Gimbal, Colophon, Moonrise. Cassette: Movement, Ceramic, Binary, Spine.
 - **Sprint three verdicts:** kept Complication, Meridian, Fold, Armillary, Colophon, Movement, Ceramic, Spine; sprint-two cassette keeps: Loom, Glass stack.
 - **Sprint four** (owner: "meaningfully thought through, critically considered, and refined"): 9 argued concepts with two-state sketches: Grand complication, Meridian, Broadside (turntable); Fold, Pane (MiniDisc); Armillary, Colophon (CD); Movement, Lithophane, Signature (cassette). Playlists added to the PLAN.md roadmap.
+
+### 8 October 2026: concept sprints are the default; modes
+
+- **Owner:** sprint four's format (fewer, argued cards with two-state sketches) is the default way to explore ideas.
+- **App architecture (owner idea):** a Readers section plus other modes: some show now-playing information, some are enhanced and less conventional. **Modes sprint one** (12 argued cards, 16:9 sketches): Now playing: Label, Liner, Gallery, Complications, Grain. Enhanced: Long exposure, Score, Almanac, Atlas, Constellation, Plates, Nocturne. Several need data we do not have yet: a local play log (Almanac, Constellation), MusicBrainz credits and areas (Liner, Atlas), the Phase 2 analysis cache (Score, Long exposure).

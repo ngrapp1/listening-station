@@ -16,6 +16,7 @@ START, END = "<!-- concepts:start -->", "<!-- concepts:end -->"
 class S:
     """A tiny SVG sketch builder in millimetres, y down."""
     uid = 0
+    aspect = 4 / 3
 
     def __init__(self, ground):
         self.ground, self.items, self.defs = ground, [], []
@@ -148,11 +149,12 @@ class S:
         x0, y0, x1, y1 = self.box
         x0, y0, x1, y1 = x0 - margin, y0 - margin, x1 + margin, y1 + margin
         w, h = x1 - x0, y1 - y0
-        if w / h < 4 / 3:
-            d = (h * 4 / 3 - w) / 2; x0 -= d; w = h * 4 / 3
+        k = self.aspect
+        if w / h < k:
+            d = (h * k - w) / 2; x0 -= d; w = h * k
         else:
-            d = (w * 3 / 4 - h) / 2; y0 -= d; h = w * 3 / 4
-        return (f'<svg class="thumb" viewBox="{x0:.1f} {y0:.1f} {w:.1f} {h:.1f}" xmlns="http://www.w3.org/2000/svg" role="img">'
+            d = (w / k - h) / 2; y0 -= d; h = w / k
+        return (f'<svg class="thumb{" wide" if k > 1.5 else ""}" viewBox="{x0:.1f} {y0:.1f} {w:.1f} {h:.1f}" xmlns="http://www.w3.org/2000/svg" role="img">'
                 f'<defs>{"".join(self.defs)}</defs><rect x="{x0 - 10:.1f}" y="{y0 - 10:.1f}" width="{w + 20:.1f}" height="{h + 20:.1f}" fill="{self.ground}"/>'
                 + "".join(self.items) + "</svg>")
 
@@ -1666,7 +1668,7 @@ def _(s, st=0):
              "Slow wipes feel like e-paper; good, but limit to track changes."],
       test="Pull credits for 30 recent tracks from MusicBrainz and set them as flat pages, including the fallbacks.")
 def _(s, st=0):
-    s.rect(-170, -120, 380, 250, "#f3efe6")
+    s.rect(-170, -120, 380, 300, "#f3efe6")
     if st == 0:
         lines = ["Signal Decay. Written by M. Arroyo and", "the Lunar Choir. Produced by T. Okafor.", "Recorded at Ground Station, Lisbon;", "mastered for the long exposure"]
     else:
@@ -1674,9 +1676,9 @@ def _(s, st=0):
     for i, t in enumerate(lines):
         s.text(-150, -80 + i * 22, t, 14, "#1a1a1a", weight=400)
     last_w = len(lines[-1]) * 7.2
-    s.cd(-150 + last_w + 70, -80 + (len(lines) - 1) * 22 - 4)
-    s.line([(-150, 104), (190, 104)], "#b4ab98", 0.5)
-    s.text(-150, 116, "LS-01  ·  TRACK 03 OF 12" + ("  ·  CREDITS: MUSICBRAINZ" if st == 0 else "  ·  NO CREDITS FOUND"), 6, "#8a8478", mono=True)
+    s.cd(max(-150 + last_w + 70, 40), -80 + (len(lines) - 1) * 22 + 58)   # the end mark, below the last line's end
+    s.line([(-150, 150), (190, 150)], "#b4ab98", 0.5)
+    s.text(-150, 162, "LS-01  ·  TRACK 03 OF 12" + ("  ·  CREDITS: MUSICBRAINZ" if st == 0 else "  ·  NO CREDITS FOUND"), 6, "#8a8478", mono=True)
 
 
 # ---- Cassette
@@ -1795,6 +1797,423 @@ def _(s, st=0):
     s.cass(-50.2, 100, "#1c1c1e")
 
 
+# ================================================================ modes, sprint one
+# App architecture (owner, 8 October 2026): a Readers section, plus modes that
+# show now-playing information and enhanced, less conventional modes. Same
+# argued format as concept sprint four; sketches are full 16:9 screens
+# (1600 x 900 units). Builds on the board's kept screen studies (Phosphor,
+# Dot matrix, Reflective LCD, Liner, Album map, Plates, Grain, Complications)
+# and kept lighting (window, kissa, night); avoids the dropped ones (VFD,
+# Labelled tiles, Day cycle).
+
+
+def screen(s, ground):
+    s.aspect = 16 / 9
+    s.rect(0, 0, 1600, 900, ground)
+
+
+# ---- Now playing
+@concept("m_label", "Now playing", "Label", "The record's centre label, as large as the screen allows.",
+         "At a track change the label's track line re-sets; at an album change a new label is pressed into place.",
+         "The whole screen is a centre label in true proportion: title, artist, side, speed, catalogue number, and the rights text running round the rim, set in the album's own colours.",
+         "The Turntable reader's label · Colophon · record-label typography (PLAN §3, rule 4)", sprint=5, builds="Colophon, Broadside")
+@deep("m_label",
+      states=("Playing, track 3", "Paused"),
+      thesis="The plan's typography rule says record label. This mode takes it literally: the most typographic object in music, at the scale of a wall. It does not rotate (rotating type is unreadable); the only motion is a thin ring at the run-out groove that fills with the side's progress, so the label stays calm and legible from the chair.",
+      chair="A disc of colour filling the screen's height, title at about 90 mm cap height on the 50-inch panel, the rim text a quiet texture.",
+      motion=[("Play", "Still label; the run-out ring fills over the side."),
+              ("Track change", "The track line cross-fades (600 ms)."),
+              ("Pause", "The ring dims; the label holds."),
+              ("Album change", "The old label slides down and out, the new one presses in from above (1.2 s, soft motion study).")],
+      data="Title, artist, album, track number and count from Windows; year and label name from MusicBrainz when found; colours from the cover.",
+      editions="Themes set the label paper (matte, gloss, metallic) and the ink; editions add the play count in the rim text for premium and gold.",
+      per_album="Two colours from the cover; layout fixed (classic label grid: logo field top, title band, side and speed right, rights text on the rim).",
+      materials="Printed paper with a faint emboss; one soft key so the paper reads as paper. No glow.",
+      risks=["A huge flat disc can look like a logo: keep the paper texture and the spindle hole.",
+             "Rim text is filler if invented: only real data (label, year, catalogue, country) or nothing.",
+             "Mini-LED bloom around a white label on black: use the lifted ground (rule 3)."],
+      test="Set ten real labels from your library as flat stills and judge them on the TV from the chair.")
+def _(s, st=0):
+    screen(s, "#121212")
+    s.circ(800, 450, 420, "#e8e2d2")
+    s.circ(800, 450, 405, "none", stroke="#1a1a1a", sw=1.2, op=0.4)
+    s.arc(800, 450, 395, 0, 360 * (0.42 if st == 0 else 0.42), "#d8402a", 5, 1 if st == 0 else 0.35)
+    s.circ(800, 450, 14, "#121212")
+    s.text(800, 260, "THE LUNAR CHOIR", 34, "#1a1a1a", "middle", weight=600)
+    s.text(800, 400, "TELEMETRY", 96, "#1a1a1a", "middle", weight=800)
+    s.text(800, 560, "03  SIGNAL DECAY" if st == 0 else "PAUSED", 40, "#d8402a", "middle", weight=600)
+    s.text(1120, 470, "SIDE A", 22, "#1a1a1a", "middle", mono=True)
+    s.text(1120, 500, "33⅓", 22, "#1a1a1a", "middle", mono=True)
+    s.text(800, 660, "LS-01  ·  2026  ·  LISBON", 20, "#6a6458", "middle", mono=True)
+
+
+@concept("m_liner", "Now playing", "Liner", "The album as an open booklet: cover left, notes right.",
+         "At a track change, the current track's line takes the bold weight and its credits open beneath it.",
+         "A two-page spread in a fixed book grid: the cover as a full-bleed plate on the left, the track list and credits on the right, set like a fine liner booklet.",
+         "Liner (kept screen study) · Colophon · Specimen sheet · Type specimen", sprint=5, builds="Colophon, Type specimen")
+@deep("m_liner",
+      states=("With credits", "Track list only"),
+      thesis="The kept Liner study and Colophon point to the same pleasure: reading about the music while it plays. The spread is the most familiar, calm format for that; it also gives the cover its due at full height. Its honesty question is data: credits come from MusicBrainz; when missing, the right page sets the track list alone in the same grid.",
+      chair="Cover at 1:1 filling the left half; the right page at about 30 mm x-height on screen, readable from three metres.",
+      motion=[("Play", "Still; elapsed time in the running head updates once a second."),
+              ("Track change", "Bold weight moves to the new line; its credits unfold beneath (900 ms)."),
+              ("Pause", "Running head shows Paused; nothing else changes."),
+              ("Album change", "Page turn: the spread slides left as one sheet (1.4 s).")],
+      data="Track list (from Windows: only the current track; the full list needs MusicBrainz or the Spotify module), credits from MusicBrainz, cover from Windows.",
+      editions="Themes set paper and ink; gold edition adds a foil rule and the play count in the colophon.",
+      per_album="Ink colour from the cover; grid fixed.",
+      materials="Uncoated paper look, a faint gutter shadow, no glow.",
+      risks=["The full track list is not in Windows' data: without MusicBrainz or Spotify, only the current track is known. The fallback page must still look complete.",
+             "Long credits overflow: cap at eight lines, then 'and others'."],
+      test="Pull track lists and credits for 20 recent albums from MusicBrainz; set them as flat spreads, including two with no data.")
+def _(s, st=0):
+    screen(s, "#2a2824")
+    s.rect(80, 60, 720, 780, "#111")
+    s.cover(80, 60, 720, 780)
+    s.rect(800, 60, 720, 780, "#f3efe6")
+    s.rect(800, 60, 18, 780, "#000", op=0.08)
+    s.text(860, 120, "TELEMETRY · THE LUNAR CHOIR · 1:52", 14, "#8a8478", mono=True)
+    for i, t in enumerate(("Orbit of the Quiet Moon", "Lagonda Nights", "Signal Decay", "Low Earth", "Carrier Wave", "Phosphor", "Ground Station", "Apogee")):
+        y = 200 + i * 52 + (90 if (st == 0 and i > 2) else 0)
+        s.text(860, y, f"{i + 1:02d}", 18, "#8a8478", mono=True)
+        s.text(910, y, t, 26, "#1a1a1a" if i == 2 else "#6a6458", weight=700 if i == 2 else 400)
+        if st == 0 and i == 2:
+            s.text(910, y + 32, "Written by M. Arroyo · Produced by T. Okafor", 16, "#6a6458", weight=400)
+            s.text(910, y + 56, "Recorded at Ground Station, Lisbon", 16, "#6a6458", weight=400)
+
+
+@concept("m_gallery", "Now playing", "Gallery", "The cover hung as a print, lit by a window.",
+         "At an album change the print is lifted off the wall and the next one hung in its place, the window's light falling across it.",
+         "The cover at museum scale in a deep passe-partout and a thin frame on a plaster wall; a small caption plate (title, artist, year, format); the kept window light falls across it at a fixed angle.",
+         "Window and wall lighting studies (kept) · Grain · the Lantern reader's plaster", sprint=5, builds="Window light, Wall light")
+@deep("m_gallery",
+      states=("Playing", "Album change"),
+      thesis="Sometimes the right thing is to show the art and stop. A print on a wall is the most respectful frame there is, and the kept window light gives it a single, believable light source. The day-cycle study was dropped, so the light does not track the clock; it changes only with the room's real light (the webcam, Phase 4b) and the idle dimming.",
+      chair="A large square print, a pale wall, a diagonal of window light. The caption is small, like a museum's; it is read on approach, not from the chair.",
+      motion=[("Play", "Still; a very slow drift of the window light (the blind moving in air), under 1% luminance."),
+              ("Track change", "The caption plate's track line updates."),
+              ("Pause", "Nothing; the print stays."),
+              ("Album change", "Lift and re-hang: the print rises 20 mm and fades, the new one lowers into place (1.6 s).")],
+      data="Cover and metadata from Windows; year from MusicBrainz; room light from the webcam (Phase 4b) if enabled.",
+      editions="Themes set wall, frame (black, oak is excluded by rule 5, so aluminium, white, brass) and mount colour; gold edition gets a brass caption plate.",
+      per_album="The print; the mount colour picked to sit quietly against the cover.",
+      materials="Plaster wall, matte mount with a bevelled window, a thin aluminium frame, glass with a faint reflection of the window.",
+      risks=["Low-resolution covers at 4K: upscale cleanly or show the print smaller, never blurry.",
+             "Glass reflection over the art can annoy: keep it under 3% and only at the frame's edge."],
+      test="Hang ten covers at three print sizes on the TV and judge from the chair.")
+def _(s, st=0):
+    screen(s, "#d9d4ca")
+    s.poly([(0, 0), (520, 0), (1600, 640), (1600, 900), (1260, 900), (0, 160)], "#fff6e2", op=0.35)
+    if st == 0:
+        s.rect(520, 150, 560, 560, "#c9c9c9", op=0.4)
+        s.rect(540, 130, 520, 560, "#2a2a2c")
+        s.rect(556, 146, 488, 528, "#f4f2ee")
+        s.cover(616, 206, 368, 368)
+    else:
+        s.rect(540, 110, 520, 560, "#2a2a2c", op=0.4)
+        s.rect(556, 126, 488, 528, "#f4f2ee", op=0.4)
+    s.rect(1100, 640, 160, 50, "#f2f0ea")
+    s.text(1110, 660, "Telemetry, 2026", 12, "#3a3a3a", weight=600)
+    s.text(1110, 678, "The Lunar Choir · 44.1 kHz / 24-bit", 9, "#6a6a6a", weight=400)
+
+
+@concept("m_complications", "Now playing", "Complications", "Now playing as a watch dial: every subdial is a fact.",
+         "At a track change the track subdial steps; at album end every hand returns to twelve together.",
+         "A full-screen dial in the Grand complication's language: hours hand for the album, subdials for track, elapsed and level, a date window for the track number, a power-reserve arc for time left.",
+         "Complications (kept screen study) · Grand complication · Armillary", sprint=5, builds="Complications, Grand complication")
+@deep("m_complications",
+      states=("Track 3", "Album end"),
+      thesis="The Complications screen study was kept and the Grand complication concept argues that every watch element must do a job. This mode is that argument without the turntable: a dial where each subdial maps to something true about the music, so it is information first and ornament second.",
+      chair="One large dial, three subdials and a window; hands are the legible part, indices secondary.",
+      motion=[("Play", "Album hand moves continuously (one turn per album); elapsed subdial sweeps once a minute."),
+              ("Track change", "Track subdial steps once, damped."),
+              ("Pause", "All hands hold; the level subdial falls to zero over 300 ms (VU ballistics)."),
+              ("Album end", "Retrograde: hands return together over 1.4 s.")],
+      data="Track number and count from Windows; durations from Windows or MusicBrainz; level from the loopback analysis.",
+      editions="Themes set dial (silver guilloché, salmon, onyx, blue enamel) and hands; gold edition applied gold indices.",
+      per_album="Album-hand indices at the real track boundaries (like Armillary); dial colour from the theme, not the cover.",
+      materials="Guilloché dial, heat-blued hands, applied indices, a sapphire crystal reflection. One soft key.",
+      risks=["Watch costume: keep only functional elements; no fake brand, no tourbillon.",
+             "Busy indices on long albums: label only every other boundary above twelve tracks."],
+      test="Flat animated sketch over one album compressed to a minute; judge legibility and calm.")
+def _(s, st=0):
+    screen(s, "#101012")
+    s.circ(800, 450, 400, "#d6d6d2")
+    guilloche(s, 800, 450, 160, 360, "#a8a8a4", 90, 0.25)
+    tot, acc = sum(TRACKS), 0
+    for t in TRACKS:
+        x0, y0 = polar(800, 450, 360, 360 * acc / tot); x1, y1 = polar(800, 450, 390, 360 * acc / tot)
+        s.line([(x0, y0), (x1, y1)], "#2a2a2a", 4); acc += t
+    for cx, cy, frac in ((800, 270, 2 / 12 if st == 0 else 0), (620, 520, 0.6 if st == 0 else 0), (980, 520, 0.5 if st == 0 else 0)):
+        s.circ(cx, cy, 80, "#e6e6e2", stroke="#3a3a3a", sw=1.5)
+        hand(s, cx, cy, 64, frac * 360, "#2a3fa0", 4, 10)
+        s.circ(cx, cy, 5, "#2a3fa0")
+    s.rect(1100, 430, 70, 44, "#f3efe6", r=3); s.text(1135, 462, "03" if st == 0 else "12", 28, "#1a1a1a", "middle", mono=True)
+    pos = (sum(TRACKS[:2]) + 112) / tot if st == 0 else 0
+    hand(s, 800, 450, 330, pos * 360, "#2a3fa0", 8, 40)
+    s.circ(800, 450, 12, "#2a3fa0")
+
+
+@concept("m_grain", "Now playing", "Grain", "A poster of the track, printed in grain.",
+         "At each track a new poster develops out of the grain over four seconds, like a print in a tray.",
+         "The kept Grain study as a full-screen mode: the cover's forms rebuilt as a two-tone stochastic print (risograph-like grain), the title set large, one per track.",
+         "Grain (kept screen study) · Broadside · Plates", sprint=5, builds="Grain, Broadside")
+@deep("m_grain",
+      states=("Track 3", "Developing the next"),
+      thesis="Grain was kept as a screen style; as a mode it gives every track its own poster from the same album art, varying the crop and the ink pair per track so an album becomes a set of prints. Grain is also the right answer on a mini-LED: no fine bright lines, large soft fields (rule 3).",
+      chair="Big type and a big image field; grain is texture at walk-up distance, tone at the chair.",
+      motion=[("Play", "Still. The grain does not shimmer (no noise animation)."),
+              ("Track change", "The next poster develops over 4 s: grain density rises from paper."),
+              ("Pause", "Still."),
+              ("Album change", "Same develop, with a new ink pair.")],
+      data="Cover and metadata from Windows. Nothing else.",
+      editions="Themes pick ink pairs; gold edition adds a metallic third ink for the title.",
+      per_album="Crops from the cover per track (deterministic, by track number), two inks from the cover.",
+      materials="Paper white, two inks, grain at about 0.6 mm on the 50-inch panel (stable, pixel-aligned).",
+      risks=["Grain aliasing at 4K: generate it in screen pixels, integer-aligned (pixel-aligned rule).",
+             "Crops can cut faces badly: a saliency check picks crops."],
+      test="Generate the twelve posters for Telemetry and two real albums; judge as a set.")
+def _(s, st=0):
+    screen(s, "#efe9dc")
+    if st == 0:
+        s.rect(120, 90, 760, 720, "#d8402a", op=0.85)
+        s.cover(160, 130, 680, 640)
+        s.rect(160, 130, 680, 640, "#d8402a", op=0.35)
+        s.text(960, 600, "SIGNAL", 110, "#151515", weight=800)
+        s.text(960, 720, "DECAY", 110, "#151515", weight=800)
+    else:
+        s.rect(120, 90, 760, 720, "#2a5ad8", op=0.35)
+        s.dots(140, 110, 70, 64, 11, 2.2, "#2a5ad8", op=0.5)
+        s.text(960, 720, "LOW EARTH", 90, "#151515", weight=800)
+    s.text(960, 790, "THE LUNAR CHOIR — TELEMETRY — 0" + ("3" if st == 0 else "4"), 18, "#151515", mono=True)
+
+
+# ---- Enhanced
+@concept("m_exposure", "Enhanced", "Long exposure", "The album photographed as one long exposure while you listen.",
+         "When the album ends, the finished image holds for a moment, then joins a wall of every album you have heard this way.",
+         "The spectrum accumulates over the whole album into a single image, like a long exposure of a city at night: frequency is height, time runs across, energy is light. Each album leaves a unique print.",
+         "Lathe (signal cut and cached) · Spectrogram mode · Plates · night lighting (kept)", sprint=5, builds="Lathe, Plates")
+@deep("m_exposure",
+      states=("A third of the way", "Album complete"),
+      thesis="The Lathe idea (the record cut from the signal) was dropped as an object but its truth remains: music leaves a trace. A long exposure is the most elegant form of trace, slow by nature (rule 1), and it produces something worth keeping: one print per album, and a collection that grows from your listening, not from a catalogue.",
+      chair="A dark field slowly filling with luminous strata from left to right; the strata's shapes are the album's dynamics.",
+      motion=[("Play", "The exposure advances across the screen over the album's length; never faster."),
+              ("Track change", "A faint vertical seam marks the boundary; nothing else."),
+              ("Pause", "Exposure stops; a small 'shutter closed' mark appears."),
+              ("Album end", "The print holds for 10 s, then shrinks into the wall of prints.")],
+      data="Loopback spectrum (constant-Q, already planned for Spectrogram); the analysis cache (Phase 2) so replays show the full print at once.",
+      editions="Themes set the palette of light (sodium, mercury, monochrome silver); premium and gold prints get a mount and the play count.",
+      per_album="Entirely: the image is the album's own spectrum over time.",
+      materials="Black ground lifted slightly (rule 3); light as soft bands, no hard lines; slight film grain, stable.",
+      risks=["Skipping tracks leaves gaps: show them honestly as unexposed strips.",
+             "Shuffle and playlists break the album frame: the print belongs to a listening session then (see the playlist roadmap).",
+             "Peak brightness and bloom: cap and compress the energy curve."],
+      test="Render prints for five real albums offline from their audio and judge them as a wall.")
+def _(s, st=0):
+    screen(s, "#07070a")
+    w = 1440 * (0.33 if st == 0 else 1.0)
+    for k in range(14):
+        y = 160 + k * 44
+        pts = [(80 + i * 8, y + 18 * math.sin(i * 0.05 + k) * math.exp(-((i * 8 - 600) / 700) ** 2)) for i in range(int(w / 8))]
+        if len(pts) > 1:
+            s.line(pts, ["#ffb46a", "#ff8a3a", "#ffd9a0", "#e86a2a"][k % 4], 10 - k * 0.5, op=0.18 + 0.04 * (k % 3))
+    for x in (380, 720, 1030):
+        if x < 80 + w:
+            s.line([(x, 120), (x, 800)], "#ffffff", 0.6, op=0.15)
+    s.text(80, 860, "TELEMETRY · EXPOSURE " + ("17:06" if st == 0 else "50:48") + " · ISO SIGNAL", 16, "#8a8a8a", mono=True)
+
+
+@concept("m_score", "Enhanced", "Score", "The track drawn as a graphic score, its form visible at a glance.",
+         "Where the music changes section, the score's shapes change; the playhead crosses into the new section as you hear it.",
+         "The current track's structure (sections from loudness and novelty analysis) drawn as a graphic score in fine line, like mid-century graphic notation; one slow playhead.",
+         "Plates (kept) · Spectrogram · Type specimen · Complications", sprint=5, builds="Plates, Complications")
+@deep("m_score",
+      states=("First play (drawn as heard)", "Replay (whole score known)"),
+      thesis="Most visualisers react; a score anticipates. Seeing the shape of a song (the long build, the break, the return) changes how you listen, and graphic notation is an elegant, high-culture language for it. On first play the score draws as it is heard; on replay the cache shows the whole form from the start.",
+      chair="A long horizontal composition of fine shapes; the playhead is the one bright line.",
+      motion=[("Play", "Playhead moves at the track's pace; on first play the shapes are drawn behind it."),
+              ("Track change", "The score slides out left as a whole; the new one sets in."),
+              ("Pause", "Playhead holds; nothing else moves.")],
+      data="Loopback analysis: loudness (EBU R128 short-term), spectral novelty for section boundaries; the Phase 2 cache for replays.",
+      editions="Themes set paper and ink; no edition variations (it is a reading mode).",
+      per_album="Each track's own structure.",
+      materials="Paper or black ground, hairline ink, one accent.",
+      risks=["Section detection is imperfect: draw boundaries as soft changes, never labelled 'chorus'.",
+             "First play shows only the past: that is honest; say so in the caption."],
+      test="Run the segmentation on ten tracks you know well; judge whether the drawn form matches what you hear.")
+def _(s, st=0):
+    screen(s, "#f2efe8")
+    end = 1500 if st == 1 else 620
+    secs = [(100, 380, 0.3), (380, 700, 0.8), (700, 860, 0.2), (860, 1240, 1.0), (1240, 1500, 0.4)]
+    for x0, x1, e in secs:
+        if x0 >= end:
+            break
+        x1 = min(x1, end)
+        for k in range(int(4 + e * 10)):
+            y = 450 + (k - (2 + e * 5)) * 18
+            s.line([(x0, y), (x1, y + 8 * math.sin(k))], "#1a1a1a", 0.8, op=0.7)
+        s.circ((x0 + x1) / 2, 250 + 40 * e, 6 + 12 * e, "none", stroke="#1a1a1a", sw=1)
+    s.line([(620, 160), (620, 740)], "#d8402a", 2.4)
+    s.text(100, 820, "03  SIGNAL DECAY  ·  " + ("FIRST PLAY: DRAWN AS HEARD" if st == 0 else "REPLAY: WHOLE FORM FROM CACHE"), 16, "#6a6458", mono=True)
+
+
+@concept("m_almanac", "Enhanced", "Almanac", "Your history with this album, set like an almanac.",
+         "On the hundredth play the edition changes, and the almanac records the day.",
+         "A typographic almanac for the current album: plays, first heard, the months it returned, the tracks you skip and the ones you replay, the edition it has reached, all from the app's own listening log.",
+         "Editions (play counts) · Complications · Liner · Album map (kept)", sprint=5, builds="Liner, Complications")
+@deep("m_almanac",
+      states=("Most of the year", "The day it turned gold"),
+      thesis="The editions already make listening count; the almanac is where you read that story. It is private, true and slow (it changes only when you listen), which suits a mode you return to rather than watch. A calendar of fine marks shows the album's seasons in your life.",
+      chair="A large number (plays), a year of fine marks, a few lines of plain prose generated from facts.",
+      motion=[("Play", "Still; today's mark brightens slowly while the album plays."),
+              ("Track change", "No change."),
+              ("Milestone", "On an edition change, the line that records it is set in the edition's ink.")],
+      data="The app's own play log (to build: per-track plays with timestamps, local only).",
+      editions="This is where editions are explained: basic, premium, gold, with the date each was reached.",
+      per_album="Entirely your history with it.",
+      materials="Paper, black and one accent ink; tabular figures.",
+      risks=["Needs months of logging before it is interesting: show a gentle 'first weeks' state.",
+             "Privacy: local only, never sent anywhere."],
+      test="Backfill a few weeks from Spotify's listening history export, if you want, and set three almanacs.")
+def _(s, st=0):
+    screen(s, "#f3efe6")
+    s.text(100, 300, "214" if st == 0 else "300", 220, "#1a1a1a", weight=800)
+    s.text(110, 360, "PLAYS SINCE 2 MARCH 2026", 20, "#6a6458", mono=True)
+    for m in range(12):
+        for d in range(30):
+            v = abs(math.sin(m * 1.3 + d * 0.7)) * (1 if m < 8 else 0.3)
+            s.rect(820 + d * 22, 140 + m * 50, 16, 34, "#1a1a1a" if v > 0.75 else "#d8d2c2", r=2)
+    s.text(100, 520, "Returned every month since spring.", 26, "#1a1a1a", weight=400)
+    s.text(100, 560, "Most replayed: Signal Decay. Most skipped: Apogee.", 26, "#1a1a1a", weight=400)
+    s.text(100, 640, "Premium since 14 May." + (" Gold today." if st == 1 else ""), 26, "#b0802a" if st == 1 else "#1a1a1a", weight=600)
+
+
+@concept("m_atlas", "Enhanced", "Atlas", "Where the music comes from, drawn as a fine-line map.",
+         "At an album change the map travels slowly from the last artist's city to the new one, across the line-work of the coast.",
+         "A plotter-drawn map plate centred on the artist's home city (MusicBrainz area), coastlines and rivers in hairline, the city marked, its local time and the distance from you in small type.",
+         "Album map and V map (kept screen studies) · Astrolabe · Meridian", sprint=5, builds="Album map, Astrolabe")
+@deep("m_atlas",
+      states=("Lisbon", "Travelling to the next city"),
+      thesis="The kept Album map studies show the appetite for place. Music is made somewhere; the artist's city is a real, quiet fact that the cover rarely tells you. Drawn as an engraved chart, the map is elegant at any scale, and the slow travel between albums is the only motion: it marks a change of place, not of beat.",
+      chair="A pale plate with fine lines, one mark and the city's name large.",
+      motion=[("Play", "Still; the city's local time ticks once a minute."),
+              ("Album change", "The map pans and zooms along a great circle over 6 s, eased, to the new city."),
+              ("Unknown city", "The plate shows the country, or the label's city, or a blank sea with coordinates of nothing: honest.")],
+      data="MusicBrainz artist area (already in the plan for the hometown rim text) and coordinates from Wikidata; a vector coastline dataset (Natural Earth, public domain) bundled offline.",
+      editions="Themes set paper and ink (chart white and sepia, navy and gold, black and silver).",
+      per_album="The city.",
+      materials="Engraved line look, hairline coast and rivers, a sparse graticule.",
+      risks=["Coverage of artist areas is uneven; the fallbacks must look intentional.",
+             "Maps can feel like a weather app: no zoom controls, no labels except the one city."],
+      test="Look up areas for your 50 most played artists; count the hits and set five plates.")
+def _(s, st=0):
+    screen(s, "#efe9dc")
+    for k in range(9):
+        s.line([(0, 100 + k * 90), (1600, 100 + k * 90)], "#c9bfa8", 0.5)
+        s.line([(100 + k * 180, 0), (100 + k * 180, 900)], "#c9bfa8", 0.5)
+    off = 0 if st == 0 else 260
+    coast = [(560 - off + 30 * math.sin(i * 0.4) + 12 * math.sin(i * 1.3), 60 + i * 26) for i in range(32)]
+    s.line(coast, "#2a2a2a", 1.4)
+    s.line([(c[0] - 14, c[1]) for c in coast], "#2a2a2a", 0.5, op=0.5)
+    if st == 0:
+        s.circ(590, 470, 8, "#d8402a")
+        s.text(620, 470, "LISBON", 56, "#1a1a1a", weight=700)
+        s.text(622, 506, "38.72° N  9.14° W  ·  17:42 LOCAL  ·  1,450 KM", 16, "#6a6458", mono=True)
+    else:
+        s.line([(590 - off, 470), (1100, 300)], "#d8402a", 1.0, dash="6 6")
+
+
+@concept("m_constellation", "Enhanced", "Constellation", "Your month of listening as a night sky.",
+         "The album playing now brightens among the others; when you return to an old favourite, its star warms.",
+         "Each album you played this month is a star, its brightness its plays and its colour its cover's; albums by the same artist join in fine lines into constellations.",
+         "Orrery · Astrolabe · Little orrery · night lighting (kept) · Cluster (kept)", sprint=5, builds="Orrery, Little orrery, Cluster")
+@deep("m_constellation",
+      states=("This month", "Now playing highlighted"),
+      thesis="The celestial ideas were the most consistently kept thread across every sprint. Used for one album they were ornament; used for your listening they are a map. A sky is also the most forgiving data display: sparse, dark, calm, and it fills a 50-inch wall without looking empty.",
+      chair="A deep sky with a few dozen points and fine lines; one star brighter, its name small beside it.",
+      motion=[("Play", "The current star breathes very slowly (8 s), within 10% brightness."),
+              ("Album change", "Highlight passes to the new star over 2 s."),
+              ("Month turn", "The sky slowly rotates to the new month's arrangement overnight.")],
+      data="The app's play log (to build); cover colours; artist names for the constellation lines.",
+      editions="Gold-edition albums get a faint ring, like a planet's.",
+      per_album="Position stable per album (hashed), so the sky is learnable over time.",
+      materials="Lifted black (rule 3), points as soft discs not 1-px dots (bloom), hairline joins at low brightness.",
+      risks=["Tiny bright points bloom on mini-LED: minimum disc size and capped peak.",
+             "Few albums early on: begin with a smaller sky."],
+      test="Generate a month's sky from a Spotify listening-history export and judge from the chair at night.")
+def _(s, st=0):
+    screen(s, "#06070c")
+    pts = [(200 + (k * 397) % 1200, 120 + (k * 263) % 660) for k in range(34)]
+    for a, b in ((0, 5), (5, 9), (9, 14), (3, 17), (17, 22), (11, 27), (27, 30)):
+        s.line([pts[a], pts[b]], "#7f8aa8", 0.6, op=0.5)
+    for k, (x, y) in enumerate(pts):
+        r = 2 + (k * 7) % 6
+        s.circ(x, y, r, ["#ffd9a0", "#a8c8ff", "#ffffff", "#ffb46a"][k % 4], op=0.8)
+    hx, hy = pts[9]
+    if st == 1:
+        s.glow(hx, hy, 60, "#ffd9a0", 0.5)
+        s.circ(hx, hy, 9, "#fff2d8")
+        s.text(hx + 24, hy + 6, "Telemetry", 22, "#e6e2d6", weight=500)
+
+
+@concept("m_plates", "Enhanced", "Plates", "A slow plotter drawing of the stereo field, one plate per track.",
+         "Over a track, a harmonograph figure is drawn by the left and right channels; at the end the plate is complete and lifts away.",
+         "The kept Plates study as a mode: the stereo signal drives two damped pendulums, smoothed over seconds, so the figure is the track's stereo character drawn at the pace of a plotter.",
+         "Plates (kept) · Scope mode · Signature · Long exposure", sprint=5, builds="Plates, Signature")
+@deep("m_plates",
+      states=("Early in the track", "Plate complete"),
+      thesis="The Scope shows the stereo field at waveform speed, which the plan reserves for one mode. Plates shows the same truth at the pace of a drawing: averaged over seconds, so it is calm, and accumulated, so it becomes an object. Wide mixes draw open figures; mono draws a line.",
+      chair="A white plate, a fine figure growing; the pen is the only moving point.",
+      motion=[("Play", "The pen draws continuously, slowly; ink settles behind it."),
+              ("Track change", "The finished plate lifts and slides into a stack at the side (1.2 s); a fresh plate."),
+              ("Pause", "Pen lifts; drawing stops.")],
+      data="Loopback L and R, mid and side energy smoothed over 2 s.",
+      editions="Themes set paper and ink; the stack of plates is the album's set.",
+      per_album="Every figure is the track's.",
+      materials="Paper plate with a soft shadow, a fine pen line with slight ink density variation.",
+      risks=["Pendulum figures can look like a screensaver: keep a single colour, real damping, one figure per track, no colour cycling.",
+             "Mono recordings draw a line: honest; the caption says mono."],
+      test="Drive the figure from five tracks with different stereo images offline and compare plates.")
+def _(s, st=0):
+    screen(s, "#2a2a2c")
+    s.rect(480, 70, 640, 760, "#f4f2ee", r=4)
+    n = 260 if st == 0 else 1400
+    pts = [(800 + 260 * math.sin(i * 0.031) * math.exp(-i / 1800), 450 + 260 * math.sin(i * 0.047 + 0.6) * math.exp(-i / 1800)) for i in range(n)]
+    s.line(pts, "#1a1a1a", 0.7, op=0.8)
+    if st == 0:
+        s.circ(*pts[-1], 4, "#d8402a")
+    for k in range(3):
+        s.rect(1200 + k * 10, 640 - k * 10, 220, 260, "#e8e6e0", r=3, op=0.8)
+    s.text(500, 860, "03  SIGNAL DECAY  ·  STEREO WIDTH 0.62", 14, "#b9b9b5", mono=True)
+
+
+@concept("m_nocturne", "Enhanced", "Nocturne", "What the screen becomes late at night: almost nothing.",
+         "As the room darkens, everything recedes until only a dim ring and the title remain, and the music carries on.",
+         "A night mode for any reader or mode: luminance falls with the room (webcam) and the hour, detail recedes in a fixed order, and a single slow element remains, never black (the lifted ground).",
+         "Night lighting (kept) · kissa lighting (kept) · idle behaviour (PLAN §3 rule 6) · Halo reader", sprint=5, builds="Night light, Kissa light")
+@deep("m_nocturne",
+      states=("Evening", "Late night"),
+      thesis="The plan already requires idle dimming; Nocturne makes it a designed state rather than a fade to grey. A listening bar at closing time keeps one lamp on; the screen should do the same. It is also the best expression of the mini-LED: deep blacks, one quiet light.",
+      chair="A dark wall with a soft ring and the title at very low luminance; nothing else.",
+      motion=[("Dusk", "Over twenty minutes, secondary details fade out in order: captions, indices, meters."),
+              ("Late", "Only the ring (progress) and title remain, at about 2% luminance."),
+              ("Touch or command", "Everything returns over 1.5 s.")],
+      data="Room light from the webcam (Phase 4b) or the clock; idle timer.",
+      editions="None; it applies to every reader and mode.",
+      per_album="The ring takes a dim trace of the cover colour.",
+      materials="Lifted black, one emissive ring with a soft falloff, type in warm grey.",
+      risks=["Near-black on mini-LED can show blooming halos and banding: dither (already in the present pass) and test at 1-3% luminance.",
+             "Must not feel broken: the recede order must read as intentional."],
+      test="Build as a luminance schedule on the existing debug face and live with it for an evening.")
+def _(s, st=0):
+    screen(s, "#060607" if st else "#0c0c0e")
+    s.circ(800, 430, 200, "none", stroke="#ffb46a", sw=3, op=0.5 if st == 0 else 0.25)
+    s.arc(800, 430, 200, 0, 150, "#ffb46a", 3, 0.9 if st == 0 else 0.45)
+    s.text(800, 720, "TELEMETRY", 30, "#8a8478" if st == 0 else "#3a3632", "middle", weight=500)
+    if st == 0:
+        s.text(800, 760, "03 SIGNAL DECAY · 1:52", 16, "#5a5650", "middle", mono=True)
+
+
 # ---------------------------------------------------------------- the board
 CSS = (".study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}"
        ".card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}")
@@ -1816,8 +2235,9 @@ def deep_card(c, d):
         figs.append(f'<figure>{sk.svg()}<figcaption>{e(label)}</figcaption></figure>')
     motion = "".join(f"<li><b>{e(k)}:</b> {e(v)}</li>" for k, v in d["motion"])
     risks = "".join(f"<li>{e(r)}</li>" for r in d["risks"])
-    rows = [("From the chair", e(d["chair"])), ("Motion", f"<ul>{motion}</ul>"), ("Screen modes", e(d["screens"])),
-            ("Editions", e(d["editions"])), ("Per album", e(d["per_album"])), ("Materials and light", e(d["materials"])),
+    rows = [("From the chair", e(d["chair"])), ("Motion", f"<ul>{motion}</ul>"),
+            ("Data it needs", e(d["data"])) if "data" in d else ("Screen modes", e(d["screens"])),
+            ("Themes and editions" if "data" in d else "Editions", e(d["editions"])), ("Per album", e(d["per_album"])), ("Materials and light", e(d["materials"])),
             ("Risks", f"<ul>{risks}</ul>"), ("The test that settles it", e(d["test"]))]
     dl = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
     return f'''      <div class="card study" data-sid="concept-{c["key"]}">
@@ -1853,6 +2273,8 @@ def card(c):
 
 
 SPRINTS = {
+    5: ("studies-modes", "Modes · sprint one",
+        "Beyond the readers, the app has modes. Proposed architecture: Readers (the album as its medium, held by a reader), Now playing (the track and album as information, in the kept screen languages) and Enhanced (less conventional modes built on the listening itself). Twelve argued concepts, sketched as full 16:9 screens, two states each. Open Full concept for the argument, including the data each one needs and whether we have it."),
     4: ("studies-concepts", "Concepts · sprint four",
         "Fewer ideas, argued. Each card synthesises the keeps of all three sprints for its medium and makes the case: why it works, how it reads from the chair, its motion in each state, where the screen modes live, editions, what changes per album, materials and light, and the risks with the test that would settle them. Two sketches show two states. Open Full concept for the argument."),
     3: ("studies-concepts-3", "Concepts · sprint three",
@@ -1874,7 +2296,7 @@ def section():
       <p>{html.escape(lede)}</p>
     </div>
 ''')
-        for m in ("Turntable", "MiniDisc", "CD", "Cassette"):
+        for m in ("Turntable", "MiniDisc", "CD", "Cassette", "Now playing", "Enhanced"):
             cs = [c for c in CONCEPTS if c["medium"] == m and c["sprint"] == n]
             if cs:
                 out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies{" deep" if n >= 4 else ""}">\n')
@@ -1895,6 +2317,13 @@ if __name__ == "__main__":
         b = b.replace(anchor, section() + "\n\n" + anchor)
         b = b.replace('<a href="#studies-readers">Readers</a>', '<a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a>')
         b = b.replace("</style>", CSS + "\n</style>", 1)
+    wide = ".study svg.thumb.wide{aspect-ratio:16/9}"
+    if wide not in b:
+        b = b.replace("</style>", wide + "\n</style>", 1)
+    nav = '<a href="#studies-concepts">Concepts</a>'
+    if '<a href="#studies-modes">' not in b and nav in b:
+        b = b.replace(nav, '<a href="#studies-modes">Modes</a>' + nav)
+    b = b.replace('const OPEN_BY_DEFAULT = new Set(["studies-concepts"]);', 'const OPEN_BY_DEFAULT = new Set(["studies-modes", "studies-concepts"]);')
     if CSS_DEEP not in b:
         b = b.replace("</style>", CSS_DEEP + "\n</style>", 1)
     keys = [c["key"] for c in CONCEPTS]
