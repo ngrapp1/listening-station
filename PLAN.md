@@ -13,14 +13,14 @@ A full-screen, always-ready hi-fi display for a 50" 4K mini-LED TV, viewed from 
 
 One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
 
-**Why this split:** the faces live or die on typography and shader iteration speed, which web tech does best; loopback capture and Windows media APIs need native code. A browser alone cannot capture system audio without a permission prompt.
+**Why this split:** the readers and modes live or die on typography and shader iteration speed, which web tech does best; loopback capture and Windows media APIs need native code. A browser alone cannot capture system audio without a permission prompt.
 
 ### Rust backend (the engine)
 
 - **Capture:** WASAPI loopback on the default render device (`wasapi` crate). Float PCM, stereo, at the device mix format.
 - **Metadata:** Windows `GlobalSystemMediaTransportControlsSessionManager` (`windows` crate): title, artist, album, artwork, duration, position, play state. No Spotify API.
 - **Transport:** play/pause/next/previous through the same media session.
-- **DSP, computed once and shared by all faces:**
+- **DSP, computed once and shared by every reader and mode:**
   - EBU R128 loudness: momentary, short-term, integrated, loudness range (`ebur128` crate)
   - True peak (4x oversampled), per channel
   - VU level with 300 ms ballistics, per channel
@@ -30,7 +30,7 @@ One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
 - **Track cache:** per-track analysis stored in the app data folder, keyed by artist + title + album + duration. Holds the spectrogram columns, the per-revolution groove data and loudness summary. Seeks and skips leave marked gaps that later plays fill.
 - **Command endpoint:** HTTP + WebSocket on `127.0.0.1` only. Commands: `play`, `pause`, `next`, `previous`, `reader <name>`, `reader next`, `screen <mode>`, `label_size <0..1>`, `dim`, `wake`. This is the single control surface for the dial now and for voice later.
 
-### Frontend (the faces)
+### Frontend (the readers and modes)
 
 - WebGPU (fall back to WebGL2) for rendering, HTML/CSS for all type.
 - Receives analysis frames from the backend at display rate over Tauri events.
@@ -38,22 +38,23 @@ One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
 
 Verify crate names and current APIs before starting; substitute equivalents if any are stale.
 
-## 3. Design rules (apply to every face)
+## 3. Design rules (apply to every reader and mode)
 
 1. **Slow time scale.** Nothing reacts at beat scale. No flashing, no beat-synced motion. Smoothing constants are in hundreds of milliseconds or longer.
 2. **A 50" screen must never look empty.** Minimal means few elements, not small ones or bare black. Fill with scale and material:
-   - The primary object spans at least 80% of screen height.
-   - Every face has three layers: a *ground*, an *object* and *annotation*.
+   - In a reader, the primary object spans at least 80% of screen height. In a flat mode (Label, Liner, Score), the subject (the label, the spread, the score) takes that role.
+   - Every reader and mode has three layers: a *ground*, a *subject* (the object, or the mode's main form) and *annotation*.
    - The ground is never pure black. It is a very dark neutral field with slow, barely perceptible variation (it no longer takes colour from the artwork; see 3c).
    - Richness comes from fine detail inside the object (groove texture, scale markings, grain), not from adding elements.
 3. **Mini-LED aware.** Thin bright lines on black bloom. Use the lifted ground, strokes of at least 3 px at 4K, and moderate peak brightness.
 4. **Typography like a record label.** One typeface family, two weights, a strict grid. Sizes are derived from a single `viewing_distance_m` config value.
-5. **Orthographic and top-down.** No perspective. The object is a complete designed instrument (see 3c), but with no nostalgia props: no wood, dust or crackle.
-6. **Idle behaviour.** After 60 s without input, luminance falls to about 15%. Any dial touch or command wakes it.
+5. **Orthographic, no perspective.** Readers are seen top-down (or face-on when wall-hung); modes are flat compositions. Objects are complete designed instruments (see 3c), with no nostalgia props: no wood, dust or crackle.
+6. **Idle behaviour.** After 60 s without input, luminance falls to about 15% (Nocturne, the designed late-night state, replaces a plain fade). Any dial touch or command wakes it.
+7. **True and specific.** Enhanced modes reveal real facts about the music or your listening, and say where their data comes from; when data is missing they degrade to a complete-looking fallback, never an empty or broken screen. No decorative metaphors (owner verdicts, 10 October 2026).
 
 ## 3a. Two scales of craft
 
-Every face is designed twice: once for the chair, once for someone standing at the screen.
+Every reader and mode is designed twice: once for the chair, once for someone standing at the screen.
 
 **Chair scale (large, impactful).** Readable in one glance from the armchair: the object's silhouette, one dominant light shape, one line of type. If it does not read from the chair it does not belong at this scale.
 
@@ -200,7 +201,7 @@ Expect every visual value to be wrong at first. Nothing visual is hard-coded.
 
 ## 4a. Pressings (special-edition vinyl)
 
-Each album is pressed in its own vinyl, the way special editions are. The pressing is the material of the disc; the groove, label and motion are unchanged. Applies to the Cover, Sleeve and Lathe faces.
+Each album is pressed in its own vinyl, the way special editions are. The pressing is the material of the disc; the groove, label and motion are unchanged. Applies to the Turntable reader. Edition tiers from the play log unlock the variants (Phase 4).
 
 **Variants.**
 
@@ -225,7 +226,7 @@ Each album is pressed in its own vinyl, the way special editions are. The pressi
 - *Rarity.* A `special_edition_rate` parameter sets how many albums get a non-black pressing. Default 40%, so coloured records stay special.
 - *Manual.* Any album can be re-pressed by hand from the tuning panel and pinned. A "pressing plant" view exposes every material parameter, and custom pressings save as JSON presets.
 
-**Lacquer to pressing.** This ties into the Lathe: on first play the disc is black lacquer being cut. Once the track is fully cached, later plays show the finished pressing in its edition.
+**First play.** Until a track is fully analysed, the disc is plain black; once cached, later plays show the pressing its edition allows. (The cutting-lacquer visual was dropped with the Lathe concept.)
 
 **Material accuracy.**
 - Patterns follow how records are actually pressed: a puck squeezed outward from the centre. Marble and splatter are generated with a radial flow field, so streaks run outward and fold; they are not generic noise.
@@ -259,28 +260,37 @@ Each phase ends with checks that can fail. Do not mark a phase done on self-repo
 - Build the full instrument from section 3c in Night and Lit states, with the motion rules and checks from section 3d.
 - Check: rotation measured from a screen recording is 33⅓ rpm ±0.5%. Pause stops with art upright. No visible judder at the rim. Frame time under 8 ms at 4K.
 
-**Phase 2 — Lathe and cache on the Turntable; the Scope screen mode**
-- Check: second play of a track shows the full disc from second zero. A mono test file gives a vertical line in the Scope; an out-of-phase file gives a horizontal one.
+**Phase 1 gate (owner, 10 October 2026).** The Turntable's design is chosen through one more concept sprint (Turntable only) from the kept concepts (Grand complication, Meridian, Broadside). Milestones 5–7 of `docs/phase-1-plan.md` are then re-planned for the live 3D renderer: model the chosen design in Blender, export glTF, display and detail, track-change choreography and the paused state, acceptance.
 
-**Phase 2b — Pressings**
-- Palette extraction, all variants, deterministic assignment, manual re-press and pinning, per section 4a and its checks.
+(Phase order revised on 10 October 2026, after the readers, modes and editions decisions. The former Phase 2 Lathe visual is dropped as a hero (owner dropped the Lathe concept); its cache becomes the foundation below.)
 
-**Phase 3 — Meters, Spectrogram and Loudness screen modes (were Needle, Plate and Instrument)**
-- Check: integrated LUFS on EBU R128 test signals matches the reference values within 0.1 LU. VU needle reaches 99% of a step input in 300 ms ±10%.
+**Phase 2 — Listening data**
+- *Analysis engine and cache:* per-track features computed once from the loopback and stored (EBU R128 momentary and short-term series, true peak, constant-Q spectrogram, chroma, onsets and novelty, mid/side and correlation, the groove envelope for vinyl). Replays read from the cache.
+- *Play log:* local only. Per-track plays with timestamps, skips and completions. It sets edition tiers and feeds Almanac, Set list, Shelf, Archive and Discography.
+- *Metadata services:* MusicBrainz (release groups, credits, artist area), Cover Art Archive and LRCLIB, each cached on disk, rate-limited, never called during playback, and never blocking a frame.
+- *Scope checks* move here as analysis checks.
+- Check: integrated LUFS on EBU R128 test signals within 0.1 LU; VU reaches 99% of a step in 300 ms ±10%; a mono file gives a vertical Scope line and an out-of-phase file a horizontal one; the second play of a track has its full analysis from second zero; metadata hit rates measured on the owner's library and reported.
 
-**Phase 3b — MiniDisc, CD and Cassette readers**
-- Each from its Blender model (glTF) with its medium's editions; the disc readers use the grating material.
-- Check: frame time under 8 ms at 4K with the most expensive edition; the medium's motion follows the audio clock as the platter does (3d).
+**Phase 3 — Modes and control**
+- *App sections:* **Readers** (the album as its medium), **Now playing** (the track as information) and **Enhanced** (modes built on the listening). One navigation model across them.
+- *Control:* command endpoint live (`section`, `reader`, `mode`, `screen` and transport commands); Surface Dial mapped (rotate within a section, press-and-rotate across sections, press for play/pause).
+- *Screens:* the kept screen styles from the studies become real styles in `src/gpu/screen.ts`; the reader screen modes (Now playing, Meters, Scope, Spectrogram, Loudness) render in them.
+- *First modes:* Label, Liner and Grain (Now playing); Nocturne as the idle and late-night state (webcam room light per `docs/ambient-light-scope.md` when enabled).
+- Check: every command works with the app unfocused and another window in front; a section switch completes within one second; Nocturne never reaches pure black and never bands.
 
-**Phase 4 — Control**
-- Command endpoint live; Surface Dial mapped to it (rotate = label size or volume, press = play/pause, press-and-rotate = reader).
-- Idle dimming.
-- Check: every command works with the app unfocused and another window in front.
+**Phase 4 — The other readers, editions and pressings**
+- MiniDisc, CD and Cassette readers, each from a kept concept chosen through a sprint (design gate), built on the existing media models (`public/models/*.glb`) and the grating material.
+- *Editions for every medium,* tiers set by the play log. Vinyl's editions are its pressings (§4a), reconciled: the artwork chooses the variant; the edition tier unlocks it (basic black, premium coloured, gold special).
+- Check: frame time under 8 ms at 4K with the most expensive edition; media motion follows the audio clock (3d); the same album renders the same disc across restarts.
+
+**Phase 5 — Enhanced modes**
+- The kept enhanced modes, each built on Phase 2 data: Long exposure and Archive, Score, Almanac, Atlas, and the keeps of modes sprint two.
+- Check per mode: its data fallback renders complete; it stays inside the stimulation caps.
 
 **Roadmap, not in this build**
-- Voice: Amni calls the command endpoint. Nothing else is needed for transport and face commands.
-- "Switch album" requires search, so it needs the Spotify Web API and a login. Keep it isolated as an optional module.
-- Album view: a stack of the plates or discs cut for each track.
+- *Optional online module* (the app is complete without it): Spotify Web API sign-in for playlists (context, order, cover), popularity for editions, and "switch album"; concert dates (Bandsintown or setlist.fm) for Itinerary.
+- Voice: Amni calls the command endpoint. Nothing else is needed for transport and mode commands.
+- Collection views (Shelf, Archive, Discography) replace the earlier "album view" idea.
 
 ## 6. Known caveats to verify early
 
