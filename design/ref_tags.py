@@ -153,7 +153,7 @@ def section():
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const list = document.getElementById("intakelist"), state = document.getElementById("intakestate");
   const zone = document.getElementById("dropzone"), input = document.getElementById("dropinput"), bar = document.getElementById("intakebar");
-  let db = null, assets = null, sample = null, canWrite = false, items = [], filter = "all";
+  let imgOK = false, claudeNote = "", db = null, assets = null, sample = null, canWrite = false, items = [], filter = "all";
   try { filter = localStorage.getItem("intakeFilter") || "all"; } catch (e) {}
   const pending = new Map();  // id -> suggestion status text
 
@@ -174,24 +174,28 @@ def section():
   async function learn(r) {
     if (!sample || pending.get(r.id) === "Claude is writing learnings…") return;
     pending.set(r.id, "Claude is writing learnings…"); render();
+    let img = null;
+    if (imgOK) try { img = await still(await (await fetch((r.images || [])[0])).blob()); } catch (e) { img = null; }
     try {
-      const blob = await (await fetch((r.images || [])[0])).blob();
       const brief = "Owner's tags: " + (r.tags || []).map((t) => t + " (" + [LABEL.get(t), ALL.find((x) => x.id === t)?.hint].filter(Boolean).join(", ") + ")").join("; ")
         + (r.note ? ". Owner's note: " + r.note : "") + ". Title: " + (r.title || "");
-      const out = await sample.json(LEARN + "\\n\\n" + brief, { images: await still(blob), modelTier: "default" });
+      const blind = img ? "" : "\\n\\nYou cannot see the image this time. Work only from the title (the Midjourney prompt), the tags and the note; do not invent visual specifics they do not state.";
+      const out = await sample.json(LEARN + blind + "\\n\\n" + brief, img ? { images: img, modelTier: "default" } : { modelTier: "default" });
       const take = Array.isArray(out?.take) ? out.take.map(String).slice(0, 6) : [];
       if (!take.length) throw { code: "empty" };
       pending.delete(r.id);
-      await save(r.id, { take, use: String(out.use || ""), learnedTags: r.tags || [], learnedAt: new Date().toISOString() });
+      await save(r.id, { take, use: String(out.use || ""), learnedTags: r.tags || [], learnedAt: new Date().toISOString(), learnedFrom: img ? "image" : "text", learnError: null });
     } catch (e) {
-      pending.set(r.id, { not_granted: "Learnings are off for this view.", rate_limited: "Too many requests; try again shortly." }[e.code] || "No learnings this time.");
+      pending.set(r.id, ({ not_granted: "You declined Claude on this page; reload to be asked again.", rate_limited: "Too many requests; try again shortly." }[e.code] || "No learnings this time") + " (" + (e.code || "error") + ")");
       render();
+      save(r.id, { learnError: { code: String(e.code || "error"), message: String(e.message || e).slice(0, 300), at: new Date().toISOString() } });
     }
   }
   function learnings(r) {
     const st = pending.get(r.id);
     const retry = canWrite && sample && !st?.endsWith("…") ? `<button data-a="learn">${r.take?.length ? "Rewrite" : "Write learnings"}</button>` : "";
-    if (!r.take?.length) return `<div class="learn"><span class="sugstate">${esc(st || "No learnings yet.")}</span>${retry}</div>`;
+    const why = st || (r.learnError ? "Last try failed (" + r.learnError.code + ")." : sample ? "No learnings yet." : "Claude isn't available in this view; I'll write these in session.");
+    if (!r.take?.length) return `<div class="learn"><span class="sugstate">${esc(why)}</span>${retry}</div>`;
     return `<div class="learn"><h4>Learnings${st ? ` <span class="sugstate">${esc(st)}</span>` : ""}${retry}</h4><ul>${r.take.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${r.use ? `<p><b>Use:</b> ${esc(r.use)}</p>` : ""}</div>`;
   }
   function done(r) {
@@ -236,7 +240,7 @@ def section():
     const todo = show.filter((r) => r.status !== "submitted"), sent = show.filter((r) => r.status === "submitted");
     list.innerHTML = todo.map(card).join("") + (sent.length ? `<h3 class="ih">Submitted</h3>` + sent.map(card).join("") : "");
     const n = items.filter((r) => r.status !== "submitted").length;
-    state.textContent = items.length ? `${n} to tag · ${items.length - n} submitted` : "No dropped references yet.";
+    state.textContent = (items.length ? `${n} to tag · ${items.length - n} submitted` : "No dropped references yet.") + claudeNote;
   }
   async function save(id, patch) {
     try { await db.collection("refs").doc(id).update(patch); }
@@ -250,7 +254,7 @@ def section():
     return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
   }
   async function suggest(id, file) {
-    if (!sample) return;
+    if (!sample || !imgOK) return;
     pending.set(id, "Claude is suggesting tags…"); render();
     try {
       const out = await sample.json(PROMPT, { images: await still(file), modelTier: "quick" });
@@ -322,7 +326,8 @@ def section():
     canWrite = (user ? await user.can("data.write") : null) !== false;
     assets = canWrite ? await claude.use("assets") : null;
     sample = await claude.use("sample");
-    if (sample) { const lim = await sample.limits().catch(() => null); if (!lim?.images) sample = null; }
+    imgOK = !!(sample && (await sample.limits().catch(() => null))?.images);
+    claudeNote = !sample ? " · Claude isn't available in this view, so learnings get written in session" : imgOK ? "" : " · Claude can't see images in this view; learnings come from tags, note and title";
     zone.hidden = !(canWrite && assets);
     db.collection("refs").where("section", "==", "midjourney").onSnapshot((snap) => {
       items = snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")));
