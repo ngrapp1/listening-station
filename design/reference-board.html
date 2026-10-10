@@ -1212,11 +1212,18 @@ section.collapsed>:not(.sechead){display:none}
     try { await db.collection("refs").doc(id).update(patch); }
     catch (err) { state.textContent = "Couldn't save that (" + err.code + ")."; }
   }
+  // One still frame as JPEG, at most 1600 px: GIFs and large files exceed the image input otherwise.
+  async function still(file) {
+    const bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+    return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+  }
   async function suggest(id, file) {
     if (!sample) return;
     pending.set(id, "Claude is suggesting tags…"); render();
     try {
-      const out = await sample.json(PROMPT, { images: file, modelTier: "quick" });
+      const out = await sample.json(PROMPT, { images: await still(file), modelTier: "quick" });
       const ok = Array.isArray(out) ? out.map(String).filter((t) => LABEL.has(t) && !["more", "hero", "avoid"].includes(t)).slice(0, 10) : [];
       pending.delete(id);
       await save(id, { suggested: ok });
