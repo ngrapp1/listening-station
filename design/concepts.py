@@ -2567,6 +2567,245 @@ def _(s, st=0):
         x += w + 3
 
 
+# ================================================================ Turntable sprint
+# The Phase 1 design gate (owner, 10 October 2026: "one more sprint first").
+# Candidates for the Phase 1 model, built on every Turntable keep (Grand
+# complication, Meridian, Broadside; Astrolabe, Orrery, Cantilever, Poster
+# deck; the Halo, Crater, Terrazzo, Lantern and Plate readers). Each is argued
+# against the Phase 1 checks (33⅓ ±0.5%, label upright at rest, 8 ms at 4K,
+# zero drops), the §3c Night and Lit states, and the new app structure
+# (screen modes on the reader, editions as pressings). Two states: Lit, Night.
+
+
+def lume(s, x, y, r, on):
+    if on:
+        s.glow(x, y, r * 3, "#9cffc8", 0.35)
+    s.circ(x, y, r, "#cfeedd" if not on else "#b9ffd9")
+
+
+@concept("t_grand", "Turntable", "Grand complication", "The turntable as a watch movement: the arm is the retrograde hand.",
+         "At night the indices and hands glow with lume, and the arm's tip crossing the luminous track scale is the clock of the side.",
+         "Refined from sprint four: fewer elements (two subdials, one reserve arc, one aperture); in Night the indices, hands and arm tip carry watch lume, so the Night state is native to the concept rather than a dimmed Lit.",
+         "Grand complication · Complication · Astrolabe · Orrery · Swiss railway clock", sprint=7, builds="Grand complication, Complication, Astrolabe")
+@deep("t_grand",
+      states=("Lit", "Night (lume)"),
+      thesis="The strongest Turntable keep, now made complete. Its sprint-four risk was costume; the answer is subtraction and function: every element maps to a turntable job (arm = hand over a track scale, subdials = VU, reserve = side time, aperture = side A/B and the screen modes). Its Night state is watchmaking's own: lume on indices and hands, which is exactly the §3c Night idea (body near black, light carried by a few marks) in an authentic material.",
+      chair="Silver dial plate, black record, one bright arm over a fine engraved arc; at night, a constellation of pale green marks tracing the arc and subdials.",
+      motion=[("Play", "33⅓ from the audio clock; arm creeps with the groove; VU subdials with 300 ms ballistics."),
+              ("Track change", "Arm tip crosses an index; the track hand steps once."),
+              ("Pause", "Arm lifts 3 mm, platter coasts to rest with the label upright (Phase 1 check)."),
+              ("Side end", "Retrograde: the arm returns to rest in one eased 1.4 s stroke; aperture turns to B.")],
+      screens="The aperture at upper right shows the screen modes on a rotating disc behind a sapphire window: Now playing, Loudness, Spectrogram strip. Meters live in the two subdials. Scope goes full screen.",
+      editions="Pressings (tier-unlocked) on the record; the plate finish follows the theme (silver guilloché, salmon, onyx).",
+      per_album="Indices at the side's real track-boundary radii; the label carries the cover.",
+      materials="Engine-turned silver dial plate, heat-blued hands, machined aluminium arm, Super-LumiNova-style lume (soft green, low peak), sapphire window. Lit: one large soft key from upper left. Night: body near black, lume and a faint rim light only.",
+      risks=["Lume as tiny bright marks blooms on mini-LED: marks at least 3 px at 4K (rule 3), peak capped, soft falloff.",
+             "Guilloché moiré at 4K: geometry plus mip-aware normal map, judged on the TV.",
+             "Watch costume: no brand, no tourbillon, nothing without a job."],
+      test="Model the plate, scale arc, arm and one subdial in Blender; render Lit and Night at 4K and judge from the chair.",
+      night="Night is lume: indices, hands, arm tip and reserve arc in a pale green-white, everything else near black with one cool rim light. Lit is the silver dial in one soft key.",
+      phase1="Strong fit. Label upright and rpm are measured as before; the guilloché is a texture and the extra parts (subdials, aperture) are cheap. Cost: the most modelling of the five (about two days in Blender), all static except arm, hands and needles.")
+def _(s, st=0):
+    night = st == 1
+    P, C, L = (205.0, -170.0), (0.0, 0.0), 236.0
+    s.rect(-200, -200, 460, 400, "#121314" if night else "#d6d6d2", r=14)
+    if not night:
+        guilloche(s, 0, 0, 158, 194, "#a2a29e", 110, 0.3)
+    s.vinyl(0, 0)
+    b = side_bounds()
+    for f in b:
+        x, y = stylus(P, C, L, side_r(f))
+        a = math.degrees(math.atan2(y - P[1], x - P[0]))
+        xm, ym = P[0] + (L + 16) * math.cos(math.radians(a)), P[1] + (L + 16) * math.sin(math.radians(a))
+        if night:
+            lume(s, xm, ym, 2.4, True)
+        else:
+            x0, y0 = P[0] + (L + 12) * math.cos(math.radians(a)), P[1] + (L + 12) * math.sin(math.radians(a))
+            x1, y1 = P[0] + (L + 20) * math.cos(math.radians(a)), P[1] + (L + 20) * math.sin(math.radians(a))
+            s.line([(x0, y0), (x1, y1)], "#2a2a2a", 0.9)
+    x, y = stylus(P, C, L, side_r((b[2] + b[3]) / 2))
+    s.arm(P[0], P[1], x, y, "#3a3c40" if night else "#e2e3e6", base_c="#1c1d1f" if night else "#b9b9b5")
+    if night:
+        lume(s, x, y, 3, True)
+    for k, cy0 in enumerate((60, 140)):
+        s.circ(214, cy0, 28, "#18191a" if night else "#ecebe6", stroke="#3a3a3a", sw=0.6)
+        xh, yh = polar(214, cy0 + 6, 22, -50 + 100 * 0.5)
+        s.line([(214, cy0 + 6), (xh, yh)], "#b9ffd9" if night else "#1a1a1a", 1.2 if night else 0.8)
+    s.rect(196, -110, 36, 16, "#050505" if night else "#1a1a1a", r=2)
+    s.text(214, -99, "A", 9, "#b9ffd9" if night else "#f2f2ee", "middle", weight=600)
+    s.arc(150, 150, 30, 200, 277, "#b9ffd9" if night else "#2a3fa0", 2.2)
+    if night:
+        s.glow(-120, -160, 120, "#7f9bff", 0.06)
+
+
+@concept("t_meridian", "Turntable", "Meridian", "Polished stone, one graduated brass line, a carriage that travels it.",
+         "Over a side the brass carriage creeps from the first mark to the last; at night only the line and the current track's marks are lit.",
+         "Refined from sprint four: a wider stone plinth so the record sits left with the line running on into a flush black-glass screen strip at right, answering the emptiness risk with material and composition; Night lights the brass line from within the stone by a grazing slot light.",
+         "Meridian · Astrolabe · Crater's linear gantry · 2001 · Terrazzo reader's stone", sprint=7, builds="Meridian, Astrolabe")
+@deep("t_meridian",
+      states=("Lit", "Night"),
+      thesis="The most restrained keep: one line, one movement. Its only real risk was emptiness, which a wider stone plinth and the screen strip continuing the line resolve without adding elements. It is also the cheapest to build well, and linear tracking makes the arm's position exactly the groove radius, so the side's progress is read directly.",
+      chair="Black stone, black record, one warm line running across both into a dark strip of type.",
+      motion=[("Play", "Carriage advances with the groove; nothing else moves but the platter."),
+              ("Track change", "The luminous fill moves to the next track's marks over 2 s."),
+              ("Pause", "Carriage lifts 2 mm; its reflection separates from it; platter coasts to the label upright."),
+              ("Side end", "Carriage glides back to the outer mark.")],
+      screens="The flush black-glass strip at the right end of the line carries all screen modes as single-line layouts (Now playing, Loudness numerals, two Meters bars, a Spectrogram ribbon); Scope full screen.",
+      editions="Pressings (tier-unlocked); stone per theme (Nero Marquina, Verde Guatemala, granite with gold line).",
+      per_album="Graduations at the side's real track radii.",
+      materials="Polished stone with a long strip reflection, flush brushed brass rail, brass carriage, black glass strip. Lit: one strip light mirrored in the stone. Night: a grazing light in a slot along the rail, the current track's marks filled.",
+      risks=["Too bare: judged at 4K from the chair before modelling detail.",
+             "Polished stone reflections are expensive in real time: use a baked environment plus one planar reflection for the strip; measure against 8 ms.",
+             "The line reads as a ruler if raised: keep it flush."],
+      test="Render one still Lit and one Night at 4K from the existing instrument model with the plinth swapped for stone.",
+      night="Night is the line: a grazing slot light makes the brass glow along its length, the current track's marks brighter; the stone takes a faint reflection; the record nearly black.",
+      phase1="Excellent fit and lowest cost. The linear arm already exists in Phase 1 milestone 3 (pivoted, linear, none). Cost: stone material and one planar reflection; under a day of modelling.")
+def _(s, st=0):
+    night = st == 1
+    s.rect(-240, -190, 560, 380, "#060607" if night else "#0d0d0f", r=4)
+    if not night:
+        s.poly([(-240, -120), (-140, -190), (-90, -190), (-190, -120)], "#ffffff", op=0.05)
+    s.line([(-240, 0), (320, 0)], "#e8c97a" if night else "#c9a35a", 1.6 if night else 1.0)
+    if night:
+        s.glow(40, 0, 220, "#e8c97a", 0.08)
+    s.vinyl(0, 0)
+    s.line([(-240, 0), (320, 0)], "#e8c97a" if night else "#c9a35a", 0.8, op=0.7)
+    b = side_bounds()
+    for i, f in enumerate(b):
+        r = side_r(f); cur = i in (2, 3)
+        for sx in (1, -1):
+            s.line([(sx * r, -5), (sx * r, 5)], "#ffe2a0" if (cur and night) else "#c9a35a", 1.2 if cur else 0.6)
+    r = side_r((b[2] + b[3]) / 2)
+    s.rect(r - 10, -9, 40, 18, "#c9a35a", r=2)
+    s.rect(236, -14, 84, 28, "#030304", r=2)
+    s.text(242, 3, "03 SIGNAL DECAY", 6, "#c9a35a", mono=True)
+
+
+@concept("t_broadside", "Turntable", "Broadside", "The plinth is a paper-like display set as a Swiss poster.",
+         "At a track change the plinth re-sets in a slow e-paper wipe; at night a warm frontlight lifts the paper just enough to read.",
+         "Refined from sprint four with the critical Night fix: a reflective display has no backlight and would vanish in the dark, so it gets an e-reader-style warm frontlight that rises with room darkness (Nocturne), never a glow from behind.",
+         "Broadside · Poster deck · Type specimen · Spine · Label and Liner modes (kept) · reflective LCD (kept)", sprint=7, builds="Broadside, Poster deck")
+@deep("t_broadside",
+      states=("Lit (room light)", "Night (warm frontlight)"),
+      thesis="The typographic keeps are the most numerous across all sprints, and the kept Label, Liner and Grain modes show the same appetite. Broadside makes the turntable itself typographic, and gives the screen modes the most natural home: each is a poster layout. The new risk found in this pass is Night: reflective displays are invisible in a dark room, so Night needs a frontlight, which is real e-reader technology and keeps the paper look.",
+      chair="Large type in two inks, the record as the one dark circle, a slim arm.",
+      motion=[("Play", "Static type; record turns; elapsed time ticks once a second in small figures."),
+              ("Track change", "Slow 1.2 s wipe re-sets the poster."),
+              ("Pause", "Record stops with the label upright; the time figure dims."),
+              ("Mode change", "Same wipe; the plinth becomes that mode's poster.")],
+      screens="All modes are poster layouts on the plinth itself; no separate screen.",
+      editions="Pressings (tier-unlocked); ink pairs per theme; gold edition prints the title in metallic ink.",
+      per_album="Two inks from the cover, contrast-checked; fixed grid.",
+      materials="Matte reflective display with paper grain, thin aluminium frame, machined arm. Lit: room light only. Night: warm frontlight at low level, the type still dark-on-light.",
+      risks=["At night a light plinth is the brightest thing in the room: the frontlight must stay low and warm; check against the kissa and night lighting keeps.",
+             "Can read as a tablet: no bezel glare, visible paper grain, 3 mm frame.",
+             "Long titles need a fixed type ramp; test on your library."],
+      test="Set twenty titles from your library as flat posters, then judge one in a dark room on the TV with a simulated frontlight.",
+      night="Night keeps it paper: a warm frontlight lifts the page to about 5% luminance; the record and arm sink to near black; the type stays ink on paper.",
+      phase1="Good fit for rpm and upright checks; the poster is a texture on one plane, cheap to render. Cost: the type system (shared with the Label and Liner modes, so not wasted) and a layout engine; modest modelling.")
+def _(s, st=0):
+    night = st == 1
+    s.rect(-200, -220, 420, 520, "#2a2620" if night else "#e9e7df")
+    if night:
+        s.glow(10, 40, 360, "#ffd9a0", 0.12)
+    ink, acc = ("#0e0d0b", "#7a2a1a") if night else ("#151515", "#d8402a")
+    s.vinyl(10, -40)
+    s.line([(170, -190), (70, 60)], "#5a5a5a" if night else "#9a9a9a", 3)
+    s.circ(170, -190, 12, "#5a5a5a" if night else "#9a9a9a")
+    s.text(-184, 182, "SIGNAL", 50, ink if not night else "#6e6250", weight=800)
+    s.text(-184, 230, "DECAY", 50, acc if not night else "#8a4a32", weight=800)
+    s.text(-184, 262, "THE LUNAR CHOIR — TELEMETRY", 9, ink if not night else "#6e6250", mono=True)
+
+
+@concept("t_observatory", "Turntable", "Observatory", "Meridian's stone and line, with one complication ring round the record.",
+         "Over a side the brass carriage travels the meridian while the engraved track ring tells you which track it is reading; at night both are traced in light.",
+         "A hybrid of the two most-kept directions: the stone slab and graduated meridian with a linear carriage (Meridian), plus a single engraved ring of track names round the platter and two flush VU apertures cut into the stone (Grand complication, Astrolabe).",
+         "Meridian · Grand complication · Astrolabe · Orrery", sprint=7, builds="Meridian, Grand complication, Astrolabe")
+@deep("t_observatory",
+      states=("Lit", "Night"),
+      thesis="Your keeps split between restraint (Meridian, Fold, Ceramic) and instruments (Grand complication, Astrolabe, Orrery). Observatory is the deliberate meeting point: Meridian's composition stays, and only the one instrument element that carries information (the track ring) is added, with the meters sunk flush into the stone so nothing rises above the plane except the carriage and record.",
+      chair="Black stone, a brass line, an engraved ring of names round the record, two small dark meter windows.",
+      motion=[("Play", "Carriage advances; VU needles in the flush windows with true ballistics."),
+              ("Track change", "The current track's name on the ring fills with light over 2 s."),
+              ("Pause", "Carriage lifts; platter to the label upright."),
+              ("Side end", "Carriage returns.")],
+      screens="The track ring is Now playing. Two flush apertures are Meters. The strip at the line's end carries Loudness and Spectrogram as single lines.",
+      editions="Pressings (tier-unlocked); stone and metal per theme.",
+      per_album="Ring names at angles proportional to track lengths; meridian graduations at real radii.",
+      materials="Polished stone, engraved and paint-filled names, brass rail and carriage, black glass apertures. Lit: strip light mirrored in stone. Night: the rail's slot light and the current name lit.",
+      risks=["Two ideas can dilute both: the ring must be engraved, flush, tone-on-tone in Lit, so it reads only on approach until lit.",
+             "Engraved type at 4K: ring text at least 8 mm on the object."],
+      test="One Lit still at 4K: does the ring add meaning without noise?",
+      night="Night: the rail glows along its slot, the current track's name glows on the ring, VU needles faintly lit; everything else near black.",
+      phase1="Good fit; cost between Meridian and Grand complication (about a day and a half).")
+def _(s, st=0):
+    night = st == 1
+    s.rect(-240, -190, 560, 380, "#060607" if night else "#0d0d0f", r=4)
+    s.line([(-240, 0), (320, 0)], "#e8c97a" if night else "#c9a35a", 1.4 if night else 1.0)
+    s.vinyl(0, 0)
+    tot, acc = sum(TRACKS), 0
+    for i, t in enumerate(TRACKS):
+        a = 360 * acc / tot; acc += t
+        x0, y0 = polar(0, 0, 160, a); x1, y1 = polar(0, 0, 168, a)
+        s.line([(x0, y0), (x1, y1)], "#5a5040" if not night else "#3a3428", 0.8)
+        xm, ym = polar(0, 0, 176, a + 360 * t / tot / 2)
+        lit = night and i == 2
+        s.text(xm, ym + 2, f"{i + 1:02d}", 6, "#ffe2a0" if lit else ("#5a5040" if not night else "#2a2620"), "middle", mono=True)
+    s.circ(0, 0, 164, "none", stroke="#5a5040" if not night else "#2a2620", sw=0.6)
+    b = side_bounds(); r = side_r((b[2] + b[3]) / 2)
+    s.rect(r - 10, -9, 40, 18, "#c9a35a", r=2)
+    for k, y in enumerate((-110, 110)):
+        s.rect(220, y - 22, 70, 44, "#030304", r=3)
+        s.arc(255, y + 14, 26, -40, 40, "#e8c97a" if night else "#5a5040", 0.6)
+        xh, yh = polar(255, y + 14, 26, -10 + k * 12)
+        s.line([(255, y + 14), (xh, yh)], "#e8c97a" if night else "#c9a35a", 0.8)
+
+
+@concept("t_halo", "Turntable", "Halo plate", "The Nothing plate, made with the craft it lacked, and a ring of light for Night.",
+         "In Night the plate disappears and a ring of light in the album's colour holds the record, diffusing through frosted acrylic at the platter's edge.",
+         "A return to the original anchor (the Nothing Turntable plate, kept from the first board) answering the 'childish and cheap' verdict with detail: machined bearing plate, engraved scale, layered frosted acrylic, Torx fasteners, the pill dot matrix (kept); Night uses the Halo reader's light ring.",
+         "Halo reader · Plate reader · Nothing Turntable (anchor) · pill dot matrix (kept) · acrylic glow (kept)", sprint=7, builds="Halo, Plate")
+@deep("t_halo",
+      states=("Lit", "Night (light ring)"),
+      thesis="This is the road the project started on, and it should be argued, not forgotten. The anchor was right about composition (platter left, arm upper right, pill display and dial); it failed on craft. The Halo reader you kept gave it the missing Night idea. The question this card asks: with real craft (bearing plate, engraved scale, layered acrylic), is the familiar layout the best one, or is it now too conventional next to the instrument concepts?",
+      chair="A white precise plate, black record, one pill of orange dot matrix; at night a ring of soft colour round the record and nothing else.",
+      motion=[("Play", "33⅓; pivoted arm with real geometry; the pill shows the track."),
+              ("Track change", "Dot matrix staggers to the new title (kept motion: soft, precise)."),
+              ("Pause", "Platter coasts to the label upright; ring dims to 30%."),
+              ("Night", "Ring takes the album's colour, peak capped.")],
+      screens="The pill dot matrix carries Now playing and short modes; the dial selects modes; Meters, Spectrogram and Loudness take the pill in turn or go full screen.",
+      editions="Pressings (tier-unlocked); the ring colour per album; plate per theme.",
+      per_album="Ring colour from the cover (Night only; the plate stays neutral, per the owner's colour decision).",
+      materials="Bead-blasted white plate, machined aluminium bearing plate with engraved scale, frosted acrylic ring, Torx fasteners, black glass pill. Lit: one large soft key. Night: the acrylic ring as the only light.",
+      risks=["Most conventional of the five: compare directly against Grand complication and Meridian on the TV.",
+             "Colour in Night contradicts the 'instrument stays neutral' decision unless confined to the ring.",
+             "A bright ring blooms: wide, soft, capped."],
+      test="Upgrade the existing instrument model's plate and arm detail for half a day and render Lit and Night beside the others.",
+      night="Night is the ring: frosted acrylic at the platter's edge glows in the album's colour; plate and arm vanish.",
+      phase1="Best fit with the existing code (the current instrument model, pivoted arm and dot matrix are already built). Cost: a craft pass, not a new model.")
+def _(s, st=0):
+    night = st == 1
+    s.rect(-200, -190, 460, 380, "#0b0b0c" if night else "#e6e5e1", r=16)
+    if night:
+        s.circ(0, 0, 162, "none", stroke="#ff9a5a", sw=8, op=0.6)
+        s.glow(0, 0, 200, "#ff9a5a", 0.18)
+    else:
+        s.circ(0, 0, 162, "none", stroke="#f6f6f4", sw=8)
+    s.vinyl(0, 0)
+    if not night:
+        s.circ(170, -150, 26, "#cfd0d2", stroke="#a9abae", sw=1)
+        for k in range(12):
+            x0, y0 = polar(170, -150, 28, k * 30); x1, y1 = polar(170, -150, 32, k * 30)
+            s.line([(x0, y0), (x1, y1)], "#6a6a6a", 0.6)
+    s.arm(170, -150, 62, 92, "#3a3c40" if night else "#d9d9dc", base_c="#1a1a1b" if night else "#bfc0c2")
+    s.rect(170, -40, 70, 26, "#050505", r=13)
+    s.dots(178, -33, 14, 3, 4, 1.1, "#ff6a2a" if not night else "#8a3a1a")
+    if not night:
+        s.circ(205, 60, 22, "#d9d9dc", stroke="#a9abae", sw=1)
+        for x, y in ((-188, -178), (248, -178), (-188, 178), (248, 178)):
+            s.circ(x, y, 3, "#9a9a9a")
+
+
 # ---------------------------------------------------------------- the board
 CSS = (".study svg.thumb{width:100%;aspect-ratio:4/3;border-radius:3px;display:block}"
        ".card .hook{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}")
@@ -2592,6 +2831,8 @@ def deep_card(c, d):
             ("Data it needs", e(d["data"])) if "data" in d else ("Screen modes", e(d["screens"])),
             ("Themes and editions" if "data" in d else "Editions", e(d["editions"])), ("Per album", e(d["per_album"])), ("Materials and light", e(d["materials"])),
             ("Risks", f"<ul>{risks}</ul>"), ("The test that settles it", e(d["test"]))]
+    rows[5:5] = [(k, e(d[f])) for k, f in (("Night and Lit", "night"),) if f in d]
+    rows += [(k, e(d[f])) for k, f in (("Phase 1 fit and cost", "phase1"),) if f in d]
     dl = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
     return f'''      <div class="card study" data-sid="concept-{c["key"]}">
         <div class="states">{"".join(figs)}</div>
@@ -2626,11 +2867,13 @@ def card(c):
 
 
 SPRINTS = {
+    7: ("studies-concepts", "Turntable sprint · the Phase 1 gate",
+        "Five full candidates for the Phase 1 Turntable model, built on every Turntable keep and argued against the Phase 1 checks (33⅓ ±0.5%, label upright at rest, 8 ms at 4K), the Night and Lit states the plan requires, and the new structure (screen modes on the reader, pressings unlocked by editions). The two sketches are Lit and Night. Full concept adds Night and Lit, and Phase 1 fit and cost."),
     6: ("studies-modes", "Modes · sprint two",
         "Built on sprint one's keeps (Label, Liner, Grain; Long exposure, Score, Almanac, Atlas, Nocturne) and away from its drops (Complications, Constellation, Plates, Gallery). The keeps each revealed something true and specific; the drops were decorative metaphors. So every mode here surfaces a real fact about the music or your listening, and says honestly where its data comes from and whether we can get it."),
     5: ("studies-modes-1", "Modes · sprint one",
         "Beyond the readers, the app has modes. Proposed architecture: Readers (the album as its medium, held by a reader), Now playing (the track and album as information, in the kept screen languages) and Enhanced (less conventional modes built on the listening itself). Twelve argued concepts, sketched as full 16:9 screens, two states each. Open Full concept for the argument, including the data each one needs and whether we have it."),
-    4: ("studies-concepts", "Concepts · sprint four",
+    4: ("studies-concepts-4", "Concepts · sprint four",
         "Fewer ideas, argued. Each card synthesises the keeps of all three sprints for its medium and makes the case: why it works, how it reads from the chair, its motion in each state, where the screen modes live, editions, what changes per album, materials and light, and the risks with the test that would settle them. Two sketches show two states. Open Full concept for the argument."),
     3: ("studies-concepts-3", "Concepts · sprint three",
         "High end and restrained, built on your sprint-two keeps: celestial and horological instruments (Astrolabe, Little orrery), refined type (Poster deck, Type specimen), glass (Glass stack) and one sculptural gesture (Cantilever). The craft props and novelty mechanics you dropped are gone; no wood, per the plan."),
