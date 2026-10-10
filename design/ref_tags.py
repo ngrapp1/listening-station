@@ -1,0 +1,274 @@
+# Reference intake: the tag vocabulary for dropped references (Midjourney and
+# other style or detail images), and the board section that uses it.
+# One source: the groups mirror the consolidated direction (direction.py).
+# Tags save on the ref doc (`refs` collection, section "midjourney") as
+# `tags` (chosen by the owner) and `suggested` (proposed by Claude on drop).
+#
+#   python design/ref_tags.py   ->  writes the Drop references section into design/reference-board.html
+import html
+import json
+import os
+
+BOARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference-board.html")
+START, END = "<!-- intake:start -->", "<!-- intake:end -->"
+
+# (group id, group label, [(tag id, label, hint for Claude)])
+TAGS = [
+    ("use", "Use it for", [
+        ("form", "Form", "overall shape, silhouette, proportion"),
+        ("detail", "Detail", "small parts worth copying: knobs, joints, edges"),
+        ("material", "Material", "what it is made of"),
+        ("finish", "Finish", "surface treatment: brushed, blasted, polished, glazed"),
+        ("light", "Light", "how it is lit"),
+        ("colour", "Colour", "palette or colour relationships"),
+        ("type", "Type", "typography or lettering"),
+        ("screen", "Screen", "a display or interface"),
+        ("mechanism", "Mechanism", "a moving or working part"),
+        ("motion", "Motion", "implied movement or a moment in motion"),
+        ("composition", "Composition", "layout, framing, arrangement"),
+        ("mood", "Mood", "atmosphere only"),
+        ("night", "Night state", "how it looks in the dark"),
+    ]),
+    ("stance", "Stance", [
+        ("more", "More of this", "a strong positive reference"),
+        ("hero", "Hero quality", "the finish level to reach"),
+        ("avoid", "Avoid this", "an anti-reference"),
+    ]),
+    ("reader", "Reader direction", [
+        ("tt-instrument", "Turntable · Instrument", "watch movement, retrograde arm, subdials, guilloché, lume"),
+        ("tt-stone", "Turntable · Stone and line", "polished stone, one brass line, linear carriage"),
+        ("tt-plate", "Turntable · Plate", "precise white plate, pivoted arm, pill dot matrix, light ring"),
+        ("md-fold", "MiniDisc · Fold", "folded anodised aluminium, one window, hairline display"),
+        ("md-clear", "MiniDisc · Clear and layered", "clear, tinted, frosted panes and shells"),
+        ("md-colour", "MiniDisc · Colour block", "one bold colour, modular blocks, big controls"),
+        ("cd-lens", "CD · Lens", "Fresnel, tinted glass, optics around the disc"),
+        ("cd-aloft", "CD · Held aloft", "one sculptural arm or clamp presenting the disc"),
+        ("cd-type", "CD · Type and orbit", "disc as typographic or celestial element"),
+        ("cs-movement", "Cassette · Movement", "transport as a fine watch movement"),
+        ("cs-porcelain", "Cassette · Porcelain", "ceramic body, glass lens, light through porcelain"),
+        ("cs-spine", "Cassette · Spine and colour", "big typography, bold colour"),
+        ("reader-new", "New reader idea", "suggests a reader we do not have"),
+    ]),
+    ("mode", "Mode", [
+        ("label", "Label", "record centre label, full screen"),
+        ("liner", "Liner", "booklet spread, credits"),
+        ("grain", "Grain", "printed poster, grain texture"),
+        ("anatomy", "Anatomy", "song structure, loudness, key, parts"),
+        ("provenance", "Provenance", "maps, places, people"),
+        ("listening", "Your listening", "history, almanac, set list"),
+        ("exposure", "Long exposure", "accumulated light trace"),
+        ("verse", "Verse", "lyrics set as type"),
+        ("nocturne", "Nocturne", "late night, almost nothing"),
+        ("mode-new", "New mode idea", "suggests a mode we do not have"),
+    ]),
+    ("media", "Medium", [
+        ("vinyl", "Vinyl", ""), ("minidisc", "MiniDisc", ""), ("cd", "CD", ""), ("cassette", "Cassette", ""),
+        ("editions", "Editions", "special editions, shells, finishes"), ("pressings", "Pressings", "coloured or patterned vinyl"),
+        ("media-new", "Other medium", "a format we have not built"),
+    ]),
+    ("mat", "Material", [
+        ("silver", "Machined silver", ""), ("titanium", "Titanium", ""), ("graphite", "Graphite", ""), ("chrome", "Chrome", ""),
+        ("anodised", "Anodised", ""), ("brass", "Brass and gold", ""), ("ceramic", "Ceramic", ""), ("stone", "Stone", ""),
+        ("pearl", "Pearl", ""), ("flake", "Metal flake", ""), ("tinted", "Tinted glass", ""), ("frosted", "Frosted glass", ""),
+        ("lacquer", "Lacquer", ""), ("softtouch", "Soft-touch", ""),
+    ]),
+    ("light", "Light", [
+        ("softkey", "Soft key (Lit)", ""), ("raking", "Raking", ""), ("strip", "Strip reflection", ""), ("rim", "Rim", ""),
+        ("backlit", "Backlit", ""), ("lume", "Lume", ""), ("ring", "Light ring", ""), ("dim", "Dim room", ""),
+    ]),
+    ("detail", "Detail", [
+        ("engraving", "Engraving", ""), ("scale", "Scale and indices", ""), ("fasteners", "Fasteners", ""), ("knurl", "Knurling", ""),
+        ("perforation", "Perforation", ""), ("guilloche", "Guilloché", ""), ("chamfer", "Chamfers", ""), ("partlines", "Part lines", ""),
+        ("jewels", "Jewels", ""), ("lettering", "Lettering on object", ""),
+    ]),
+    ("screenlang", "Screen language", [
+        ("dots", "Emitting dots", "phosphor, dot matrix, OLED, amber"), ("reflective", "Reflective", "reflective LCD, graphic LCD"),
+        ("glassui", "Glass", "glass panes, glyphs"), ("print", "Print", "grain, plates, maps, cards"),
+    ]),
+]
+
+
+def section():
+    vocab = [{"g": g, "label": gl, "tags": [{"id": t, "label": tl, "hint": h} for t, tl, h in ts]} for g, gl, ts in TAGS]
+    data = json.dumps(vocab, ensure_ascii=False)
+    return START + '''
+  <section id="intake-sec">
+    <div class="sechead">
+      <h2 id="intake">Drop references</h2>
+      <p>Drop Midjourney images (or any style and detail references) here. Click the tags that say why you are giving each one; Claude suggests some on drop (dashed) and one click accepts them. Tags are how I know where each image belongs.</p>
+    </div>
+    <label class="drop" id="dropzone" hidden>
+      <input id="dropinput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+      <span><b>Drop images here</b> or click to choose. PNG, JPEG, WebP or GIF, up to 20 MB each.</span>
+    </label>
+    <p id="intakestate" class="meta">Loading…</p>
+    <div class="intakebar" id="intakebar"></div>
+    <div class="intake" id="intakelist"></div>
+  </section>
+<style>
+.drop{display:block;border:1.5px dashed var(--rule);border-radius:4px;padding:28px;text-align:center;color:var(--dim);cursor:pointer;background:var(--panel)}
+.drop.over,.drop:focus-within{border-color:var(--accent);color:var(--ink)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.intakebar{display:flex;flex-wrap:wrap;gap:6px}
+.intakebar button{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--rule);background:var(--panel);color:var(--dim);border-radius:3px;padding:5px 8px;cursor:pointer}
+.intakebar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.intake{display:grid;gap:16px;margin-top:12px}
+.icard{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:18px;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:14px}
+.icard img{width:100%;border-radius:3px;display:block;background:#1a1a1a}
+.icard .ihead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.icard .ihead input{font:inherit;font-weight:600;border:1px solid transparent;background:none;color:var(--ink);padding:2px 4px;border-radius:3px;min-width:0;flex:1}
+.icard .ihead input:focus{border-color:var(--rule);outline:none}
+.icard .acts{display:flex;gap:6px;flex-wrap:wrap}
+.icard .acts button{font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;border:1px solid var(--rule);background:var(--panel);color:var(--dim);border-radius:3px;padding:5px 8px;cursor:pointer}
+.tg{margin-top:10px}
+.tg h4{margin:0 0 5px;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+.tg .chips{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font:500 12.5px Inter,system-ui,sans-serif;border:1px solid var(--rule);background:none;color:var(--dim);border-radius:999px;padding:4px 10px;cursor:pointer}
+.tag:hover{color:var(--ink);border-color:var(--ink)}
+.tag.sug{border-style:dashed;border-color:var(--accent);color:var(--ink)}
+.tag[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);border-style:solid}
+.tag[data-t="avoid"][aria-pressed="true"]{background:#b23a2a;border-color:#b23a2a;color:#fff}
+.icard textarea{margin-top:10px}
+.icard .sugstate{font:500 11px "JetBrains Mono",monospace;color:var(--dim)}
+@media (max-width:700px){.icard{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>
+(() => {
+  const VOCAB = ''' + data + ''';
+  const ALL = VOCAB.flatMap((g) => g.tags.map((t) => ({ ...t, g: g.g })));
+  const LABEL = new Map(ALL.map((t) => [t.id, t.label]));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const list = document.getElementById("intakelist"), state = document.getElementById("intakestate");
+  const zone = document.getElementById("dropzone"), input = document.getElementById("dropinput"), bar = document.getElementById("intakebar");
+  let db = null, assets = null, sample = null, canWrite = false, items = [], filter = "all";
+  try { filter = localStorage.getItem("intakeFilter") || "all"; } catch (e) {}
+  const pending = new Map();  // id -> suggestion status text
+
+  const PROMPT = "You are tagging a style or detail reference image for the Listening Station, a full-screen hi-fi display: "
+    + "objects in a Highcraft x 1970s space-age language (readers that hold an album as vinyl, MiniDisc, CD or cassette) and calm full-screen modes. "
+    + "Pick the tags that this image clearly shows or would clearly inform, at most 10, including at least one from 'Use it for'. "
+    + "Do not pick stance tags (more, hero, avoid). Reply with only a JSON array of tag ids, for example [\\"form\\",\\"material\\",\\"tt-instrument\\",\\"silver\\"].\\n\\nTags:\\n"
+    + VOCAB.filter((g) => g.g !== "stance").map((g) => g.label + ": " + g.tags.map((t) => t.id + " (" + t.label + (t.hint ? ", " + t.hint : "") + ")").join("; ")).join("\\n");
+
+  function card(r) {
+    const tags = new Set(r.tags || []), sug = new Set((r.suggested || []).filter((t) => !tags.has(t)));
+    const groups = VOCAB.map((g) => `<div class="tg"><h4>${esc(g.label)}</h4><div class="chips">${g.tags.map((t) =>
+      `<button class="tag${sug.has(t.id) ? " sug" : ""}" data-t="${t.id}" aria-pressed="${tags.has(t.id)}" ${canWrite ? "" : "disabled"} title="${esc(t.hint)}">${esc(t.label)}</button>`).join("")}</div></div>`).join("");
+    const st = pending.get(r.id) || (sug.size ? sug.size + " suggested" : "");
+    return `<article class="icard" data-id="${esc(r.id)}">
+      <img src="${esc((r.images || [])[0] || "")}" alt="${esc(r.title || "Reference")}" loading="lazy">
+      <div>
+        <div class="ihead"><input value="${esc(r.title || "")}" aria-label="Name" ${canWrite ? "" : "disabled"}>
+          <div class="acts"><span class="sugstate">${esc(st)}</span>${sug.size && canWrite ? '<button data-a="accept">Accept suggestions</button>' : ""}</div></div>
+        ${groups}
+        <textarea class="note-in" rows="1" placeholder="Your note (optional)" ${canWrite ? "" : "disabled"}>${esc(r.note || "")}</textarea>
+      </div>
+    </article>`;
+  }
+  function renderBar() {
+    const counts = new Map();
+    items.forEach((r) => (r.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+    const untagged = items.filter((r) => !(r.tags || []).length).length;
+    const btn = (k, l) => `<button data-f="${esc(k)}" aria-pressed="${filter === k}">${esc(l)}</button>`;
+    bar.innerHTML = items.length ? btn("all", "All " + items.length) + btn("untagged", "Untagged " + untagged)
+      + [...counts].sort((a, b) => b[1] - a[1]).map(([t, n]) => btn(t, (LABEL.get(t) || t) + " " + n)).join("") : "";
+  }
+  function render() {
+    renderBar();
+    const show = items.filter((r) => filter === "all" ? true : filter === "untagged" ? !(r.tags || []).length : (r.tags || []).includes(filter));
+    list.innerHTML = show.map(card).join("");
+    state.textContent = items.length ? `${items.length} dropped references` : "No dropped references yet.";
+  }
+  async function save(id, patch) {
+    try { await db.collection("refs").doc(id).update(patch); }
+    catch (err) { state.textContent = "Couldn't save that (" + err.code + ")."; }
+  }
+  async function suggest(id, file) {
+    if (!sample) return;
+    pending.set(id, "Claude is suggesting tags…"); render();
+    try {
+      const out = await sample.json(PROMPT, { images: file, modelTier: "quick" });
+      const ok = Array.isArray(out) ? out.map(String).filter((t) => LABEL.has(t) && !["more", "hero", "avoid"].includes(t)).slice(0, 10) : [];
+      pending.delete(id);
+      await save(id, { suggested: ok });
+    } catch (e) {
+      pending.set(id, { not_granted: "Suggestions are off for this view.", rate_limited: "Too many requests; tag by hand.", image_rejected: "Claude couldn't read this image." }[e.code] || "No suggestions this time.");
+      if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "images_unavailable"].includes(e.code)) sample = null;
+      render();
+    }
+  }
+  async function add(files) {
+    for (const file of files) {
+      if (!/^image\\/(png|jpeg|webp|gif)$/.test(file.type)) { state.textContent = file.name + " is not a PNG, JPEG, WebP or GIF."; continue; }
+      state.textContent = "Uploading " + file.name + "…";
+      try {
+        const up = await assets.upload(file);
+        const id = "mj-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        await db.collection("refs").doc(id).set({ id, section: "midjourney", source: "Midjourney", title: file.name.replace(/\\.[^.]+$/, ""), images: ["/_blob/" + up.id], asset: up.id,
+          by: "you", added: new Date().toISOString(), tags: [], suggested: [], note: "", verdict: "" });
+        suggest(id, file);
+      } catch (err) {
+        state.textContent = { too_large: file.name + " is over 20 MB.", quota_or_state: "The board's storage is full.", unsupported_type: file.name + " is not a supported image." }[err.code] || "Couldn't upload " + file.name + " (" + err.code + ").";
+      }
+    }
+  }
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || !canWrite) return;
+    const el = b.closest(".icard"), r = items.find((x) => x.id === el.dataset.id); if (!r) return;
+    if (b.dataset.t) {
+      const t = b.dataset.t, cur = new Set(r.tags || []);
+      cur.has(t) ? cur.delete(t) : cur.add(t);
+      if (t === "avoid") { cur.delete("more"); cur.delete("hero"); } else if (t === "more" || t === "hero") cur.delete("avoid");
+      r.tags = [...cur]; render(); save(r.id, { tags: r.tags });
+    } else if (b.dataset.a === "accept") {
+      r.tags = [...new Set([...(r.tags || []), ...(r.suggested || [])])]; render(); save(r.id, { tags: r.tags });
+    }
+  });
+  list.addEventListener("change", (e) => {
+    const el = e.target.closest(".icard"); if (!el) return;
+    if (e.target.matches("textarea")) save(el.dataset.id, { note: e.target.value.trim() });
+    if (e.target.matches("input")) save(el.dataset.id, { title: e.target.value.trim() });
+  });
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-f]"); if (!b) return;
+    filter = filter === b.dataset.f ? "all" : b.dataset.f;
+    try { localStorage.setItem("intakeFilter", filter); } catch (err) {}
+    render();
+  });
+  input.addEventListener("change", () => { add([...input.files]); input.value = ""; });
+  ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, () => zone.classList.remove("over")));
+  zone.addEventListener("drop", (e) => { e.preventDefault(); add([...e.dataTransfer.files]); });
+  (async () => {
+    if (!window.claude) { state.textContent = "Dropping references needs the board open in Claude."; return; }
+    db = await claude.use("db");
+    if (!db) { state.textContent = "The library isn't available in this view."; return; }
+    const user = await claude.use("user");
+    canWrite = (user ? await user.can("data.write") : null) !== false;
+    assets = canWrite ? await claude.use("assets") : null;
+    sample = await claude.use("sample");
+    if (sample) { const lim = await sample.limits().catch(() => null); if (!lim?.images) sample = null; }
+    zone.hidden = !(canWrite && assets);
+    db.collection("refs").where("section", "==", "midjourney").onSnapshot((snap) => {
+      items = snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")));
+      if (document.activeElement && list.contains(document.activeElement) && document.activeElement.matches("input, textarea")) return;
+      render();
+    }, (err) => { state.textContent = "Stopped updating (" + err.code + "). Reload to reconnect."; });
+  })();
+})();
+</script>
+''' + END
+
+
+if __name__ == "__main__":
+    b = open(BOARD, encoding="utf-8").read()
+    if START in b:
+        b = b[:b.index(START)] + section() + b[b.index(END) + len(END):]
+    else:
+        anchor = "<!-- concepts:start -->"
+        assert b.count(anchor) == 1
+        b = b.replace(anchor, section() + "\n\n" + anchor)
+        b = b.replace('<a href="#studies-modes">Modes</a>', '<a href="#intake">Drop</a><a href="#studies-modes">Modes</a>')
+        b = b.replace('const OPEN_BY_DEFAULT = new Set(["studies-modes", "studies-concepts"]);', 'const OPEN_BY_DEFAULT = new Set(["intake", "studies-modes", "studies-concepts"]);')
+    open(BOARD, "w", encoding="utf-8").write(b)
+    print(sum(len(g[2]) for g in TAGS), "tags in", len(TAGS), "groups")
