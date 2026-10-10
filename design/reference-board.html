@@ -1102,7 +1102,7 @@ section.collapsed>:not(.sechead){display:none}
   <section id="intake-sec">
     <div class="sechead">
       <h2 id="intake">Drop references</h2>
-      <p>Drop Midjourney images (or any style and detail references) here. Click the tags that say why you are giving each one; Claude suggests some on drop (dashed) and one click accepts them. Tags are how I know where each image belongs.</p>
+      <p>Drop Midjourney images (or any style and detail references) here. Click the tags that say why you are giving each one (Claude suggests some on drop, dashed; one click accepts them), then Submit to close it. Submitted references are the ones I use; Edit tags reopens one.</p>
     </div>
     <label class="drop" id="dropzone" hidden>
       <input id="dropinput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
@@ -1137,6 +1137,14 @@ section.collapsed>:not(.sechead){display:none}
 .tag[data-t="avoid"][aria-pressed="true"]{background:#b23a2a;border-color:#b23a2a;color:#fff}
 .icard textarea{margin-top:10px}
 .icard .sugstate{font:500 11px "JetBrains Mono",monospace;color:var(--dim)}
+.icard .acts button[data-a="submit"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.icard .acts button[data-a="submit"]:disabled{opacity:.4;cursor:not-allowed}
+.icard.done{grid-template-columns:96px minmax(0,1fr);padding:10px;opacity:.92}
+.icard.done .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.icard.done .chip{font:500 11.5px Inter,system-ui,sans-serif;border:1px solid var(--rule);border-radius:999px;padding:2px 8px;color:var(--dim)}
+.icard.done .chip.avoid{border-color:#b23a2a;color:#b23a2a}
+.icard .when{font:500 11px "JetBrains Mono",monospace;color:var(--dim)}
+.intake h3.ih{margin:14px 0 0;font:600 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 @media (max-width:700px){.icard{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
@@ -1157,7 +1165,19 @@ section.collapsed>:not(.sechead){display:none}
     + "Do not pick stance tags (more, hero, avoid). Reply with only a JSON array of tag ids, for example [\"form\",\"material\",\"tt-instrument\",\"silver\"].\n\nTags:\n"
     + VOCAB.filter((g) => g.g !== "stance").map((g) => g.label + ": " + g.tags.map((t) => t.id + " (" + t.label + (t.hint ? ", " + t.hint : "") + ")").join("; ")).join("\n");
 
+  function done(r) {
+    const when = r.submitted ? new Date(r.submitted).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
+    return `<article class="icard done" data-id="${esc(r.id)}">
+      <img src="${esc((r.images || [])[0] || "")}" alt="${esc(r.title || "Reference")}" loading="lazy">
+      <div>
+        <div class="ihead"><b>${esc(r.title || "Reference")}</b><div class="acts"><span class="when">Submitted ${esc(when)}</span>${canWrite ? '<button data-a="reopen">Edit tags</button>' : ""}</div></div>
+        <div class="chips">${(r.tags || []).map((t) => `<span class="chip${t === "avoid" ? " avoid" : ""}">${esc(LABEL.get(t) || t)}</span>`).join("")}</div>
+        ${r.note ? `<p class="meta" style="margin:6px 0 0">${esc(r.note)}</p>` : ""}
+      </div>
+    </article>`;
+  }
   function card(r) {
+    if (r.status === "submitted") return done(r);
     const tags = new Set(r.tags || []), sug = new Set((r.suggested || []).filter((t) => !tags.has(t)));
     const groups = VOCAB.map((g) => `<div class="tg"><h4>${esc(g.label)}</h4><div class="chips">${g.tags.map((t) =>
       `<button class="tag${sug.has(t.id) ? " sug" : ""}" data-t="${t.id}" aria-pressed="${tags.has(t.id)}" ${canWrite ? "" : "disabled"} title="${esc(t.hint)}">${esc(t.label)}</button>`).join("")}</div></div>`).join("");
@@ -1166,7 +1186,7 @@ section.collapsed>:not(.sechead){display:none}
       <img src="${esc((r.images || [])[0] || "")}" alt="${esc(r.title || "Reference")}" loading="lazy">
       <div>
         <div class="ihead"><input value="${esc(r.title || "")}" aria-label="Name" ${canWrite ? "" : "disabled"}>
-          <div class="acts"><span class="sugstate">${esc(st)}</span>${sug.size && canWrite ? '<button data-a="accept">Accept suggestions</button>' : ""}</div></div>
+          <div class="acts"><span class="sugstate">${esc(st)}</span>${sug.size && canWrite ? '<button data-a="accept">Accept suggestions</button>' : ""}${canWrite ? `<button data-a="submit" ${tags.size ? "" : 'disabled title="Choose at least one tag"'}>Submit</button>` : ""}</div></div>
         ${groups}
         <textarea class="note-in" rows="1" placeholder="Your note (optional)" ${canWrite ? "" : "disabled"}>${esc(r.note || "")}</textarea>
       </div>
@@ -1175,16 +1195,18 @@ section.collapsed>:not(.sechead){display:none}
   function renderBar() {
     const counts = new Map();
     items.forEach((r) => (r.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
-    const untagged = items.filter((r) => !(r.tags || []).length).length;
+    const open = items.filter((r) => r.status !== "submitted").length;
     const btn = (k, l) => `<button data-f="${esc(k)}" aria-pressed="${filter === k}">${esc(l)}</button>`;
-    bar.innerHTML = items.length ? btn("all", "All " + items.length) + btn("untagged", "Untagged " + untagged)
+    bar.innerHTML = items.length ? btn("all", "All " + items.length) + btn("open", "To tag " + open) + btn("submitted", "Submitted " + (items.length - open))
       + [...counts].sort((a, b) => b[1] - a[1]).map(([t, n]) => btn(t, (LABEL.get(t) || t) + " " + n)).join("") : "";
   }
   function render() {
     renderBar();
-    const show = items.filter((r) => filter === "all" ? true : filter === "untagged" ? !(r.tags || []).length : (r.tags || []).includes(filter));
-    list.innerHTML = show.map(card).join("");
-    state.textContent = items.length ? `${items.length} dropped references` : "No dropped references yet.";
+    const show = items.filter((r) => filter === "all" ? true : filter === "open" ? r.status !== "submitted" : filter === "submitted" ? r.status === "submitted" : (r.tags || []).includes(filter));
+    const todo = show.filter((r) => r.status !== "submitted"), sent = show.filter((r) => r.status === "submitted");
+    list.innerHTML = todo.map(card).join("") + (sent.length ? `<h3 class="ih">Submitted</h3>` + sent.map(card).join("") : "");
+    const n = items.filter((r) => r.status !== "submitted").length;
+    state.textContent = items.length ? `${n} to tag · ${items.length - n} submitted` : "No dropped references yet.";
   }
   async function save(id, patch) {
     try { await db.collection("refs").doc(id).update(patch); }
@@ -1212,7 +1234,7 @@ section.collapsed>:not(.sechead){display:none}
         const up = await assets.upload(file);
         const id = "mj-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await db.collection("refs").doc(id).set({ id, section: "midjourney", source: "Midjourney", title: file.name.replace(/\.[^.]+$/, ""), images: ["/_blob/" + up.id], asset: up.id,
-          by: "you", added: new Date().toISOString(), tags: [], suggested: [], note: "", verdict: "" });
+          by: "you", added: new Date().toISOString(), tags: [], suggested: [], note: "", verdict: "", status: "open" });
         suggest(id, file);
       } catch (err) {
         state.textContent = { too_large: file.name + " is over 20 MB.", quota_or_state: "The board's storage is full.", unsupported_type: file.name + " is not a supported image." }[err.code] || "Couldn't upload " + file.name + " (" + err.code + ").";
@@ -1229,6 +1251,12 @@ section.collapsed>:not(.sechead){display:none}
       r.tags = [...cur]; render(); save(r.id, { tags: r.tags });
     } else if (b.dataset.a === "accept") {
       r.tags = [...new Set([...(r.tags || []), ...(r.suggested || [])])]; render(); save(r.id, { tags: r.tags });
+    } else if (b.dataset.a === "submit" && (r.tags || []).length) {
+      const ta = el.querySelector("textarea"), nm = el.querySelector(".ihead input");
+      Object.assign(r, { status: "submitted", submitted: new Date().toISOString(), note: ta ? ta.value.trim() : r.note, title: nm ? nm.value.trim() : r.title });
+      render(); save(r.id, { status: r.status, submitted: r.submitted, note: r.note || "", title: r.title || "", tags: r.tags });
+    } else if (b.dataset.a === "reopen") {
+      r.status = "open"; render(); save(r.id, { status: "open" });
     }
   });
   list.addEventListener("change", (e) => {
