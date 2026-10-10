@@ -138,6 +138,11 @@ def section():
 .icard.done .chip.avoid{border-color:#b23a2a;color:#b23a2a}
 .icard .when{font:500 11px "JetBrains Mono",monospace;color:var(--dim)}
 .intake h3.ih{margin:14px 0 0;font:600 12px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.icard .learn{margin-top:10px;border-top:1px solid var(--rule);padding-top:8px}
+.icard .learn h4{margin:0 0 4px;display:flex;gap:8px;align-items:center;font:600 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+.icard .learn ul{margin:0;padding-left:18px}
+.icard .learn li,.icard .learn p{font-size:13.5px;line-height:1.45;margin:3px 0}
+.icard .learn button{font:600 10.5px "JetBrains Mono",monospace;text-transform:uppercase;border:1px solid var(--rule);background:none;color:var(--dim);border-radius:3px;padding:3px 6px;cursor:pointer;margin-left:auto}
 @media (max-width:700px){.icard{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
@@ -158,6 +163,37 @@ def section():
     + "Do not pick stance tags (more, hero, avoid). Reply with only a JSON array of tag ids, for example [\\"form\\",\\"material\\",\\"tt-instrument\\",\\"silver\\"].\\n\\nTags:\\n"
     + VOCAB.filter((g) => g.g !== "stance").map((g) => g.label + ": " + g.tags.map((t) => t.id + " (" + t.label + (t.hint ? ", " + t.hint : "") + ")").join("; ")).join("\\n");
 
+  const LEARN = "You are writing a learning card for a style or detail reference the owner just submitted for the Listening Station: "
+    + "a full-screen hi-fi display on a 50 inch 4K TV seen from an armchair, drawn as a fixed top-down orthographic view. Its readers are objects that hold the playing album "
+    + "(vinyl, MiniDisc, CD, cassette) in a Highcraft x 1970s space-age language; its modes are calm full-screen views. "
+    + "The owner's tags say why they gave this image; treat them as the brief. Stance: 'avoid' means anti-reference (say what to steer away from), 'more' and 'hero' mean push hard. "
+    + "Write 4 to 6 takeaways, each one plain sentence that names a specific visible thing and what it would do for the app (how it reads from the chair, how it moves, how light or material behaves). "
+    + "No generic praise, nothing you cannot see. Then one line saying which directions or modes it feeds and anything that does not carry over (for example camera moves, since the view is fixed). "
+    + "Reply with only JSON: {\\"take\\": [\\"...\\"], \\"use\\": \\"...\\"}.";
+  const sameTags = (a, b) => [...(a || [])].sort().join() === [...(b || [])].sort().join();
+  async function learn(r) {
+    if (!sample || pending.get(r.id) === "Claude is writing learnings…") return;
+    pending.set(r.id, "Claude is writing learnings…"); render();
+    try {
+      const blob = await (await fetch((r.images || [])[0])).blob();
+      const brief = "Owner's tags: " + (r.tags || []).map((t) => t + " (" + [LABEL.get(t), ALL.find((x) => x.id === t)?.hint].filter(Boolean).join(", ") + ")").join("; ")
+        + (r.note ? ". Owner's note: " + r.note : "") + ". Title: " + (r.title || "");
+      const out = await sample.json(LEARN + "\\n\\n" + brief, { images: await still(blob), modelTier: "default" });
+      const take = Array.isArray(out?.take) ? out.take.map(String).slice(0, 6) : [];
+      if (!take.length) throw { code: "empty" };
+      pending.delete(r.id);
+      await save(r.id, { take, use: String(out.use || ""), learnedTags: r.tags || [], learnedAt: new Date().toISOString() });
+    } catch (e) {
+      pending.set(r.id, { not_granted: "Learnings are off for this view.", rate_limited: "Too many requests; try again shortly." }[e.code] || "No learnings this time.");
+      render();
+    }
+  }
+  function learnings(r) {
+    const st = pending.get(r.id);
+    const retry = canWrite && sample && !st?.endsWith("…") ? `<button data-a="learn">${r.take?.length ? "Rewrite" : "Write learnings"}</button>` : "";
+    if (!r.take?.length) return `<div class="learn"><span class="sugstate">${esc(st || "No learnings yet.")}</span>${retry}</div>`;
+    return `<div class="learn"><h4>Learnings${st ? ` <span class="sugstate">${esc(st)}</span>` : ""}${retry}</h4><ul>${r.take.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>${r.use ? `<p><b>Use:</b> ${esc(r.use)}</p>` : ""}</div>`;
+  }
   function done(r) {
     const when = r.submitted ? new Date(r.submitted).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
     return `<article class="icard done" data-id="${esc(r.id)}">
@@ -166,6 +202,7 @@ def section():
         <div class="ihead"><b>${esc(r.title || "Reference")}</b><div class="acts"><span class="when">Submitted ${esc(when)}</span>${canWrite ? '<button data-a="reopen">Edit tags</button>' : ""}</div></div>
         <div class="chips">${(r.tags || []).map((t) => `<span class="chip${t === "avoid" ? " avoid" : ""}">${esc(LABEL.get(t) || t)}</span>`).join("")}</div>
         ${r.note ? `<p class="meta" style="margin:6px 0 0">${esc(r.note)}</p>` : ""}
+        ${learnings(r)}
       </div>
     </article>`;
   }
@@ -255,6 +292,9 @@ def section():
       const ta = el.querySelector("textarea"), nm = el.querySelector(".ihead input");
       Object.assign(r, { status: "submitted", submitted: new Date().toISOString(), note: ta ? ta.value.trim() : r.note, title: nm ? nm.value.trim() : r.title });
       render(); save(r.id, { status: r.status, submitted: r.submitted, note: r.note || "", title: r.title || "", tags: r.tags });
+      if (!r.take?.length || !sameTags(r.tags, r.learnedTags)) learn(r);
+    } else if (b.dataset.a === "learn") {
+      learn(r);
     } else if (b.dataset.a === "reopen") {
       r.status = "open"; render(); save(r.id, { status: "open" });
     }
