@@ -12,5 +12,12 @@
   "night_cycles": "23c11ca21d7b2138ea1fca0c6fdcf7f0",
   "lit_eevee": "bea1d67fa4bb63be9e84c3abc6deb656",
   "night_eevee": "6a9587752c0a40e0758742e272aec00a"
+ },
+ "v3": {
+  "note": "v2 with the tonearm rebuilt to real proportions: the stylus sits in the groove under a 15 mm cartridge; the headshell joins the tube's end; the tube runs level at headshell height to a bearing housing on a pillar rising from the stepped pod; the counterweight sits on the arm's own axis; the arm rest's cup holds the tube at its height. v2 had the arm passing through the record, the cartridge buried in it, and the headshell detached.",
+  "lit_cycles": "97ca3f522a1df3b0cb06e3787327c337",
+  "night_cycles": "61d72bcc291d4050f137f41d18f6b099",
+  "lit_eevee": "9e153529bcba9162f94db5cf7ad6d97f",
+  "night_eevee": "c193dcb8ba30c96df0b0373c086025b1"
  }
 }

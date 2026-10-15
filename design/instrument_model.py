@@ -30,6 +30,9 @@ ARM_EFFECTIVE = 268.0     # pivot to stylus
 NULL_R = 90.0             # radius of zero tracking error
 REST_DEG = -98.0          # arm direction at rest (degrees, 0 = +x, ccw)
 CUE_HEIGHT = 6.0          # lift of the arm when cued up
+CARTRIDGE_H = 15.0        # stylus tip to the top of the cartridge body
+HEADSHELL_T = 3.0         # headshell plate thickness
+ARM_TUBE_R = 4.0          # tube radius (8 mm tube)
 GROOVE_OUTER_R = 146.0    # lead-in
 GROOVE_INNER_R = 60.0     # lead-out
 
@@ -564,37 +567,50 @@ def build():
     cylinder("pivot_step_2", PIVOT_C, 58, top + 5, top + 8, machined, edge=0.6)
     cylinder("bearing_base", PIVOT_C, 46, top + 8, top + 12, anod, edge=0.8)
     track_scale(top, engraved)
+    groove_z = rec_z + 1.4                       # the groove field's surface
+    shell_z = groove_z + CARTRIDGE_H               # underside of the headshell
+    arm_z = shell_z + HEADSHELL_T / 2              # tube axis, level from pivot to headshell
+    # The fixed bearing pillar rises from the pod to just under the arm.
+    cylinder("bearing_pillar", PIVOT_C, 22, top + 12, arm_z - 7, polished, edge=0.6, verts=96)
     arm_rot = empty("arm_rot", PIVOT_C, top)
     beta = headshell_offset()
     L = ARM_EFFECTIVE
     px, py = PIVOT_C
     stylus = (px + L, py)
     hx, hy = math.cos(beta), math.sin(beta)
-    elbow = (stylus[0] - hx * 30, stylus[1] - hy * 30)
-    arm = [cylinder("bearing_cap", PIVOT_C, 30, top + 12, top + 26, polished, edge=1.0)]
-    arm.append(tube_curve("arm_tube", [(px, py), (px + L * 0.5, py), (elbow[0] - hx * 26, elbow[1] - hy * 26), elbow], top + 24, 4.0, polished))
-    arm.append(tube_curve("arm_stub", [(px, py), (px - 58, py)], top + 24, 3.2, polished))
+    SHELL_BACK, SHELL_FRONT = 30.0, 8.0            # headshell extent behind and ahead of the stylus
+    elbow = (stylus[0] - hx * SHELL_BACK, stylus[1] - hy * SHELL_BACK)
+    # The turning bearing housing (yoke) the tube passes through, and its cap.
+    arm = [cylinder("bearing_cap", PIVOT_C, 30, arm_z - 7, arm_z + 6, polished, edge=1.0)]
+    arm.append(cylinder("bearing_finial", PIVOT_C, 12, arm_z + 6, arm_z + 9, machined, edge=0.8, verts=64))
+    arm.append(tube_curve("arm_tube", [(px, py), (px + L * 0.55, py), (elbow[0] - hx * 30, elbow[1] - hy * 30), elbow], arm_z, ARM_TUBE_R, polished))
+    arm.append(tube_curve("arm_stub", [(px, py), (px - 62, py)], arm_z, ARM_TUBE_R * 0.8, polished))
+    # Counterweight on the arm's own axis, behind the pivot.
     weight = cylinder("counterweight", (PLINTH_W / 2, PLINTH_D / 2), 30, -10, 10, machined, edge=1.2)
     weight.rotation_euler = (0, math.radians(90), 0)
-    weight.location = P(px - 44, py, top + 24)
+    weight.location = P(px - 46, py, arm_z)
     grip = cylinder("counterweight_grip", (PLINTH_W / 2, PLINTH_D / 2), 31, -3, 3, dark, edge=0.4)
     grip.rotation_euler = weight.rotation_euler
     grip.location = weight.location
     arm += [weight, grip]
     # Headshell parts are built around the world origin (plinth centre), then
-    # turned to the headshell axis and moved to the stylus.
+    # turned to the headshell axis and moved to the stylus. The headshell runs
+    # from the elbow (where the tube ends) to just past the stylus.
     cx, cy = PLINTH_W / 2, PLINTH_D / 2
     shell_rot = beta - math.pi / 2
     for name, box, z0, z1, r, mat_, e in (
-        ("headshell", (cx - 9, cy - 22, cx + 9, cy + 8), top + 21, top + 25, 3, anod, 0.5),
-        ("cartridge", (cx - 7, cy - 14, cx + 7, cy + 4), top + 15, top + 21, 1.5, dark, 0.4),
-        ("finger_lift", (cx + 8, cy - 8, cx + 22, cy - 4), top + 23, top + 24.5, 2, polished, 0.4),
+        ("headshell", (cx - 9, cy - SHELL_BACK, cx + 9, cy + SHELL_FRONT), shell_z, shell_z + HEADSHELL_T, 3, anod, 0.5),
+        ("cartridge", (cx - 7.5, cy - 16, cx + 7.5, cy + 3), groove_z + 3, shell_z, 1.5, dark, 0.4),
+        ("cantilever", (cx - 0.6, cy - 1, cx + 0.6, cy + 4), groove_z + 0.6, groove_z + 3.2, 0.5, polished, 0),
+        ("finger_lift", (cx + 8, cy - 6, cx + 22, cy - 2), shell_z + 0.5, shell_z + 2.0, 2, polished, 0.4),
     ):
         o = rounded_box(name, *box, z0, z1, r, mat_, edge=e)
         o.rotation_euler.z = shell_rot
         o.location = P(stylus[0], stylus[1], 0)
         arm.append(o)
-    arm.append(cylinder("stylus_point", stylus, 2.4, top + 25, top + 26, red, edge=0, verts=32))
+    arm.append(cylinder("stylus_tip", stylus, 0.8, groove_z, groove_z + 0.8, polished, edge=0, verts=16))
+    # The playhead mark: an accent point on the headshell, over the stylus (seen from above).
+    arm.append(cylinder("playhead_mark", stylus, 2.4, shell_z + HEADSHELL_T, shell_z + HEADSHELL_T + 0.2, red, edge=0, verts=32))
     for o in arm:
         parent_keep(o, arm_rot)
     # Geometry the app needs, carried as glTF extras on the arm pivot
@@ -609,11 +625,12 @@ def build():
     arm_rot["headshell_offset"] = beta
     arm_rot["rest_angle"] = math.radians(REST_DEG)
     arm_rot["cue_height"] = CUE_HEIGHT
+    arm_rot["arm_z"] = arm_z
     arm_rot["plinth"] = [PLINTH_W, PLINTH_D, PLINTH_H]
     # Arm rest under the parked arm, at 62 % of its length.
     rest = (PIVOT_C[0] + math.cos(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE, PIVOT_C[1] + math.sin(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE)
-    cylinder("arm_rest_post", rest, 9, top, top + 20, polished, edge=0.8, verts=64)
-    cylinder("arm_rest_cup", rest, 14, top + 20, top + 24, rubber, edge=0.6, verts=64)
+    cylinder("arm_rest_post", rest, 9, top, arm_z - ARM_TUBE_R - 2, polished, edge=0.8, verts=64)
+    cylinder("arm_rest_cup", rest, 14, arm_z - ARM_TUBE_R - 2, arm_z - 1, rubber, edge=0.6, verts=64)
     cue = (PIVOT_C[0] + 46, PIVOT_C[1] - 34)
     cylinder("cue_boss", cue, 14, top, top + 6, machined, edge=0.6, verts=96)
     tube_curve("cue_lever", [(cue[0], cue[1]), (cue[0] + 18, cue[1] - 10)], top + 8, 1.8, polished)
