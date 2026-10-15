@@ -116,7 +116,7 @@ section.collapsed>:not(.sechead){display:none}
   <div class="kicker mono">Listening Station · Reference library · since 5 Oct 2026</div>
   <h1>Highcraft × the 1970s<br>space age</h1>
   <p class="lede">Objects that are designed, not decorated. The studies at the top compare live examples: screens, materials, lighting and motion. The library below feeds every instrument's form, material, light and detail, and it keeps growing. Each card links to the original, lists the cues worth taking, and says where they would land in our faces. Mark each one keep or drop, add a note, and add your own finds below.</p>
-  <nav class="jump mono"><a href="#studies-screen">Screen</a><a href="#studies-media">Media</a><a href="#studies-minidisc">MiniDisc</a><a href="#intake">Drop</a><a href="#studies-modes">Modes</a><a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a><a href="#studies-cassette-cd">Cassette and CD</a><a href="#studies-material">Material</a><a href="#studies-color">Colour</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a><button type="button" id="fold-all">Collapse all</button><button type="button" id="open-all">Expand all</button></nav>
+  <nav class="jump mono"><a href="#plate">Plate</a><a href="#studies-screen">Screen</a><a href="#studies-media">Media</a><a href="#studies-minidisc">MiniDisc</a><a href="#intake">Drop</a><a href="#studies-modes">Modes</a><a href="#studies-concepts">Concepts</a><a href="#studies-readers">Readers</a><a href="#studies-cassette-cd">Cassette and CD</a><a href="#studies-material">Material</a><a href="#studies-color">Colour</a><a href="#studies-lighting">Lighting</a><a href="#studies-motion">Motion</a><a href="#patterns">Your images</a><a href="#library">Library</a><button type="button" id="fold-all">Collapse all</button><button type="button" id="open-all">Expand all</button></nav>
 
   <section>
     <div class="sechead">
@@ -1098,6 +1098,25 @@ section.collapsed>:not(.sechead){display:none}
 
   </section>
 
+<!-- plate:start -->
+  <section>
+    <div class="sechead">
+      <h2 id="plate">Phase 1 Turntable · Plate</h2>
+      <p>The chosen Turntable (15 October 2026): a precise white plate, a frosted ring lit from below in the album colour. Judge it full screen on the TV from the chair; keep, or say what to change.</p>
+    </div>
+    <div class="grid studies">
+      <div class="card study plate-card" data-sid="plate-v1">
+        <div class="plate-shots"><a href="/_blob/f89b236fe4f80a8cff8452fb586bcd46" target="_blank"><img class="render" src="/_blob/f89b236fe4f80a8cff8452fb586bcd46" alt="Plate v1, Lit · Cycles" loading="lazy"></a><a href="/_blob/fe0b2af05dec620c8584940d52c4c301" target="_blank"><img class="render" src="/_blob/fe0b2af05dec620c8584940d52c4c301" alt="Plate v1, Night · Cycles" loading="lazy"></a><a href="/_blob/dd1e985cf4dfde36dcf3182f68b3abe9" target="_blank"><img class="render" src="/_blob/dd1e985cf4dfde36dcf3182f68b3abe9" alt="Plate v1, Lit · EEVEE" loading="lazy"></a><a href="/_blob/a31967bd5911b4d3f34c43c62297f4e3" target="_blank"><img class="render" src="/_blob/a31967bd5911b4d3f34c43c62297f4e3" alt="Plate v1, Night · EEVEE" loading="lazy"></a></div>
+        <h3>Plate · v1</h3>
+        <ul><li>The first model of the chosen Turntable. A precise white plate in four panels with hairline gaps over a graphite tray; a frosted acrylic ring set flush around the platter, lit from below in the album colour (amber stands in); a vertical pill dot matrix (side, track, time, speed, progress); the existing arm, dial, speed selectors, grille and lens island, now silver on white. Arm on the groove a third into the side.</li></ul>
+        <div class="meta">Lit, Night; Cycles (final light) and EEVEE (real time, closer to the app). Click a still for full 4K. The model: design/renders/plate/plate.blend, set to EEVEE.</div>
+        <div class="verdict"><button data-sv="keep" disabled>Keep</button><button data-sv="drop" disabled>Drop</button></div>
+        <textarea class="study-note note-in" rows="1" placeholder="Your note: what to change" disabled></textarea>
+      </div>
+    </div>
+  </section>
+<style>.plate-card{grid-column:1/-1}.plate-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media (max-width:700px){.plate-shots{grid-template-columns:minmax(0,1fr)}}</style>
+<!-- plate:end -->
 <!-- intake:start -->
   <section id="intake-sec">
     <div class="sechead">
@@ -5697,7 +5716,7 @@ requestAnimationFrame(frame);
   let st = {};
   try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  const OPEN_BY_DEFAULT = new Set(["intake", "studies-modes", "studies-concepts"]);
+  const OPEN_BY_DEFAULT = new Set(["plate", "intake", "studies-modes", "studies-concepts"]);
   const secKey = (sec) => { const h = sec.querySelector(":scope>.sechead h2"); return h ? (h.id || h.textContent.replace(/\s*\d+\s*$/, "").trim()) : null; };
   const subKey = (h) => { const sec = h.closest("section"); return (sec ? secKey(sec) : "") + "/" + h.textContent.trim(); };
   function setSec(sec, folded, remember) {

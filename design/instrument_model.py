@@ -38,6 +38,18 @@ DISPLAY_W, DISPLAY_D = 96.0, 170.0
 DIAL_C = (555.0, 150.0)
 DIAL_D = 58.0
 
+# Plate (owner, 15 October 2026): a precise white plate, and a frosted
+# acrylic ring set into it around the platter, lit from below (the Night ring).
+RING_GAP, RING_W = 2.0, 9.0          # gap from the platter's edge; ring width
+RING_RGB = (1.0, 0.42, 0.12)         # stands in for the album colour
+TEXTURES = r"C:/dev/listening-station/design/media/textures"
+# Per state: key light (W), world strength, ring and display emission.
+STATES = {
+    "lit": dict(key=22.0, world=0.6, ring=1.5, dots=2.0),
+    "night": dict(key=0.0, world=1.0, ring=14.0, dots=4.0),
+}
+MATS = {}                            # materials the states drive
+
 
 def P(x, y, z=0.0):
     """Plinth millimetres (origin at the front-left corner) to Blender metres."""
@@ -60,6 +72,37 @@ def material(name, base, metallic=0.0, rough=0.5, coat=0.0, aniso=0.0, transmiss
         bsdf.inputs["Emission Color"].default_value = (*emission[0], 1.0)
         bsdf.inputs["Emission Strength"].default_value = emission[1]
     return m
+
+
+def image_emission(name, image, emit=True):
+    """Black glass (or a printed label, emit=False) carrying an image mapped
+    over the object's own bounds (generated coordinates, top face)."""
+    m = material(name, (0.0, 0.0, 0.0), rough=0.08, coat=1.0 if emit else 0.0)
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(TEXTURES + "/" + image, check_existing=True)
+    tex.extension = "CLIP"
+    nt.links.new(tc.outputs["Generated"], tex.inputs["Vector"])
+    if emit:
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 0.0
+    else:
+        bsdf.inputs["Roughness"].default_value = 0.6
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
+def set_state(name):
+    """Lit or Night: the key light, the world, and what glows."""
+    s = STATES[name]
+    bpy.data.objects["key"].data.energy = s["key"]
+    bg = next(n for n in bpy.context.scene.world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs["Strength"].default_value = s["world"]
+    for key, strength in (("glow", s["ring"]), ("frost", s["ring"] * 0.25), ("dots", s["dots"])):
+        bsdf = next(n for n in MATS[key].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Emission Strength"].default_value = strength
 
 
 def add_grain(m, scale=900.0, strength=0.04):
@@ -387,8 +430,14 @@ def build():
     instrument, studio = collection("instrument"), collection("studio")
     use_collection(instrument)
 
-    body = material("bead_blasted", (0.80, 0.80, 0.79), metallic=1.0, rough=0.42)
-    add_grain(body)
+    body = material("white_plate", (0.84, 0.84, 0.82), rough=0.36, coat=0.1)
+    add_grain(body, scale=1400.0, strength=0.015)
+    tray = material("graphite_tray", (0.05, 0.05, 0.05), metallic=0.6, rough=0.4)
+    frost = material("frosted_ring", (0.95, 0.95, 0.95), rough=0.5, transmission=1.0, emission=(RING_RGB, 0.0))
+    glow = material("ring_light", (0.0, 0.0, 0.0), emission=(RING_RGB, 0.0))
+    dots = image_emission("dot_matrix", "pl_dots.png")
+    label_art = image_emission("label_art", "rd_tt_label.png", emit=False)
+    MATS.update(frost=frost, glow=glow, dots=dots)
     anod = material("satin_anodised", (0.62, 0.62, 0.61), metallic=1.0, rough=0.30)
     add_grain(anod, strength=0.02)
     polished = material("polished", (0.92, 0.92, 0.91), metallic=1.0, rough=0.08)
@@ -399,7 +448,7 @@ def build():
     vinyl = material("vinyl", (0.008, 0.008, 0.008), rough=0.32, coat=0.25)
     add_ridges(vinyl, pitch_mm=0.35, strength=0.08)
     label = material("label", (0.75, 0.32, 0.12), rough=0.6)
-    engraved = material("engraved", (0.30, 0.30, 0.30), metallic=1.0, rough=0.55)
+    engraved = material("engraved", (0.30, 0.30, 0.29), rough=0.6)
     red = material("playhead_red", (0.8, 0.02, 0.01), rough=0.4, emission=((1.0, 0.03, 0.01), 2.0))
     rubber = material("rubber", (0.05, 0.05, 0.05), rough=0.8)
     satin = material("satin_fins", (0.70, 0.70, 0.70), metallic=1.0, rough=0.35)
@@ -411,7 +460,7 @@ def build():
     parts = {"machined": machined, "dark": dark, "satin": satin, "glass": glass, "lens_ring": lens_ring, "lens_glass": lens_glass, "red": red}
 
     # Base tray and modular top panels with hairline gaps.
-    rounded_box("base", 0, 0, PLINTH_W, PLINTH_D, 0, PLINTH_H - 4, PLINTH_R, anod, edge=1.5)
+    rounded_box("base", 0, 0, PLINTH_W, PLINTH_D, 0, PLINTH_H - 4, PLINTH_R, tray, edge=1.5)
     g = PANEL_GAP / 2
     rounded_box("deck", g, STRIP_Y + g, COLUMN_X - g, PLINTH_D - g, PLINTH_H - 4, PLINTH_H, 6, body)
     rounded_box("strip", g, g, COLUMN_X - g, STRIP_Y - g, PLINTH_H - 4, PLINTH_H, 6, body)
@@ -426,7 +475,19 @@ def build():
 
     # Platter assembly under one pivot at the spindle, so the app turns it
     # (empty "platter_rot"; rotation about z, clockwise when playing).
-    cylinder("platter_well", PLATTER_C, PLATTER_D + 8, top - 2, top + 0.2, dark, edge=0.6)
+    # The light ring: a frosted acrylic ring set flush into the plate, an
+    # emitter under it, a dark well inside it under the platter.
+    ring_in, ring_out = PLATTER_D + 2 * RING_GAP, PLATTER_D + 2 * (RING_GAP + RING_W)
+    cutter = cylinder("ring_cutter", PLATTER_C, ring_out, top - 9, top + 1, dark, edge=0)
+    cutter.hide_render = cutter.hide_viewport = True
+    for name in ("deck", "strip"):
+        mod = bpy.data.objects[name].modifiers.new("ring_cut", "BOOLEAN")
+        mod.object, mod.operation = cutter, "DIFFERENCE"
+        bpy.data.objects[name].modifiers.move(bpy.data.objects[name].modifiers.find("ring_cut"), 0)
+    cylinder("ring_well", PLATTER_C, ring_out, top - 9, top - 8, dark, edge=0)
+    cylinder("platter_well", PLATTER_C, ring_in, top - 8, top - 4, dark, edge=0)
+    ring("ring_emitter", PLATTER_C, ring_out - 3, ring_in + 3, top - 7.5, top - 7, glow, edge=0)
+    ring("light_ring", PLATTER_C, ring_out, ring_in, top - 4, top - 0.3, frost, edge=0.5)
     platter_rot = empty("platter_rot", PLATTER_C, top)
     turning = [cylinder("platter", PLATTER_C, PLATTER_D, top + 2, top + PLATTER_H - 3, machined, edge=1.2)]
     for i in range(180):
@@ -438,7 +499,7 @@ def build():
     rec_z = top + PLATTER_H - 1.5
     turning.append(lathe("record", RECORD_PROFILE, PLATTER_C, rec_z, vinyl))
     label_top = rec_z + 1.9
-    turning.append(cylinder("label", PLATTER_C, LABEL_D, label_top, label_top + 0.08, label, edge=0))
+    turning.append(cylinder("label", PLATTER_C, LABEL_D, label_top, label_top + 0.08, label_art, edge=0))
     turning.append(cylinder("spindle", PLATTER_C, 7.2, top + PLATTER_H, top + PLATTER_H + 14, polished, edge=1.5, verts=64))
     for o in turning:
         parent_keep(o, platter_rot)
@@ -509,7 +570,7 @@ def build():
     y0, y1 = DISPLAY_C[1] - DISPLAY_D / 2, DISPLAY_C[1] + DISPLAY_D / 2
     rounded_ring("display_bezel", x0 - 7, y0 - 7, x1 + 7, y1 + 7, 7, top, top + 2.0, DISPLAY_W / 2 + 7, machined, edge=0.8)
     rounded_box("display_well", x0, y0, x1, y1, top - 3, top - 2, DISPLAY_W / 2, dark, edge=0)
-    rounded_box("display_glass", x0, y0, x1, y1, top + 0.4, top + 1.2, DISPLAY_W / 2, glass, edge=0.4)
+    rounded_box("display_glass", x0, y0, x1, y1, top + 0.4, top + 1.2, DISPLAY_W / 2, dots, edge=0.4)
     cylinder("dial_skirt", DIAL_C, DIAL_D + 10, top, top + 1.5, dark, edge=0.3)
     dial = cylinder("dial", DIAL_C, DIAL_D, top + 1.5, top + 14, machined, edge=1.4)
     for i in range(120):
@@ -547,6 +608,7 @@ def build():
     bpy.context.scene.camera = cam
     bpy.ops.object.light_add(type="AREA", location=(-0.45, 0.55, 0.9))
     key = bpy.context.active_object
+    key.name = "key"
     key.data.shape = "DISK"
     key.data.size = 1.6
     key.data.energy = 900

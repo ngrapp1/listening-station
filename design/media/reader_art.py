@@ -11,7 +11,7 @@ TITLE, ARTIST = "TELEMETRY", "THE LUNAR CHOIR"
 F5 = {  # 5 x 7 dot glyphs for the pill screen
     "T": "11111001000010000100001000010000100", "E": "11111100001000011110100001000011111", "L": "10000100001000010000100001000011111",
     "M": "10001110111010110101100011000110001", "R": "11110100011000111110101001001010001", "Y": "10001100010101000100001000010000100",
-    " ": "0" * 35, "0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111",
+    " ": "0" * 35, "A": "01110100011000111111100011000110001", "S": "01111100001000001110000010000111110", "0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111",
     "3": "11111000100010000010000011000101110", "4": "00010001100101010010111110001000010", "7": "11111000010001000100010000100001000", ":": "00000011000110000000011000110000000",
 }
 
@@ -42,6 +42,34 @@ def pill_dots(path, cols=60, rows=16, dot=14):
             d.ellipse([x - dot * 0.36, y - dot * 0.36, x + dot * 0.36, y + dot * 0.36], fill=col)
     # Rounded ends: everything outside the pill goes black.
     m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, W - 1, H - 1], radius=H // 2, fill=255)
+    out = Image.new("RGB", (W, H), (0, 0, 0)); out.paste(im, (0, 0), m)
+    out.save(path)
+
+
+def plate_dots(path, cols=26, rows=46, dot=24, progress=0.4):
+    """The Plate's vertical pill: side and track, elapsed time, speed, and a
+    progress bar, in lit dots (the instrument model's display window)."""
+    W, H = cols * dot, rows * dot
+    lit = set()
+    def stamp(text, c0, r0):
+        for i, ch in enumerate(text):
+            g = F5.get(ch, F5[" "])
+            for r in range(7):
+                for k in range(5):
+                    if g[r * 5 + k] == "1":
+                        lit.add((c0 + i * 6 + k, r0 + r))
+    stamp("A 03", 2, 14)
+    stamp("1:42", 2, 23)
+    stamp("33", 8, 33)
+    for c in range(6, 21):
+        lit.add((c, 42)) if c - 6 < 15 * progress else lit.discard((c, 42))
+    im = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(im)
+    for c in range(cols):
+        for r in range(rows):
+            x, y = c * dot + dot / 2, r * dot + dot / 2
+            col = (255, 255, 255) if (c, r) in lit else (26, 26, 26)
+            d.ellipse([x - dot * 0.34, y - dot * 0.34, x + dot * 0.34, y + dot * 0.34], fill=col)
+    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, W - 1, H - 1], radius=W // 2, fill=255)
     out = Image.new("RGB", (W, H), (0, 0, 0)); out.paste(im, (0, 0), m)
     out.save(path)
 
@@ -80,6 +108,7 @@ def scanner_bars(path, W=400, H=400):
 
 if __name__ == "__main__":
     pill_dots(os.path.join(OUT, "rd_pill_dots.png"))
+    plate_dots(os.path.join(OUT, "pl_dots.png"))
     ring_screen(os.path.join(OUT, "rd_ring.png"))
     strip_leds(os.path.join(OUT, "rd_strip.png"))
     scanner_bars(os.path.join(OUT, "rd_cover_sq.png"))

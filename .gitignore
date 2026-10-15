@@ -24,3 +24,5 @@ design/renders/cd/frames_*/
 design/renders/_queue.sh
 design/renders/*.log
 design/renders/**/*.webp
+design/renders/plate/*.png
+design/renders/plate/*.log
