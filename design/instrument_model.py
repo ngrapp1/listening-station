@@ -42,11 +42,12 @@ DIAL_D = 58.0
 # acrylic ring set into it around the platter, lit from below (the Night ring).
 RING_GAP, RING_W = 2.0, 9.0          # gap from the platter's edge; ring width
 RING_RGB = (1.0, 0.42, 0.12)         # stands in for the album colour
+ACCENT_RGB = (1.0, 0.30, 0.04)       # the one fixed accent (Play)
 TEXTURES = r"C:/dev/listening-station/design/media/textures"
 # Per state: key light (W), world strength, ring and display emission.
 STATES = {
-    "lit": dict(key=22.0, world=0.6, ring=1.5, dots=2.0),
-    "night": dict(key=0.0, world=1.0, ring=14.0, dots=4.0),
+    "lit": dict(key=22.0, world=0.6, ring=3.0, ring_rgb=(1.0, 0.97, 0.92), dots=2.0, gel=0.3),
+    "night": dict(key=0.0, world=1.0, ring=14.0, ring_rgb=RING_RGB, dots=4.0, gel=3.0),
 }
 MATS = {}                            # materials the states drive
 
@@ -68,6 +69,8 @@ def material(name, base, metallic=0.0, rough=0.5, coat=0.0, aniso=0.0, transmiss
     bsdf.inputs["Coat Weight"].default_value = coat
     bsdf.inputs["Anisotropic"].default_value = aniso
     bsdf.inputs["Transmission Weight"].default_value = transmission
+    if transmission and hasattr(m, "use_raytrace_refraction"):
+        m.use_raytrace_refraction = True
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*emission[0], 1.0)
         bsdf.inputs["Emission Strength"].default_value = emission[1]
@@ -100,9 +103,11 @@ def set_state(name):
     bpy.data.objects["key"].data.energy = s["key"]
     bg = next(n for n in bpy.context.scene.world.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Strength"].default_value = s["world"]
-    for key, strength in (("glow", s["ring"]), ("frost", s["ring"] * 0.25), ("dots", s["dots"])):
+    for key, strength in (("glow", s["ring"]), ("frost", s["ring"] * 0.25), ("dots", s["dots"]), ("gel", s["gel"])):
         bsdf = next(n for n in MATS[key].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         bsdf.inputs["Emission Strength"].default_value = strength
+        if key in ("glow", "frost"):
+            bsdf.inputs["Emission Color"].default_value = (*s["ring_rgb"], 1.0)
 
 
 def add_grain(m, scale=900.0, strength=0.04):
@@ -316,66 +321,103 @@ def arm_angle(r):
     return math.atan2(t[1] - PIVOT_C[1], t[0] - PIVOT_C[0])
 
 
-# Lower-right panel: a small speaker behind embossed fins, and the light
-# sensor's lens island beside it.
-GRILLE = (482.0, 14.0, 578.0, 102.0)    # x0, y0, x1, y1
-GRILLE_FINS = 24
-LENS_ISLAND = (590.0, 14.0, 628.0, 102.0)
+# Controls (Plate v2): Play and the two speeds as jewels in the lower strip,
+# a gel capsule as the level meter, a perforated dot-field speaker.
+PLAY_C = (56.0, 64.0)
+SPEED_C = ((450.0, 82.0), (450.0, 50.0))
+CAPSULE = (318.0, 26.0, 426.0, 44.0)        # x0, y0, x1, y1
+LEVEL = 0.62                                # gel fill in the still
+SPEAKER = (486.0, 18.0, 624.0, 98.0)
+SPEAKER_PITCH, SPEAKER_HOLE = 6.0, 3.2
+TRACK_STARTS = (146.0, 131.0, 115.0, 98.0, 83.0, 70.0)   # groove radii where tracks begin (a stand-in side)
 
 
-def speaker_grille(top, mats):
-    """Raised fins over a dark recess. Each fin bends around the hidden
-    driver (a smooth bump in x), the embossed-wave reference."""
-    x0, y0, x1, y1 = GRILLE
-    # A real opening in the panel, with a dark well below the fins.
+def pocket(panel, name, cutter):
+    """Cut a recess into a top panel with a hidden cutter object."""
+    cutter.hide_render = cutter.hide_viewport = True
+    mod = panel.modifiers.new(name, "BOOLEAN")
+    mod.object, mod.operation = cutter, "DIFFERENCE"
+
+
+def jewel(name, c, d, dome_mat, panel, bezel_mat, floor_mat):
+    """A glossy dome in a polished bezel, sunk in a round pocket."""
+    top = PLINTH_H
+    pocket(panel, name + "_pocket", cylinder(name + "_cut", c, d + 8, top - 3, top + 1, floor_mat, edge=0))
+    cylinder(name + "_floor", c, d + 8, top - 3.2, top - 2.8, floor_mat, edge=0)
+    ring(name + "_bezel", c, d + 6, d, top - 2.8, top + 0.6, bezel_mat, edge=0.4)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=d / 2 * MM, location=P(c[0], c[1], top - 1.5))
+    dome = bpy.context.active_object
+    dome.name = name
+    dome.scale.z = 0.42
+    link(dome, dome_mat)
+    for poly in dome.data.polygons:
+        poly.use_smooth = True
+
+
+def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
+    """A clear glass capsule lying in a pocket, filled to LEVEL with gel in
+    the album colour (cartridge player)."""
+    x0, y0, x1, y1 = CAPSULE
+    r = (y1 - y0) / 2
+    pocket(panel, "capsule_pocket", rounded_box("capsule_cut", x0 - 4, y0 - 4, x1 + 4, y1 + 4, top - 4, top + 1, r + 4, floor_mat, edge=0))
+    rounded_box("capsule_floor", x0 - 4, y0 - 4, x1 + 4, y1 + 4, top - 4.2, top - 3.8, r + 4, floor_mat, edge=0)
+    rounded_ring("capsule_bezel", x0 - 4, y0 - 4, x1 + 4, y1 + 4, 2.0, top - 3.8, top + 0.4, r + 4, bezel_mat, edge=0.4)
+    cy_, zc = (y0 + y1) / 2, top - 3.8 + r
+    for nm, rr_, length, x_start, mat_ in (("capsule", r, x1 - x0, x0, glass_mat), ("gel", r * 0.72, (x1 - x0 - 2 * r) * LEVEL + r * 0.72 * 2, x0 + r * 0.28, gel_mat)):
+        core = length - 2 * rr_
+        bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=rr_ * MM, depth=core * MM, location=P(x_start + rr_ + core / 2, cy_, zc), rotation=(0, math.pi / 2, 0))
+        parts_ = [bpy.context.active_object]
+        for ex in (x_start + rr_, x_start + length - rr_):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=rr_ * MM, location=P(ex, cy_, zc))
+            parts_.append(bpy.context.active_object)
+        for o in parts_:
+            link(o, mat_)
+            for poly in o.data.polygons:
+                poly.use_smooth = True
+        parts_[0].name = nm
+
+
+def dot_speaker(top, plate_mat, floor_mat):
+    """A field of round perforations in a white plate over a dark well
+    (the lower-right module)."""
+    import bmesh as _bm
+    from mathutils import Matrix
+    x0, y0, x1, y1 = SPEAKER
     panel = bpy.data.objects["column_low"]
-    cut = rounded_box("grille_cut", x0, y0, x1, y1, top - 6, top + 1, 6, mats["dark"], edge=0)
-    cut.hide_render = cut.hide_viewport = True
-    mod = panel.modifiers.new("grille_cut", "BOOLEAN")
-    mod.object = cut
-    mod.operation = "DIFFERENCE"
-    panel.modifiers.move(panel.modifiers.find("grille_cut"), 0)
-    rounded_ring("grille_frame", x0 - 3, y0 - 3, x1 + 3, y1 + 3, 3, top, top + 1.2, 8, mats["satin"], edge=0.5)
-    # Just above the base tray (which ends at top - 4), so the tray cannot show.
-    rounded_box("grille_well", x0, y0, x1, y1, top - 3.9, top - 3.6, 6, mats["dark"], edge=0)
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    driver_r = (y1 - y0) * 0.34
-    pitch = (x1 - x0) / (GRILLE_FINS + 1)
-    for i in range(GRILLE_FINS):
-        fx = x0 + pitch * (i + 1)
-        pts = []
-        steps = 24
-        for k in range(steps + 1):
-            fy = y0 + 4 + (y1 - y0 - 8) * k / steps
-            d = (fy - cy) / driver_r
-            # Fins part around the driver: displaced away from the centre line.
-            bump = math.exp(-d * d * 1.6) * (fx - cx) / (x1 - x0) * pitch * 2.2
-            pts.append((fx + bump, fy))
-        tube_curve(f"grille_fin_{i}", pts, top - 1.4, 1.35, mats["satin"])
+    pocket(panel, "speaker_pocket", rounded_box("speaker_cut", x0, y0, x1, y1, top - 6, top + 1, 8, floor_mat, edge=0))
+    rounded_box("speaker_well", x0, y0, x1, y1, top - 6.2, top - 5.8, 8, floor_mat, edge=0)
+    grille = rounded_box("speaker_grille", x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, top - 1.6, top - 0.4, 7.7, plate_mat, edge=0.3)
+    bm = _bm.new()
+    nx, ny = int((x1 - x0 - 8) // SPEAKER_PITCH), int((y1 - y0 - 8) // SPEAKER_PITCH)
+    ox, oy = (x0 + x1 - (nx - 1) * SPEAKER_PITCH) / 2, (y0 + y1 - (ny - 1) * SPEAKER_PITCH) / 2
+    for i in range(nx):
+        for k in range(ny):
+            loc = P(ox + i * SPEAKER_PITCH, oy + k * SPEAKER_PITCH, top - 1.0)
+            _bm.ops.create_cone(bm, cap_ends=True, segments=20, radius1=SPEAKER_HOLE / 2 * MM, radius2=SPEAKER_HOLE / 2 * MM, depth=4 * MM, matrix=Matrix.Translation(loc))
+    me = bpy.data.meshes.new("speaker_holes")
+    bm.to_mesh(me)
+    bm.free()
+    holes = bpy.data.objects.new("speaker_holes", me)
+    bpy.context.collection.objects.link(holes)
+    pocket(grille, "holes", holes)
+    grille.modifiers.move(grille.modifiers.find("holes"), 0)
 
 
-def lens_island(top, mats):
-    """Machined pill with concentric ridges around it and two coated lenses
-    under black glass (the camera reference)."""
-    x0, y0, x1, y1 = LENS_ISLAND
-    for k in range(5):
-        g = 2.0 + k * 1.6
-        rounded_ring(f"lens_ridge_{k}", x0 - g, y0 - g, x1 + g, y1 + g, 0.7, top, top + 0.6, (x1 - x0) / 2 + g, mats["satin"], edge=0.25)
-    rounded_box("lens_bezel", x0, y0, x1, y1, top, top + 3.0, (x1 - x0) / 2, mats["satin"], edge=0.8)
-    rounded_box("lens_black", x0 + 3, y0 + 3, x1 - 3, y1 - 3, top + 3.0, top + 3.4, (x1 - x0) / 2 - 3, mats["glass"], edge=0.3)
-    cx = (x0 + x1) / 2
-    for name, cy, d in (("lens_a", y1 - 22, 24.0), ("lens_b", y0 + 26, 17.0)):
-        cylinder(name + "_barrel", (cx, cy), d, top + 3.0, top + 3.8, mats["dark"], edge=0.3, verts=96)
-        for j, (dd, z) in enumerate(((d * 0.82, 4.0), (d * 0.62, 4.3), (d * 0.42, 4.6))):
-            cylinder(f"{name}_ring_{j}", (cx, cy), dd, top + 3.8, top + z, mats["lens_ring"], edge=0.2, verts=96)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=d * 0.24 * MM, location=P(cx, cy, top + 4.6))
-        dome = bpy.context.active_object
-        dome.name = name + "_glass"
-        dome.scale.z = 0.45
-        link(dome, mats["lens_glass"])
-        for poly in dome.data.polygons:
-            poly.use_smooth = True
-    cylinder("sensor_led", (cx, y0 + 46), 2.0, top + 3.0, top + 3.6, mats["red"], edge=0, verts=32)
+def track_scale(top, mat):
+    """Engraved ticks around the arm pivot at the arm angles where each track
+    begins, numbered; a longer tick at the lead-out."""
+    for i, r in enumerate(TRACK_STARTS + (GROOVE_INNER_R,)):
+        a = arm_angle(r)                     # under the arm: the arm reads as the hand on its scale
+        lead_out = r == GROOVE_INNER_R
+        r0, r1 = 50.0, 58.0 if lead_out else 55.0
+        mid = (r0 + r1) / 2
+        bpy.ops.mesh.primitive_cube_add(size=1, location=P(PIVOT_C[0] + mid * math.cos(a), PIVOT_C[1] + mid * math.sin(a), top + 0.02), rotation=(0, 0, a))
+        tick = bpy.context.active_object
+        tick.name = f"track_tick_{i}"
+        tick.scale = ((r1 - r0) * MM, 0.5 * MM, 0.06 * MM)
+        link(tick, mat)
+        if not lead_out:
+            text(f"track_no_{i}", str(i + 1), (PIVOT_C[0] + 63 * math.cos(a), PIVOT_C[1] + 63 * math.sin(a)), top + 0.05, 3.0, mat)
 
 
 # The record's turned profile (radius, height above its base), millimetres:
@@ -448,8 +490,16 @@ def build():
     vinyl = material("vinyl", (0.008, 0.008, 0.008), rough=0.32, coat=0.25)
     add_ridges(vinyl, pitch_mm=0.35, strength=0.08)
     label = material("label", (0.75, 0.32, 0.12), rough=0.6)
-    engraved = material("engraved", (0.30, 0.30, 0.29), rough=0.6)
-    red = material("playhead_red", (0.8, 0.02, 0.01), rough=0.4, emission=((1.0, 0.03, 0.01), 2.0))
+    engraved = material("engraved", (0.12, 0.12, 0.12), rough=0.6)
+    red = material("accent_point", ACCENT_RGB, rough=0.4, emission=(ACCENT_RGB, 2.0))
+    jewel_orange = material("jewel_orange", ACCENT_RGB, rough=0.1, coat=1.0)
+    # A thin clear shell: alpha, not refraction, so it reads the same in EEVEE.
+    capsule = material("capsule_glass", (1.0, 1.0, 1.0), rough=0.02, coat=1.0)
+    next(n for n in capsule.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Alpha"].default_value = 0.14
+    if hasattr(capsule, "surface_render_method"):
+        capsule.surface_render_method = "BLENDED"
+    gel = material("gel", RING_RGB, rough=0.15, coat=1.0, transmission=0.5, emission=(RING_RGB, 0.0))
+    MATS["gel"] = gel
     rubber = material("rubber", (0.05, 0.05, 0.05), rough=0.8)
     satin = material("satin_fins", (0.70, 0.70, 0.70), metallic=1.0, rough=0.35)
     lens_ring = material("lens_ring", (0.02, 0.02, 0.025), metallic=0.6, rough=0.25)
@@ -488,6 +538,7 @@ def build():
     cylinder("platter_well", PLATTER_C, ring_in, top - 8, top - 4, dark, edge=0)
     ring("ring_emitter", PLATTER_C, ring_out - 3, ring_in + 3, top - 7.5, top - 7, glow, edge=0)
     ring("light_ring", PLATTER_C, ring_out, ring_in, top - 4, top - 0.3, frost, edge=0.5)
+    ring("ring_chamfer", PLATTER_C, ring_out + 4, ring_out, top - 1.2, top - 0.05, polished, edge=0.6)
     platter_rot = empty("platter_rot", PLATTER_C, top)
     turning = [cylinder("platter", PLATTER_C, PLATTER_D, top + 2, top + PLATTER_H - 3, machined, edge=1.2)]
     for i in range(180):
@@ -508,8 +559,11 @@ def build():
     # one pivot ("arm_rot", rotation about z), built pointing along +x with the
     # stylus at ARM_EFFECTIVE. The headshell is turned by the offset angle that
     # makes the cartridge tangent to the groove at the null radius.
-    ring("pivot_plate", PIVOT_C, 92, 0, top, top + 2.5, machined)
-    cylinder("bearing_base", PIVOT_C, 46, top + 2.5, top + 12, anod, edge=0.8)
+    cylinder("pivot_plate", PIVOT_C, 92, top, top + 2.5, machined, edge=0.6)
+    cylinder("pivot_step_1", PIVOT_C, 74, top + 2.5, top + 5, polished, edge=0.6)
+    cylinder("pivot_step_2", PIVOT_C, 58, top + 5, top + 8, machined, edge=0.6)
+    cylinder("bearing_base", PIVOT_C, 46, top + 8, top + 12, anod, edge=0.8)
+    track_scale(top, engraved)
     arm_rot = empty("arm_rot", PIVOT_C, top)
     beta = headshell_offset()
     L = ARM_EFFECTIVE
@@ -565,38 +619,33 @@ def build():
     tube_curve("cue_lever", [(cue[0], cue[1]), (cue[0] + 18, cue[1] - 10)], top + 8, 1.8, polished)
     cylinder("cue_knob", (cue[0] + 19, cue[1] - 10.5), 7, top + 5, top + 11, polished, edge=1.5, verts=64)
 
-    # Display module: bezel, recessed black glass, dial, two buttons.
+    # Display module: bezel, recessed black glass with the dot matrix, the dial.
     x0, x1 = DISPLAY_C[0] - DISPLAY_W / 2, DISPLAY_C[0] + DISPLAY_W / 2
     y0, y1 = DISPLAY_C[1] - DISPLAY_D / 2, DISPLAY_C[1] + DISPLAY_D / 2
     rounded_ring("display_bezel", x0 - 7, y0 - 7, x1 + 7, y1 + 7, 7, top, top + 2.0, DISPLAY_W / 2 + 7, machined, edge=0.8)
     rounded_box("display_well", x0, y0, x1, y1, top - 3, top - 2, DISPLAY_W / 2, dark, edge=0)
     rounded_box("display_glass", x0, y0, x1, y1, top + 0.4, top + 1.2, DISPLAY_W / 2, dots, edge=0.4)
     cylinder("dial_skirt", DIAL_C, DIAL_D + 10, top, top + 1.5, dark, edge=0.3)
-    dial = cylinder("dial", DIAL_C, DIAL_D, top + 1.5, top + 14, machined, edge=1.4)
+    cylinder("dial", DIAL_C, DIAL_D, top + 1.5, top + 14, machined, edge=1.4)
     for i in range(120):
         a = 2 * math.pi * i / 120
-        cx = DIAL_C[0] + (DIAL_D / 2) * math.cos(a)
-        cy = DIAL_C[1] + (DIAL_D / 2) * math.sin(a)
-        k = cylinder("knurl", (cx, cy), 1.1, top + 3, top + 12.5, dark, edge=0, verts=8)
-    cylinder("dial_mark", (DIAL_C[0], DIAL_C[1] + DIAL_D * 0.36), 2.2, top + 14, top + 14.2, red, edge=0, verts=24)
-    for i, bx in enumerate((DIAL_C[0] - 52, DIAL_C[0] + 52)):
-        cylinder(f"button_{i}", (bx, DIAL_C[1]), 13, top, top + 2.5, anod, edge=0.7, verts=96)
+        cylinder("knurl", (DIAL_C[0] + DIAL_D / 2 * math.cos(a), DIAL_C[1] + DIAL_D / 2 * math.sin(a)), 1.1, top + 3, top + 12.5, dark, edge=0, verts=8)
+    cylinder("dial_mark", (DIAL_C[0], DIAL_C[1] + DIAL_D * 0.36), 2.2, top + 14, top + 14.2, engraved, edge=0, verts=24)
 
-    # Lower strip: power button, play/stop key, speed selectors, engraved labels.
-    cylinder("power", (34, 70), 14, top, top + 3, anod, edge=0.8)
-    cylinder("power_led", (34, 88), 2.2, top, top + 0.4, red, edge=0, verts=24)
-    rounded_box("play_key", 22, 22, 92, 46, top, top + 3, 6, anod, edge=0.6)
-    text("play_label", "PLAY / STOP", (57, 34), top + 3.05, 4.2, engraved)
-    for i, sx in enumerate((360, 400)):
-        cylinder(f"speed_{i}", (sx, 58), 26, top, top + 6, machined, edge=0.8)
-        rounded_box(f"speed_mark_{i}", sx - 1, 58 + 5, sx + 1, 58 + 11, top + 6, top + 6.2, 1, dark, edge=0)
-    text("speed_33", "33", (360, 82), top + 0.05, 4.2, engraved)
-    text("speed_45", "45", (400, 82), top + 0.05, 4.2, engraved)
-    text("model", "LISTENING STATION  /  01", (190, 18), top + 0.05, 3.6, engraved)
-    text("arm_scale", "0   1   2   3   4", (PIVOT_C[0] + 30, PIVOT_C[1] + 40), top + 2.55, 2.6, engraved, rot=-30)
+    # Controls as jewellery in recessed pockets (orange player, cartridge
+    # player): Play is the one accent; 33 and 45 are dark glass.
+    strip = bpy.data.objects["strip"]
+    jewel("play", PLAY_C, 24, jewel_orange, strip, polished, dark)
+    for name, c in (("speed_33", SPEED_C[0]), ("speed_45", SPEED_C[1])):
+        jewel(name, c, 14, glass, strip, polished, dark)
+    text("play_label", "PLAY", (PLAY_C[0], PLAY_C[1] - 24), top + 0.05, 3.6, engraved)
+    text("speed_33_label", "33", (SPEED_C[0][0] - 17, SPEED_C[0][1]), top + 0.05, 3.6, engraved)
+    text("speed_45_label", "45", (SPEED_C[1][0] - 17, SPEED_C[1][1]), top + 0.05, 3.6, engraved)
+    gel_capsule(top, strip, capsule, gel, dark, polished)
+    text("level_label", "LEVEL", (CAPSULE[0] - 4, (CAPSULE[1] + CAPSULE[3]) / 2), top + 0.05, 3.2, engraved, align="RIGHT")
+    text("model", "LISTENING STATION  /  01", (190, 14), top + 0.05, 3.6, engraved)
 
-    speaker_grille(top, parts)
-    lens_island(top, parts)
+    dot_speaker(top, body, dark)
 
     # Studio (not exported): camera, light, ground.
     use_collection(studio)
