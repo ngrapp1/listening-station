@@ -1,0 +1,120 @@
+// Drives the Plate from the Listening Station engine (Unreal 5 spike, owner
+// 17 October 2026): the same WebSocket stream the web face reads
+// (ws://127.0.0.1:47800/ws?frames=1), the same motion (a port of
+// src/faces/instrument/instrument.ts, arm.ts, motion.ts and gpu/screen.ts),
+// the same registry parameters. Parts, geometry and the Lit/Night values are
+// set by unreal/scripts/build_level.py.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "LSDriver.generated.h"
+
+class IWebSocket;
+class FJsonObject;
+class UTexture2D;
+class UMaterialInstanceDynamic;
+
+UCLASS()
+class STATION_API ALSDriver : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ALSDriver();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float Dt) override;
+
+	UPROPERTY(EditAnywhere, Category = "Engine") FString EngineUrl = TEXT("ws://127.0.0.1:47800/ws?frames=1");
+
+	// Parts.
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> Camera;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> PlatterPivot;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ArmPivot;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelBodyPivot;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelCapPivot;
+	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> GelMeshes;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenMesh;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> RingMesh;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> FrostMesh;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> Dome;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> KeyLight;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenLight;
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelLight;
+	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RingLights;
+
+	// Geometry, plinth millimetres (x right, y away from the viewer).
+	UPROPERTY(EditAnywhere, Category = "Geometry") float PlinthDMm = 384.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") FVector2D PivotMm = FVector2D(420, 318);
+	UPROPERTY(EditAnywhere, Category = "Geometry") FVector2D SpindleMm = FVector2D(190, 194);
+	UPROPERTY(EditAnywhere, Category = "Geometry") float ArmLenMm = 268.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveOuterMm = 146.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveInnerMm = 60.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float RestDeg = -98.f;      // counter-clockwise from +x
+	UPROPERTY(EditAnywhere, Category = "Geometry") float CueMm = 6.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GelCoreMm = 90.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GelModelFill = 0.62f; // fill the meshes were built at
+	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayWMm = 96.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayDMm = 170.f;
+	UPROPERTY(EditAnywhere, Category = "Geometry") int32 ScreenPxPerDot = 8;
+
+	// Light states: X = Night, Y = Lit (design/instrument_model.py STATES).
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D KeyCd = FVector2D(0, 5.5);
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D RingStrength = FVector2D(14, 3);
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D DotsStrength = FVector2D(4, 2);
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D GelStrength = FVector2D(3, 0.3);
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D DomeLevel = FVector2D(0.02, 0.012);
+	UPROPERTY(EditAnywhere, Category = "Light") FLinearColor RingNightRgb = FLinearColor(1.f, 0.42f, 0.12f);
+	UPROPERTY(EditAnywhere, Category = "Light") FLinearColor RingLitRgb = FLinearColor(1.f, 0.97f, 0.92f);
+	UPROPERTY(EditAnywhere, Category = "Light") FLinearColor GelRgb = FLinearColor(1.f, 0.42f, 0.12f);
+	UPROPERTY(EditAnywhere, Category = "Light") float FrostShare = 0.25f;      // frosted face vs the emitter under it
+	UPROPERTY(EditAnywhere, Category = "Light") float RingLightShare = 0.125f; // each ring point light vs the ring
+	UPROPERTY(EditAnywhere, Category = "Light") float LightGain = 1.f;
+
+private:
+	// Engine link.
+	TSharedPtr<IWebSocket> Socket;
+	float ReconnectIn = 0.f;
+	void Connect();
+	void OnMessage(const FString& Msg);
+	void ApplyValues(const TSharedPtr<FJsonObject>& Values);
+	void ApplyMedia(const TSharedPtr<FJsonObject>& Media);
+	float Num(const FString& Id, float Fallback) const;
+	TMap<FString, float> Params;
+	FString LightState = TEXT("night");
+
+	// What the engine reports.
+	bool bAvailable = false, bPlaying = false;
+	float Duration = 0.f, Position = 0.f, EnginePosition = 0.f, RmsDb = -120.f;
+	FString Title, Artist;
+
+	// Motion state.
+	float PlatterAngle = 0.f, Omega = 0.f;
+	float ArmX = 0.f, ArmV = 0.f, Lift = 0.f, SimAcc = 0.f;
+	float LightX = 0.f, LightV = 0.f;
+	float Meter = 0.f;
+	FVector ArmBase, GelCapBase;
+	bool bArmInit = false;
+
+	// Screen.
+	UPROPERTY() TObjectPtr<UTexture2D> ScreenTex;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> ScreenMat;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMat;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FrostMat;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GelMat;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DomeMat;
+	TArray<uint8> Lit;
+	FString LastScreenKey, LastLine;
+	float Scroll = 0.f, ScreenClock = 0.f, ScreenLitShare = 0.f;
+	int32 Cols = 26, Rows = 46;
+	void DrawScreen(float Dt);
+
+	void ArmTargets(float& Target, float& Rest, float& Travel) const;
+
+	// Reference frames: the engine's "capture" event asks the face for its
+	// rendered frame; it is sent back as frame_png (src/main.ts sendCapture).
+	FString PendingCapture;
+	int32 NextReq = 1;
+	void OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels);
+};

@@ -4,10 +4,32 @@
 	"Category": "",
 	"Description": "Listening Station: Unreal 5 rendering spike",
 	"Plugins": [
-		{ "Name": "PythonScriptPlugin", "Enabled": true },
-		{ "Name": "EditorScriptingUtilities", "Enabled": true },
-		{ "Name": "MovieRenderPipeline", "Enabled": true },
-		{ "Name": "RemoteControl", "Enabled": true },
-		{ "Name": "Interchange", "Enabled": true }
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true
+		},
+		{
+			"Name": "MovieRenderPipeline",
+			"Enabled": true
+		},
+		{
+			"Name": "RemoteControl",
+			"Enabled": true
+		},
+		{
+			"Name": "Interchange",
+			"Enabled": true
+		}
+	],
+	"Modules": [
+		{
+			"Name": "Station",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
 	]
 }

@@ -1,0 +1,440 @@
+#include "LSDriver.h"
+
+#include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/Light.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
+#include "ImageUtils.h"
+#include "Misc/Base64.h"
+#include "UnrealClient.h"
+#include "GameFramework/PlayerController.h"
+#include "IWebSocket.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "WebSocketsModule.h"
+
+namespace
+{
+// Beyond this gap between our track position and the engine's, jump.
+constexpr float PositionJumpS = 0.5f;
+
+// 5 x 7 glyphs, row-major, '1' lit (src/gpu/screen.ts).
+const TMap<TCHAR, const char*>& Glyphs()
+{
+	static const TMap<TCHAR, const char*> F5 = {
+		{' ', "00000000000000000000000000000000000"},
+		{'A', "01110100011000111111100011000110001"}, {'B', "11110100011000111110100011000111110"}, {'C', "01110100011000010000100001000101110"},
+		{'D', "11110100011000110001100011000111110"}, {'E', "11111100001000011110100001000011111"}, {'F', "11111100001000011110100001000010000"},
+		{'G', "01110100011000010111100011000101111"}, {'H', "10001100011000111111100011000110001"}, {'I', "01110001000010000100001000010001110"},
+		{'J', "00111000100001000010000101001001100"}, {'K', "10001100101010011000101001001010001"}, {'L', "10000100001000010000100001000011111"},
+		{'M', "10001110111010110101100011000110001"}, {'N', "10001100011100110101100111000110001"}, {'O', "01110100011000110001100011000101110"},
+		{'P', "11110100011000111110100001000010000"}, {'Q', "01110100011000110001101011001001101"}, {'R', "11110100011000111110101001001010001"},
+		{'S', "01111100001000001110000010000111110"}, {'T', "11111001000010000100001000010000100"}, {'U', "10001100011000110001100011000101110"},
+		{'V', "10001100011000110001100010101000100"}, {'W', "10001100011000110101101011010101010"}, {'X', "10001100010101000100010101000110001"},
+		{'Y', "10001100010101000100001000010000100"}, {'Z', "11111000010001000100010001000011111"},
+		{'0', "01110100011001110101110011000101110"}, {'1', "00100011000010000100001000010001110"}, {'2', "01110100010000100010001000100011111"},
+		{'3', "11111000100010000010000011000101110"}, {'4', "00010001100101010010111110001000010"}, {'5', "11111100001111000001000011000101110"},
+		{'6', "00110010001000011110100011000101110"}, {'7', "11111000010001000100010000100001000"}, {'8', "01110100011000101110100011000101110"},
+		{'9', "01110100011000101111000010001001100"}, {':', "00000011000110000000011000110000000"}, {'-', "00000000000000011111000000000000000"},
+		{'.', "00000000000000000000000000110001100"}, {'\'', "00100001000100000000000000000000000"}, {'&', "01100100101010001000101011001001101"},
+		{'/', "00000000010001000100010001000000000"}, {'!', "00100001000010000100001000000000100"}, {'?', "01110100010000100010001000000000100"},
+	};
+	return F5;
+}
+constexpr int32 Adv = 6;
+
+int32 TextCols(const FString& S)
+{
+	int32 W = 0;
+	for (TCHAR C : S) W += C == ':' ? 3 : Adv;
+	return W;
+}
+
+FString FmtTime(float S)
+{
+	const int32 T = FMath::Max(0, FMath::RoundToInt(S));
+	return FString::Printf(TEXT("%d:%02d"), T / 60, T % 60);
+}
+
+struct FPt { double X, Y; };
+
+// Stylus of a pivoted arm on the groove of radius R (src/faces/instrument/arm.ts).
+bool StylusAt(FPt P, FPt S, double Len, double R, FPt& Out)
+{
+	const double Dx = S.X - P.X, Dy = S.Y - P.Y, D = FMath::Sqrt(Dx * Dx + Dy * Dy);
+	if (D == 0) return false;
+	const double A = (Len * Len - R * R + D * D) / (2 * D), H2 = Len * Len - A * A;
+	if (H2 < 0) return false;
+	const double H = FMath::Sqrt(H2);
+	Out = {P.X + (A * Dx + H * Dy) / D, P.Y + (A * Dy - H * Dx) / D};
+	return true;
+}
+
+UStaticMeshComponent* MeshOf(AActor* A)
+{
+	AStaticMeshActor* S = Cast<AStaticMeshActor>(A);
+	return S ? S->GetStaticMeshComponent() : nullptr;
+}
+
+ULightComponent* LightOf(AActor* A)
+{
+	ALight* L = Cast<ALight>(A);
+	return L ? L->GetLightComponent() : nullptr;
+}
+
+UMaterialInstanceDynamic* Dynamic(AActor* A)
+{
+	UStaticMeshComponent* M = MeshOf(A);
+	return M ? M->CreateAndSetMaterialInstanceDynamic(0) : nullptr;
+}
+}
+
+ALSDriver::ALSDriver()
+{
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void ALSDriver::BeginPlay()
+{
+	Super::BeginPlay();
+	// The view is the TV camera, never the default pawn's.
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC && Camera)
+	{
+		PC->SetViewTarget(Camera);
+		if (APawn* Pawn = PC->GetPawn()) Pawn->SetActorHiddenInGame(true);
+	}
+	if (ArmPivot) ArmBase = ArmPivot->GetActorLocation();
+	if (GelCapPivot) GelCapBase = GelCapPivot->GetActorLocation();
+	ScreenMat = Dynamic(ScreenMesh);
+	RingMat = Dynamic(RingMesh);
+	FrostMat = Dynamic(FrostMesh);
+	DomeMat = Dynamic(Dome);
+	if (GelMeshes.Num())
+	{
+		GelMat = Dynamic(GelMeshes[0]);
+		for (AActor* G : GelMeshes)
+			if (UStaticMeshComponent* M = MeshOf(G)) M->SetMaterial(0, GelMat);
+	}
+	float Target, Rest, Travel;
+	ArmTargets(Target, Rest, Travel);
+	ArmX = Rest;
+	UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &ALSDriver::OnScreenshot);
+	Connect();
+}
+
+void ALSDriver::EndPlay(const EEndPlayReason::Type Reason)
+{
+	UGameViewportClient::OnScreenshotCaptured().RemoveAll(this);
+	if (Socket)
+	{
+		Socket->OnClosed().Clear();
+		Socket->Close();
+		Socket.Reset();
+	}
+	Super::EndPlay(Reason);
+}
+
+void ALSDriver::Connect()
+{
+	if (!FModuleManager::Get().IsModuleLoaded("WebSockets")) FModuleManager::Get().LoadModule("WebSockets");
+	Socket = FWebSocketsModule::Get().CreateWebSocket(EngineUrl, TEXT(""));
+	Socket->OnMessage().AddUObject(this, &ALSDriver::OnMessage);
+	// Always ready: reconnect quietly if the engine is not up or restarts.
+	Socket->OnClosed().AddLambda([this](int32, const FString&, bool) { ReconnectIn = 1.f; });
+	Socket->OnConnectionError().AddLambda([this](const FString& Err) {
+		UE_LOG(LogTemp, Log, TEXT("LS engine: %s"), *Err);
+		ReconnectIn = 1.f;
+	});
+	Socket->Connect();
+}
+
+float ALSDriver::Num(const FString& Id, float Fallback) const
+{
+	const float* V = Params.Find(Id);
+	return V ? *V : Fallback;
+}
+
+void ALSDriver::ApplyValues(const TSharedPtr<FJsonObject>& Values)
+{
+	if (!Values) return;
+	for (const auto& KV : Values->Values)
+	{
+		double D;
+		if (KV.Value->TryGetNumber(D)) Params.Add(FString(KV.Key), (float)D);
+		else if (FString(KV.Key) == TEXT("light.state")) LightState = KV.Value->AsString();
+	}
+}
+
+void ALSDriver::ApplyMedia(const TSharedPtr<FJsonObject>& M)
+{
+	if (!M) return;
+	bAvailable = M->GetBoolField(TEXT("available"));
+	Title = M->GetStringField(TEXT("title"));
+	Artist = M->GetStringField(TEXT("artist"));
+	Duration = bAvailable ? M->GetNumberField(TEXT("duration_s")) : 0.f;
+}
+
+void ALSDriver::OnMessage(const FString& Msg)
+{
+	TSharedPtr<FJsonObject> J;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Msg), J) || !J) return;
+	const FString Type = J->GetStringField(TEXT("type"));
+	if (Type == TEXT("frame"))
+	{
+		bPlaying = J->GetBoolField(TEXT("playing"));
+		EnginePosition = J->GetNumberField(TEXT("position_s"));
+		if (FMath::Abs(EnginePosition - Position) > PositionJumpS) Position = EnginePosition;
+		const TSharedPtr<FJsonObject>* Level;
+		if (J->TryGetObjectField(TEXT("level"), Level))
+		{
+			RmsDb = -120.f;
+			for (const TSharedPtr<FJsonValue>& V : (*Level)->GetArrayField(TEXT("rms_dbfs")))
+				if (V->Type == EJson::Number) RmsDb = FMath::Max(RmsDb, (float)V->AsNumber());
+		}
+	}
+	else if (Type == TEXT("hello"))
+	{
+		const TSharedPtr<FJsonObject> B = J->GetObjectField(TEXT("bootstrap"));
+		ApplyValues(B->GetObjectField(TEXT("values")));
+		ApplyMedia(B->GetObjectField(TEXT("media")));
+		UE_LOG(LogTemp, Log, TEXT("LS engine connected: %d params, \"%s\""), Params.Num(), *Title);
+	}
+	else if (Type == TEXT("capture"))
+	{
+		PendingCapture = J->GetStringField(TEXT("name"));
+		FScreenshotRequest::RequestScreenshot(false);
+	}
+	else if (Type == TEXT("params")) ApplyValues(J->GetObjectField(TEXT("values")));
+	else if (Type == TEXT("media")) ApplyMedia(J->GetObjectField(TEXT("media")));
+}
+
+// Arm target and rest as screen angles (radians, clockwise, y down), and the
+// stylus travel per radian in plinth-depth units (instrument.ts armTarget).
+void ALSDriver::ArmTargets(float& Target, float& Rest, float& Travel) const
+{
+	const double D = PlinthDMm;
+	const FPt P = {PivotMm.X / D, (D - PivotMm.Y) / D}, S = {SpindleMm.X / D, (D - SpindleMm.Y) / D};
+	const double Len = ArmLenMm / D;
+	Rest = -FMath::DegreesToRadians(RestDeg);
+	Travel = Len;
+	Target = Rest;
+	if (bAvailable)
+	{
+		const double Frac = Duration > 0 ? FMath::Clamp(Position / Duration, 0.0, 1.0) : 0.0;
+		const double R = (GrooveOuterMm - Frac * (GrooveOuterMm - GrooveInnerMm)) / D;
+		FPt T;
+		if (StylusAt(P, S, Len, R, T)) Target = FMath::Atan2(T.Y - P.Y, T.X - P.X);
+	}
+}
+
+void ALSDriver::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (ReconnectIn > 0 && (ReconnectIn -= Dt) <= 0) Connect();
+
+	// Track position on our clock, slewed toward the engine's.
+	if (bPlaying) Position += Dt;
+	Position += (EnginePosition - Position) * (1 - FMath::Exp(-Dt / Num(TEXT("motion.clock_lock_s"), 2.f)));
+
+	// Platter: spins up in spinup_s, coasts down in coast_s (motion.ts Platter).
+	const float Rate = Num(TEXT("motion.platter_rpm"), 33.333f) * 2 * PI / 60;
+	const float Want = bPlaying ? Rate : 0.f;
+	const float Acc = Rate / (Want > Omega ? Num(TEXT("motion.spinup_s"), 0.8f) : Num(TEXT("motion.coast_s"), 3.f));
+	Omega = Want > Omega ? FMath::Min(Want, Omega + Acc * Dt) : FMath::Max(Want, Omega - Acc * Dt);
+	PlatterAngle = FMath::Fmod(PlatterAngle + Omega * Dt, 2 * PI);
+	// Clockwise seen from above is +yaw in Unreal (y points toward the viewer).
+	if (PlatterPivot) PlatterPivot->SetActorRotation(FRotator(0, FMath::RadiansToDegrees(PlatterAngle), 0));
+
+	// Arm on a spring, lifted on the cue while paused or seeking (arm.ts Tonearm);
+	// the light level on a critically damped spring.
+	float Target, Rest, Travel;
+	ArmTargets(Target, Rest, Travel);
+	const bool bWantLift = bAvailable ? !bPlaying : false;
+	const float SimDt = 1.f / Num(TEXT("motion.sim_rate_hz"), 480.f);
+	const float ArmW = 2 * PI * Num(TEXT("motion.arm_freq_hz"), 0.6f), ArmZ = Num(TEXT("motion.arm_damping"), 1.f);
+	const float LightW = 4.74f / Num(TEXT("light.transition_s"), 4.f);
+	const float LightWant = LightState == TEXT("lit") ? 1.f : 0.f;
+	for (SimAcc += Dt; SimAcc >= SimDt; SimAcc -= SimDt)
+	{
+		const bool bFar = FMath::Abs(Target - ArmX) * Travel > Num(TEXT("motion.arm_seek"), 0.012f);
+		const float Goal = bWantLift || bFar ? 1.f : 0.f;
+		const float Tau = Goal > Lift ? Num(TEXT("motion.arm_raise_s"), 0.35f) : Num(TEXT("motion.arm_lower_s"), 1.6f);
+		Lift += (Goal - Lift) * (1 - FMath::Exp(-SimDt / Tau));
+		if (!bFar || Lift >= Num(TEXT("motion.arm_swing_lift"), 0.85f))
+		{
+			ArmV += (ArmW * ArmW * (Target - ArmX) - 2 * ArmZ * ArmW * ArmV) * SimDt;
+			ArmX += ArmV * SimDt;
+		}
+		else ArmV = 0;
+		LightV += (LightW * LightW * (LightWant - LightX) - 2 * LightW * LightV) * SimDt;
+		LightX += LightV * SimDt;
+	}
+	if (ArmPivot)
+	{
+		ArmPivot->SetActorLocation(ArmBase + FVector(0, 0, CueMm / 10 * Lift));
+		ArmPivot->SetActorRotation(FRotator(0, FMath::RadiansToDegrees(ArmX), 0));
+	}
+	const float L = FMath::Clamp(LightX, 0.f, 1.f);
+	auto Mix = [L](FVector2D V) { return FMath::Lerp((float)V.X, (float)V.Y, L); };
+
+	// Gel meter: RMS from floor to ceiling, its own attack and release.
+	const float Floor = Num(TEXT("motion.meter_floor_db"), -42.f);
+	const float MeterWant = bPlaying ? FMath::Clamp((RmsDb - Floor) / (Num(TEXT("motion.meter_ceiling_db"), -8.f) - Floor), 0.f, 1.f) : 0.f;
+	const float MTau = MeterWant > Meter ? Num(TEXT("motion.meter_attack_s"), 0.08f) : Num(TEXT("motion.meter_release_s"), 0.7f);
+	Meter += (MeterWant - Meter) * (1 - FMath::Exp(-Dt / MTau));
+	const float Fill = FMath::Max(Meter, 0.002f);
+	if (GelBodyPivot) GelBodyPivot->SetActorScale3D(FVector(Fill / GelModelFill, 1, 1));
+	if (GelCapPivot) GelCapPivot->SetActorLocation(GelCapBase + FVector(GelCoreMm * (Fill - GelModelFill) / 10, 0, 0));
+	if (UPointLightComponent* G = Cast<UPointLightComponent>(LightOf(GelLight)))
+	{
+		const FVector Left = GelBodyPivot ? GelBodyPivot->GetActorLocation() : GelLight->GetActorLocation();
+		GelLight->SetActorLocation(FVector(Left.X + GelCoreMm * Fill / 20, Left.Y, Left.Z));
+		G->SetSourceLength(GelCoreMm * Fill / 10);
+		G->SetIntensity(Mix(GelStrength) * LightGain);
+		G->SetLightColor(GelRgb);
+	}
+	if (GelMat)
+	{
+		GelMat->SetScalarParameterValue(TEXT("Strength"), Mix(GelStrength));
+		GelMat->SetVectorParameterValue(TEXT("Color"), GelRgb);
+	}
+
+	// Ring, key and room by light level.
+	const FLinearColor RingRgb = FMath::Lerp(RingNightRgb, RingLitRgb, L);
+	const float Ring = Mix(RingStrength);
+	if (RingMat) RingMat->SetScalarParameterValue(TEXT("Strength"), Ring), RingMat->SetVectorParameterValue(TEXT("Color"), RingRgb);
+	if (FrostMat) FrostMat->SetScalarParameterValue(TEXT("Strength"), Ring * FrostShare), FrostMat->SetVectorParameterValue(TEXT("Color"), RingRgb);
+	for (AActor* A : RingLights)
+		if (ULightComponent* C = LightOf(A)) C->SetIntensity(Ring * RingLightShare * LightGain), C->SetLightColor(RingRgb);
+	if (ULightComponent* K = LightOf(KeyLight)) K->SetIntensity(Mix(KeyCd)), K->SetVisibility(L > 0.001f);
+	if (DomeMat)
+	{
+		const float W = Mix(DomeLevel);
+		DomeMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(W, W, W));
+	}
+
+	// Screen: the dot matrix, and the light it throws in proportion to its lit dots.
+	DrawScreen(Dt);
+	const float Dots = Mix(DotsStrength);
+	if (ScreenMat) ScreenMat->SetScalarParameterValue(TEXT("Strength"), Dots);
+	if (ULightComponent* S = LightOf(ScreenLight)) S->SetIntensity(Dots * ScreenLitShare * LightGain);
+}
+
+// The Plate's display (src/gpu/screen.ts): play or pause mark, title and
+// artist scrolling, elapsed time (blinking while paused), progress, speed.
+void ALSDriver::DrawScreen(float Dt)
+{
+	Cols = FMath::Max(8, FMath::RoundToInt(Num(TEXT("display.dot_cols"), 26)));
+	const int32 Px = ScreenPxPerDot;
+	const int32 W = Cols * Px, H = FMath::RoundToInt(DisplayDMm / DisplayWMm * W);
+	Rows = H / Px;
+	Lit.SetNumZeroed(Cols * Rows);
+	FMemory::Memzero(Lit.GetData(), Lit.Num());
+	auto Set = [this](int32 C, int32 R) { if (C >= 0 && C < Cols && R >= 0 && R < Rows) Lit[R * Cols + C] = 1; };
+	auto Stamp = [&](const FString& S, int32 C0, int32 R0) {
+		int32 C = C0;
+		for (TCHAR Ch : S)
+		{
+			const char* const* G = Glyphs().Find(Ch);
+			const char* Gl = G ? *G : Glyphs()[' '];
+			const bool bNarrow = Ch == ':';
+			for (int32 R = 0; R < 7; R++)
+				for (int32 K = 0; K < 5; K++)
+					if (Gl[R * 5 + K] == '1') Set(C + K - (bNarrow ? 1 : 0), R0 + R);
+			C += bNarrow ? 3 : Adv;
+		}
+	};
+	auto Centred = [&](const FString& S, int32 R0) { Stamp(S, FMath::RoundToInt((Cols - TextCols(S) + 1) / 2.f), R0); };
+
+	const float Rad = Cols / 2.f;
+	const int32 Top = FMath::RoundToInt(Rad), Bottom = Rows - FMath::RoundToInt(Rad);
+	ScreenClock += Dt;
+	const int32 Mr = FMath::RoundToInt(Rad / 2) - 3, Mc = FMath::RoundToInt(Cols / 2.f) - 3;
+	if (bPlaying)
+		for (int32 R = 0; R < 7; R++)
+			for (int32 K = 0; K <= FMath::Min(R, 6 - R); K++) Set(Mc + K + 1, Mr + R);
+	else
+		for (int32 R = 0; R < 7; R++)
+			for (int32 K : {1, 2, 4, 5}) Set(Mc + K, Mr + R);
+
+	FString Line = Title;
+	if (!Artist.IsEmpty()) Line = Line.IsEmpty() ? Artist : Line + TEXT(" - ") + Artist;
+	Line = bAvailable ? Line.ToUpper() : FString();
+	if (Line != LastLine) LastLine = Line, Scroll = 0;
+	const int32 Span = TextCols(Line);
+	if (Span <= Cols) Centred(Line, Top);
+	else
+	{
+		const int32 Gap = Adv * 3;
+		Scroll = FMath::Fmod(Scroll + Dt * Num(TEXT("display.marquee_cols_per_s"), 5), (float)(Span + Gap));
+		const int32 X = -FMath::FloorToInt(Scroll);
+		Stamp(Line, X, Top);
+		Stamp(Line, X + Span + Gap, Top);
+	}
+	const float Blink = Num(TEXT("display.blink_s"), 1);
+	if ((bPlaying || FMath::Fmod(ScreenClock, Blink) < Blink / 2) && (Duration > 0 || bPlaying)) Centred(FmtTime(Position), Top + 9);
+	const float Frac = Duration > 0 ? FMath::Min(1.f, Position / Duration) : 0.f;
+	for (int32 K = 0; K < FMath::RoundToInt((Cols - 4) * Frac); K++) Set(2 + K, Top + 18);
+	Centred(FString::FromInt(FMath::FloorToInt(Num(TEXT("motion.platter_rpm"), 33.333f))), Bottom + 2);
+
+	const float FillR = Num(TEXT("display.dot_fill"), 0.68f), Off = Num(TEXT("display.dot_off_luma"), 0.08f);
+	int32 On = 0;
+	for (uint8 B : Lit) On += B;
+	const int32 N = Cols * Rows;
+	ScreenLitShare = (On + Off * (N - On)) / (float)N * PI * FillR * FillR / 4;
+
+	// Redraw the texture only when the pattern or its look changed.
+	FString Key = FString::Printf(TEXT("%d:%d:%.3f:%.3f:"), W, H, FillR, Off);
+	Key.Reserve(Key.Len() + N);
+	for (uint8 B : Lit) Key.AppendChar(B ? '1' : '0');
+	if (Key == LastScreenKey && ScreenTex) return;
+	LastScreenKey = Key;
+	if (!ScreenTex || ScreenTex->GetSizeX() != W || ScreenTex->GetSizeY() != H)
+	{
+		ScreenTex = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
+		ScreenTex->SRGB = true;
+		ScreenTex->UpdateResource();
+		if (ScreenMat) ScreenMat->SetTextureParameterValue(TEXT("Tex"), ScreenTex);
+	}
+	TArray<FColor>* Buf = new TArray<FColor>();
+	Buf->Init(FColor::Black, W * H);
+	const float DotR = Px * FillR / 2, CapR = W / 2.f;
+	const uint8 OffB = (uint8)FMath::RoundToInt(255 * Off);
+	for (int32 R = 0; R < Rows; R++)
+	{
+		const float Y = (R + 0.5f) * Px + (H - Rows * Px) / 2.f;
+		for (int32 K = 0; K < Cols; K++)
+		{
+			const float X = (K + 0.5f) * Px;
+			const float Cy = FMath::Clamp(Y, CapR, H - CapR);
+			if (FMath::Sqrt(FMath::Square(X - CapR) + FMath::Square(Y - Cy)) > CapR - Px * 0.5f) continue;
+			const uint8 V = Lit[R * Cols + K] ? 255 : OffB;
+			for (int32 Py = FMath::FloorToInt(Y - DotR); Py <= FMath::CeilToInt(Y + DotR); Py++)
+				for (int32 Pxx = FMath::FloorToInt(X - DotR); Pxx <= FMath::CeilToInt(X + DotR); Pxx++)
+					if (Py >= 0 && Py < H && Pxx >= 0 && Pxx < W && FMath::Square(Pxx + 0.5f - X) + FMath::Square(Py + 0.5f - Y) <= DotR * DotR)
+						(*Buf)[Py * W + Pxx] = FColor(V, V, V, 255);
+		}
+	}
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, W, H);
+	ScreenTex->UpdateTextureRegions(0, 1, Region, W * 4, 4, (uint8*)Buf->GetData(),
+		[Buf](uint8*, const FUpdateTextureRegion2D* Rg) { delete Buf; delete Rg; });
+}
+
+void ALSDriver::OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels)
+{
+	if (PendingCapture.IsEmpty() || !Socket || !Socket->IsConnected()) return;
+	TArray<FColor> Opaque = Pixels;
+	for (FColor& C : Opaque) C.A = 255;
+	TArray64<uint8> Png;
+	FImageUtils::PNGCompressImageArray(W, H, TArrayView64<const FColor>(Opaque.GetData(), Opaque.Num()), Png);
+	const FString Msg = FString::Printf(TEXT("{\"cmd\":\"frame_png\",\"req\":%d,\"name\":\"%s\",\"png\":\"%s\"}"),
+		NextReq++, *PendingCapture, *FBase64::Encode(Png.GetData(), Png.Num()));
+	Socket->Send(Msg);
+	UE_LOG(LogTemp, Log, TEXT("LS frame %s sent (%dx%d)"), *PendingCapture, W, H);
+	PendingCapture.Empty();
+}

@@ -57,8 +57,16 @@ def mesh_actor(path, label, movable=False):
 
 # The model: imported meshes are in world space; moving groups hang off a pivot.
 pivots = {}
-for g, c in (("platter", PLATTER_C), ("arm", PIVOT_C), ("dial", DIAL_C)):
-    p = spawn(unreal.StaticMeshActor, U(*c, PLINTH_H), label="pivot_" + g)
+# The gel (design/instrument_model.py gel_capsule): the body scales in x from
+# its left end; the right cap rides at the fill.
+CAPSULE, LEVEL = (318.0, 26.0, 426.0, 44.0), 0.62
+GEL_R = (CAPSULE[3] - CAPSULE[1]) / 2
+GEL_CORE = CAPSULE[2] - CAPSULE[0] - 2 * GEL_R
+GEL_LEFT = (CAPSULE[0] + GEL_R, (CAPSULE[1] + CAPSULE[3]) / 2)
+GEL_Z = PLINTH_H - 3.8 + GEL_R
+for g, c, z in (("platter", PLATTER_C, PLINTH_H), ("arm", PIVOT_C, PLINTH_H), ("dial", DIAL_C, PLINTH_H),
+                ("gel_body", GEL_LEFT, GEL_Z), ("gel_cap_r", (GEL_LEFT[0] + GEL_CORE * LEVEL, GEL_LEFT[1]), GEL_Z)):
+    p = spawn(unreal.StaticMeshActor, U(*c, z), label="pivot_" + g)
     p.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     pivots[g] = p
 for path in unreal.EditorAssetLibrary.list_assets(MESHES):
@@ -95,7 +103,6 @@ for act in eas.get_all_level_actors():
 RING_D = 312.0 + 2 * (2.0 + 9.0 / 2)          # ring centreline (platter + gap + half width)
 RING_LIGHTS = 48
 DISPLAY_C, DISPLAY_W, DISPLAY_D = (555.0, 268.0), 96.0, 170.0
-CAPSULE, LEVEL = (318.0, 26.0, 426.0, 44.0), 0.62
 LIGHT_GAIN = G.get("LIGHT_GAIN", 1.0)          # glow light vs its surface, tuned against Cycles
 
 
@@ -193,6 +200,29 @@ for k, v in (("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL), ("a
     pp.set_editor_property("override_" + k, True)
     pp.set_editor_property(k, v)
 ppv.set_editor_property("settings", pp)
+
+
+# The live drive (unreal/Station/Source/Station/LSDriver.cpp): the engine's
+# stream moves the parts and sets the glows; this hands it parts, geometry and
+# the Lit/Night values.
+DRIVER = unreal.load_class(None, "/Script/Station.LSDriver")
+if DRIVER:
+    by = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
+    d = spawn(DRIVER, label="driver")
+    lit, night = STATES["lit"], STATES["night"]
+    V2 = lambda k, f=1.0: unreal.Vector2D(night[k] * f, lit[k] * f)
+    for k, v in (("camera", by["tv_camera"]), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
+                 ("gel_cap_pivot", by["pivot_gel_cap_r"]), ("gel_meshes", [by[n] for n in by if n.startswith("gel_")]),
+                 ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
+                 ("dome", by["studio_dome"]), ("key_light", by["key"]), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
+                 ("ring_lights", [by[n] for n in sorted(by) if n.startswith("glow_ring_")]),
+                 ("plinth_d_mm", PLINTH_D), ("pivot_mm", unreal.Vector2D(*PIVOT_C)), ("spindle_mm", unreal.Vector2D(*PLATTER_C)),
+                 ("gel_core_mm", GEL_CORE), ("gel_model_fill", LEVEL), ("display_w_mm", DISPLAY_W), ("display_d_mm", DISPLAY_D),
+                 ("key_cd", V2("key", KEY_SCALE)), ("ring_strength", V2("ring", EMISSIVE_SCALE)), ("dots_strength", V2("dots", EMISSIVE_SCALE)),
+                 ("gel_strength", V2("gel", EMISSIVE_SCALE)), ("dome_level", V2("world", 0.02)),
+                 ("ring_night_rgb", unreal.LinearColor(*night["ring_rgb"], 1)), ("ring_lit_rgb", unreal.LinearColor(*lit["ring_rgb"], 1)),
+                 ("gel_rgb", unreal.LinearColor(*RING_RGB, 1)), ("ring_light_share", 0.125), ("frost_share", 0.25), ("light_gain", LIGHT_GAIN)):
+        d.set_editor_property(k, v)
 
 les.save_current_level()
 les.pilot_level_actor(cam)
