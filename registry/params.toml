@@ -2673,3 +2673,27 @@ max = 1.0
 step = 0.005
 default = 0.02
 unit = "° (0 = every frame)"
+
+[[param]]
+id = "light.bake_gain"
+label = "Baked plinth brightness"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "light.arm_shadow_opacity"
+label = "Arm shadow on the baked plinth"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.45
+unit = "0..1"

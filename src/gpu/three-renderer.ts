@@ -6,10 +6,11 @@
 // lift the arm, and set the light level.
 
 import * as THREE from "three/webgpu";
-import { positionLocal, texture, uniform, vec2 } from "three/tsl";
+import { mix, positionLocal, texture, uniform, uv, vec2 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 import type { Params } from "../params";
 import type { FrameInputs, Renderer } from "./renderer";
 import { Screen, type ScreenInfo } from "./screen";
@@ -111,6 +112,13 @@ export class ThreeRenderer implements Renderer {
   /// (the arm swings or lifts, the light moves); the platter turning does not
   /// change its own shadow. Drawing it every frame cost a third of all frames.
   private shadowKey: number[] = [];
+  /// The baked plinth (design/plate_bake.py): Lit and Night, and the ring's
+  /// own light (white, at bake strength) tinted live with the ring's colour.
+  private bakeLevel = uniform(1);
+  private bakeRing = uniform(new THREE.Color(0, 0, 0));
+  private bakeGain = uniform(1);
+  private bakeRingStrength = 0;
+  private catcher?: THREE.Mesh<THREE.BufferGeometry, THREE.ShadowNodeMaterial>;
 
   private constructor(
     canvas: HTMLCanvasElement,
@@ -178,6 +186,7 @@ export class ThreeRenderer implements Renderer {
       });
     }
     this.setArtwork(null);
+    await this.loadBake(gltf.scene, gel);
 
     // Fewer draws: each rigid group (the plinth, the turning platter, the
     // swinging arm) merged by material; driven parts kept apart.
@@ -201,6 +210,46 @@ export class ThreeRenderer implements Renderer {
     const screenMat = new THREE.MeshBasicNodeMaterial();
     screenMat.colorNode = texture(this.screenTex, uv).rgb.mul(this.screenLevel);
     glass.material = screenMat;
+  }
+
+  /// The fixed parts come from the bake when there is one: they are removed
+  /// from the scene and the bake is drawn beneath the live parts, which from
+  /// straight above all sit over the fixed parts under them. The fixed parts'
+  /// shadows are in the bake, so only the arm casts live, onto a catcher at
+  /// the plinth's top.
+  private async loadBake(root: THREE.Object3D, gel?: THREE.Object3D) {
+    const res = await fetch("/models/plate_bake/bake.json").catch(() => null);
+    if (!res?.ok) return;
+    const info = await res.json();
+    const loader = new EXRLoader().setDataType(THREE.HalfFloatType);
+    const [lit, night, ring] = await Promise.all(["lit", "night", "ring"].map((n) => loader.loadAsync(`/models/plate_bake/${n}.exr`)));
+    this.bakeRingStrength = info.ring_strength;
+
+    const live = new Set(["label", "display_glass", "light_ring", "ring_emitter", "dial", "dial_mark", "dial_skirt", "play", "speed_33", "speed_45"]);
+    const moving = new Set([this.platter, this.arm, gel].filter((o): o is THREE.Object3D => !!o));
+    const under = (o: THREE.Object3D | null, set: Set<THREE.Object3D>): boolean => !!o && (set.has(o) || under(o.parent, set));
+    const fixed: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const isLive = under(m, moving) || live.has(m.name) || m.name.startsWith("knurl") || (!Array.isArray(m.material) && m.material.name === "capsule_glass");
+      if (!isLive) fixed.push(m);
+      else m.castShadow = under(m, new Set([this.arm]));
+    });
+    fixed.forEach((o) => o.removeFromParent());
+
+    const mat = new THREE.MeshBasicNodeMaterial();
+    mat.colorNode = mix(texture(night, uv()), texture(lit, uv()), this.bakeLevel).add(texture(ring, uv()).mul(this.bakeRing)).mul(this.bakeGain);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(info.width_mm * MM, info.height_mm * MM).rotateX(-Math.PI / 2), mat);
+    plate.name = "bake";
+    root.add(plate);
+
+    const [w, d, h] = this.geometry.plinth;
+    this.catcher = new THREE.Mesh(new THREE.PlaneGeometry(w * MM, d * MM).rotateX(-Math.PI / 2), new THREE.ShadowNodeMaterial());
+    this.catcher.position.y = h * MM;
+    this.catcher.receiveShadow = true;
+    root.add(this.catcher);
+    console.info("bake: removed", fixed.length, "fixed meshes");
   }
 
   /// Where the screen's content comes from (the face).
@@ -318,6 +367,10 @@ export class ThreeRenderer implements Renderer {
     this.ringMat.color.setScalar(P.num("instrument.ring_frost_albedo"));
     this.ringMat.emissive.copy(this.album).lerp(day, level);
     this.ringMat.emissiveIntensity = Math.min(peak, THREE.MathUtils.lerp(P.num("instrument.ring_night_strength"), P.num("instrument.ring_day_strength"), level));
+    this.bakeLevel.value = level;
+    this.bakeGain.value = P.num("light.bake_gain");
+    if (this.bakeRingStrength) this.bakeRing.value.copy(this.ringMat.emissive).multiplyScalar(this.ringMat.emissiveIntensity / this.bakeRingStrength);
+    if (this.catcher) this.catcher.material.opacity = P.num("light.arm_shadow_opacity");
     this.gelMat.color.copy(this.album);
     this.gelMat.emissive.copy(this.album);
     this.gelMat.emissiveIntensity = Math.min(peak, THREE.MathUtils.lerp(P.num("instrument.gel_night_strength"), P.num("instrument.gel_day_strength"), level));
