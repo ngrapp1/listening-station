@@ -1,8 +1,9 @@
 // The instrument faces (PLAN.md §4: Cover, later Sleeve and Lathe). The
 // object is drawn in the shader; HTML carries only annotation.
 // Platter on the audio clock with analytic label blur, the tonearm following
-// the track position, and the Night and Lit light states. The instrument is
-// neutral: no colour from the artwork (owner decision, 5 October 2026).
+// the track position, and the Night and Lit light states. The body is neutral;
+// the album's colour lives only in the Plate's ring and level gel (owner,
+// 15 October 2026, superseding "no colour from the artwork" of 5 October).
 
 import "./instrument.css";
 import { AudioClock, FixedStep, Platter, Spring } from "../../motion";
@@ -34,6 +35,9 @@ export class InstrumentFace implements Face {
   private media: MediaState | null = null;
   private format = "";
   private scope: number[] = [];
+  /// Loudest channel's RMS, dBFS, and the gel meter's smoothed fill (0..1).
+  private rmsDb = -Infinity;
+  private meter = 0;
   private sim = new FixedStep();
   private arm = new Tonearm(0);
   private armType = -1;
@@ -66,6 +70,7 @@ export class InstrumentFace implements Face {
     this.playing = f.playing;
     this.position = f.position_s;
     this.scope = f.scope ?? [];
+    this.rmsDb = Math.max(...f.level.rms_dbfs);
   }
 
   /// What the instrument's screen shows (3D face).
@@ -79,6 +84,7 @@ export class InstrumentFace implements Face {
       duration: this.duration,
       playing: this.playing,
       format: this.format,
+      rpm: this.params.num("motion.platter_rpm"),
       scope: this.scope,
     };
   }
@@ -181,7 +187,13 @@ export class InstrumentFace implements Face {
 
     this.diag.textContent = P.num("system.show_diagnostics") ? this.diagText : "";
     const level = Math.min(1, Math.max(0, this.light.at(alpha)));
-    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, progress, level, 0, 0, 0];
+    // Gel meter: RMS mapped from floor to ceiling, rising and falling at
+    // their own rates (silent when nothing plays).
+    const floor = P.num("motion.meter_floor_db");
+    const want = this.playing ? Math.min(1, Math.max(0, (this.rmsDb - floor) / (P.num("motion.meter_ceiling_db") - floor))) : 0;
+    const tau = want > this.meter ? P.num("motion.meter_attack_s") : P.num("motion.meter_release_s");
+    this.meter += (want - this.meter) * (1 - Math.exp(-frameDt / tau));
+    return [a - turn * Math.floor(a / turn), blur, pitch, 0, this.arm.pos.at(alpha), this.arm.liftAt(alpha), arm.beta, progress, level, this.meter, 0, 0];
   }
 
   /// Measured state for the acceptance checks (scripts/phase1-check.mjs).

@@ -2429,3 +2429,247 @@ scope = "global"
 type = "bool"
 default = true
 preset = false
+
+# ---------------------------------------------------------------- Plate (owner, 15-16 October 2026)
+# The frosted ring around the platter: frosted white by day, the album colour
+# at night. The gel capsule is the level meter. The display is a dot matrix.
+
+[[param]]
+id = "palette.ring_saturation"
+label = "Album colour saturation (ring, gel)"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.85
+unit = "HSL"
+
+[[param]]
+id = "palette.ring_lightness"
+label = "Album colour lightness (ring, gel)"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.1
+max = 0.9
+step = 0.01
+default = 0.55
+unit = "HSL"
+
+[[param]]
+id = "palette.min_chroma"
+label = "Ignore artwork pixels below this chroma"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.01
+default = 0.12
+unit = "0..1"
+
+[[param]]
+id = "palette.fallback_hue_deg"
+label = "Album colour when the artwork has none"
+group = "palette"
+scope = "global"
+type = "float"
+min = 0.0
+max = 360.0
+step = 1.0
+default = 22.0
+unit = "°"
+
+[[param]]
+id = "instrument.ring_day_strength"
+label = "Ring glow by day"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 0.35
+unit = "linear, capped by emissive peak"
+
+[[param]]
+id = "instrument.ring_night_strength"
+label = "Ring glow at night"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 1.6
+unit = "linear, capped by emissive peak"
+
+[[param]]
+id = "instrument.ring_day_tint"
+label = "Album colour in the ring by day"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.0
+unit = "0 white, 1 album"
+
+[[param]]
+id = "instrument.ring_frost_albedo"
+label = "Frosted ring albedo"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.85
+unit = "linear"
+
+[[param]]
+id = "instrument.gel_day_strength"
+label = "Gel glow by day"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 0.25
+unit = "linear, capped by emissive peak"
+
+[[param]]
+id = "instrument.gel_night_strength"
+label = "Gel glow at night"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 1.2
+unit = "linear, capped by emissive peak"
+
+[[param]]
+id = "motion.meter_floor_db"
+label = "Gel meter: empty at"
+group = "motion"
+scope = "global"
+type = "float"
+min = -80.0
+max = -10.0
+step = 1.0
+default = -42.0
+unit = "dBFS RMS"
+
+[[param]]
+id = "motion.meter_ceiling_db"
+label = "Gel meter: full at"
+group = "motion"
+scope = "global"
+type = "float"
+min = -30.0
+max = 0.0
+step = 1.0
+default = -8.0
+unit = "dBFS RMS"
+
+[[param]]
+id = "motion.meter_attack_s"
+label = "Gel meter rise time"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.01
+max = 1.0
+step = 0.01
+default = 0.08
+unit = "s"
+
+[[param]]
+id = "motion.meter_release_s"
+label = "Gel meter fall time"
+group = "motion"
+scope = "global"
+type = "float"
+min = 0.05
+max = 3.0
+step = 0.01
+default = 0.7
+unit = "s"
+
+[[param]]
+id = "display.dot_cols"
+label = "Dot matrix columns"
+group = "display"
+scope = "global"
+type = "int"
+min = 12
+max = 60
+step = 1
+default = 26
+unit = "dots across"
+
+[[param]]
+id = "display.dot_fill"
+label = "Dot size (share of pitch)"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.3
+max = 0.95
+step = 0.01
+default = 0.68
+unit = "×"
+
+[[param]]
+id = "display.dot_off_luma"
+label = "Unlit dot brightness"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.005
+default = 0.08
+unit = "of lit"
+
+[[param]]
+id = "display.marquee_cols_per_s"
+label = "Title scroll speed"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.5
+max = 20.0
+step = 0.1
+default = 5.0
+unit = "dots/s"
+
+[[param]]
+id = "display.blink_s"
+label = "Paused time blink period"
+group = "display"
+scope = "global"
+type = "float"
+min = 0.2
+max = 3.0
+step = 0.05
+default = 1.0
+unit = "s"
+
+[[param]]
+id = "light.shadow_update_deg"
+label = "Redraw shadows when the arm moves this far"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.005
+default = 0.02
+unit = "° (0 = every frame)"

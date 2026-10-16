@@ -8,7 +8,7 @@
 // Dynamic inputs:
 //   F.dyn0 = (label angle, blur arc, groove pitch, 0)
 //   F.dyn1 = (arm position, cue lift, headshell offset, track progress 0..1)
-//   F.dyn2 = (light level 0 Night .. 1 Lit, 0, 0, 0)
+//   F.dyn2 = (light level 0 Night .. 1 Lit, gel meter 0..1 (3D Plate), 0, 0)
 
 const N_UP = vec3f(0.0, 0.0, 1.0);
 

@@ -7,7 +7,7 @@
 import math
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 MM = 0.001
 
@@ -366,18 +366,43 @@ def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
     rounded_box("capsule_floor", x0 - 4, y0 - 4, x1 + 4, y1 + 4, top - 4.2, top - 3.8, r + 4, floor_mat, edge=0)
     rounded_ring("capsule_bezel", x0 - 4, y0 - 4, x1 + 4, y1 + 4, 2.0, top - 3.8, top + 0.4, r + 4, bezel_mat, edge=0.4)
     cy_, zc = (y0 + y1) / 2, top - 3.8 + r
-    for nm, rr_, length, x_start, mat_ in (("capsule", r, x1 - x0, x0, glass_mat), ("gel", r * 0.72, (x1 - x0 - 2 * r) * LEVEL + r * 0.72 * 2, x0 + r * 0.28, gel_mat)):
-        core = length - 2 * rr_
-        bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=rr_ * MM, depth=core * MM, location=P(x_start + rr_ + core / 2, cy_, zc), rotation=(0, math.pi / 2, 0))
-        parts_ = [bpy.context.active_object]
-        for ex in (x_start + rr_, x_start + length - rr_):
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=rr_ * MM, location=P(ex, cy_, zc))
-            parts_.append(bpy.context.active_object)
-        for o in parts_:
-            link(o, mat_)
-            for poly in o.data.polygons:
-                poly.use_smooth = True
-        parts_[0].name = nm
+    core = x1 - x0 - 2 * r
+    # The shell: a cylinder and two hemispherical ends.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=r * MM, depth=core * MM, location=P(x0 + r + core / 2, cy_, zc), rotation=(0, math.pi / 2, 0))
+    shell = [bpy.context.active_object]
+    for ex in (x0 + r, x1 - r):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=r * MM, location=P(ex, cy_, zc))
+        shell.append(bpy.context.active_object)
+    shell[0].name = "capsule"
+    # The gel, a rig the app drives: "gel_level" sits at the left end; the
+    # body's x scale is the fill (0..1) and the right cap rides at fill x core.
+    gr = r * 0.72
+    rig = empty("gel_level", (x0 + r, cy_), zc)
+    rig["core_mm"] = core
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=96, radius1=gr * MM, radius2=gr * MM, depth=core * MM,
+                          matrix=Matrix.Translation((core / 2 * MM, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    me = bpy.data.meshes.new("gel_body")
+    bm.to_mesh(me)
+    bm.free()
+    body = bpy.data.objects.new("gel_body", me)
+    bpy.context.collection.objects.link(body)
+    body.location = rig.location
+    body.scale.x = LEVEL
+    gel = [body]
+    for nm, dx in (("gel_cap_l", 0.0), ("gel_cap_r", core * LEVEL)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=gr * MM, location=P(x0 + r + dx, cy_, zc))
+        o = bpy.context.active_object
+        o.name = nm
+        gel.append(o)
+    for o in shell:
+        link(o, glass_mat)
+    for o in gel:
+        link(o, gel_mat)
+        parent_keep(o, rig)
+    for o in shell + gel:
+        for poly in o.data.polygons:
+            poly.use_smooth = True
 
 
 def dot_speaker(top, plate_mat, floor_mat):

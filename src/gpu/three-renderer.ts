@@ -9,6 +9,7 @@ import * as THREE from "three/webgpu";
 import { positionLocal, texture, uniform, vec2 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Params } from "../params";
 import type { FrameInputs, Renderer } from "./renderer";
 import { Screen, type ScreenInfo } from "./screen";
@@ -29,6 +30,41 @@ export interface ModelGeometry {
   rest_angle: number;
   cue_height: number;
   plinth: [number, number, number];
+}
+
+/// Merge the meshes under `root` that move with it into one mesh per material
+/// (and attribute layout), in root's own frame: hundreds of small parts
+/// (screws, strobe dots, knurls, perforations, engraving) become a few draws.
+/// Meshes under a nested pivot in `pivots`, or named in `keep`, stay as they are.
+function mergeRigid(root: THREE.Object3D, pivots: Set<THREE.Object3D>, keep: Set<string>) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; shadow: boolean }>();
+  const merged: THREE.Mesh[] = [];
+  const visit = (o: THREE.Object3D) => {
+    if (o !== root && pivots.has(o)) return;
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !keep.has(m.name) && !Array.isArray(m.material) && m.visible) {
+      const g = m.geometry.index ? m.geometry.clone() : m.geometry.clone().setIndex([...Array(m.geometry.attributes.position.count).keys()]);
+      g.applyMatrix4(inv.clone().multiply(m.matrixWorld));
+      for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
+      g.morphAttributes = {};
+      const key = `${m.material.uuid}|${Object.keys(g.attributes).sort().join()}`;
+      const e = groups.get(key) ?? { mat: m.material, geos: [], shadow: m.castShadow };
+      e.geos.push(g);
+      groups.set(key, e);
+      merged.push(m);
+    }
+    o.children.forEach(visit);
+  };
+  visit(root);
+  merged.forEach((m) => m.removeFromParent());
+  for (const { mat, geos } of groups.values()) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  return { before: merged.length, after: groups.size };
 }
 
 /// Put a directional light at a screen azimuth (0 = right, positive
@@ -60,6 +96,21 @@ export class ThreeRenderer implements Renderer {
   private screenSource?: () => ScreenInfo;
   private screenLevel = uniform(0);
   private lastDraw = 0;
+  /// The Plate: the frosted ring and the level gel take the album's colour.
+  private ringMat = new THREE.MeshStandardMaterial({ roughness: 0.5 });
+  private gelMat = new THREE.MeshStandardMaterial({ roughness: 0.15 });
+  private gelBody?: THREE.Object3D;
+  private gelCap?: THREE.Object3D;
+  private gelCore = 0;
+  /// The artwork's dominant hue in degrees, or null when it has no colour.
+  private albumHue: number | null = null;
+  private album = new THREE.Color();
+  private dayWhite = new THREE.Color(1, 1, 1);
+  private tmp = new THREE.Color();
+  /// The key's shadow is redrawn only when what casts or lights it changes
+  /// (the arm swings or lifts, the light moves); the platter turning does not
+  /// change its own shadow. Drawing it every frame cost a third of all frames.
+  private shadowKey: number[] = [];
 
   private constructor(
     canvas: HTMLCanvasElement,
@@ -91,6 +142,7 @@ export class ThreeRenderer implements Renderer {
     Object.assign(this.key.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.1, far: 3 });
     this.key.shadow.radius = 6;
     this.key.shadow.bias = -0.0002;
+    this.key.shadow.autoUpdate = false;
     this.scene.add(this.key, this.rim);
 
     const gltf = await new GLTFLoader().loadAsync("/models/instrument.glb");
@@ -107,7 +159,32 @@ export class ThreeRenderer implements Renderer {
     // three's -z is the model's +y (up on screen), so image top is at -z.
     const label = gltf.scene.getObjectByName("label") as THREE.Mesh;
     label.material = this.labelMat;
+
+    // The Plate's ring (frosted, self-lit; its emitter is only for Blender)
+    // and the gel rig (the body's x scale is the fill; the right cap rides at
+    // fill x core length).
+    const ring = gltf.scene.getObjectByName("light_ring") as THREE.Mesh | undefined;
+    if (ring) {
+      ring.material = this.ringMat;
+      gltf.scene.getObjectByName("ring_emitter")!.visible = false;
+    }
+    const gel = gltf.scene.getObjectByName("gel_level");
+    if (gel) {
+      this.gelCore = (gel.userData.core_mm ?? 0) * MM;
+      this.gelBody = gel.getObjectByName("gel_body");
+      this.gelCap = gel.getObjectByName("gel_cap_r");
+      gel.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = this.gelMat;
+      });
+    }
     this.setArtwork(null);
+
+    // Fewer draws: each rigid group (the plinth, the turning platter, the
+    // swinging arm) merged by material; driven parts kept apart.
+    const pivots = new Set<THREE.Object3D>([this.platter, this.arm, gel].filter((o): o is THREE.Object3D => !!o));
+    const keep = new Set(["label", "display_glass", "light_ring", "ring_emitter", "capsule"]);
+    const counts = [gltf.scene, this.platter, this.arm].map((r) => mergeRigid(r, pivots, keep));
+    console.info("merged meshes", counts);
 
     // The screen: the display glass shows a canvas as emission, mapped over
     // the glass's footprint (three's -z is up on screen).
@@ -139,7 +216,32 @@ export class ThreeRenderer implements Renderer {
 
   setPolar() {}
 
+  /// The artwork's dominant hue: a chroma-weighted circular mean over a small
+  /// copy, ignoring near-grey pixels; null when too little colour remains.
+  private dominantHue(img: ImageBitmap): number | null {
+    const n = 32;
+    const c = new OffscreenCanvas(n, n).getContext("2d")!;
+    c.drawImage(img, 0, 0, n, n);
+    const px = c.getImageData(0, 0, n, n).data;
+    const minChroma = this.params.num("palette.min_chroma");
+    let x = 0;
+    let y = 0;
+    let w = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const col = this.tmp.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace);
+      const hsl = col.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+      const chroma = (1 - Math.abs(2 * hsl.l - 1)) * hsl.s;
+      if (chroma < minChroma) continue;
+      x += chroma * Math.cos(2 * Math.PI * hsl.h);
+      y += chroma * Math.sin(2 * Math.PI * hsl.h);
+      w += chroma;
+    }
+    if (w < minChroma * n) return null;
+    return ((Math.atan2(y, x) / (2 * Math.PI)) * 360 + 360) % 360;
+  }
+
   setArtwork(img: ImageBitmap | null) {
+    this.albumHue = img ? this.dominantHue(img) : null;
     this.artTex?.dispose();
     this.artTex = img ? new THREE.Texture(img) : null;
     if (this.artTex) {
@@ -186,7 +288,7 @@ export class ThreeRenderer implements Renderer {
   /// headshell offset, progress, light level, ...]. The model's angles are
   /// counter-clockwise seen from above, hence the sign flips.
   draw(f: FrameInputs) {
-    const [theta = 0, , , , armAngle = 0, lift = 0, , , level = 0] = f.dyn;
+    const [theta = 0, , , , armAngle = 0, lift = 0, , , level = 0, meter = 0] = f.dyn;
     this.platter.rotation.y = -theta;
     this.arm.rotation.y = -armAngle;
     this.arm.position.y = this.armY + lift * (this.geometry.cue_height ?? 0) * MM;
@@ -196,12 +298,39 @@ export class ThreeRenderer implements Renderer {
     this.key.intensity = level * P.num("light.intensity") * P.num("light.key_strength");
     this.scene.environmentIntensity = THREE.MathUtils.lerp(P.num("light.env_night"), P.num("light.env_lit"), level);
     this.rim.intensity = (1 - level) * P.num("light.rim_strength");
+    const tol = THREE.MathUtils.degToRad(P.num("light.shadow_update_deg"));
+    const sk = [armAngle, lift, this.key.intensity, P.num("light.azimuth_deg"), P.num("light.elevation_deg")];
+    // Angles to the tolerance; the light's other inputs to a thousandth (the
+    // light level eases toward its target forever in ever smaller steps).
+    if (tol === 0 || sk.some((v, i) => !(Math.abs(v - (this.shadowKey[i] ?? NaN)) <= (i < 2 ? tol : 1e-3 * Math.max(1, Math.abs(v)))))) {
+      this.key.shadow.needsUpdate = true;
+      this.shadowKey = sk;
+    }
+
+    // Album colour at fixed saturation and lightness, so every album gives a
+    // ring of the same presence. The ring is frosted white by day (with an
+    // optional tint) and the album colour at night; the gel is always the
+    // album colour, filled to the meter.
+    const peak = P.num("light.emissive_peak");
+    const hue = this.albumHue ?? P.num("palette.fallback_hue_deg");
+    this.album.setHSL(hue / 360, P.num("palette.ring_saturation"), P.num("palette.ring_lightness"), THREE.SRGBColorSpace);
+    const day = this.tmp.copy(this.dayWhite).lerp(this.album, P.num("instrument.ring_day_tint"));
+    this.ringMat.color.setScalar(P.num("instrument.ring_frost_albedo"));
+    this.ringMat.emissive.copy(this.album).lerp(day, level);
+    this.ringMat.emissiveIntensity = Math.min(peak, THREE.MathUtils.lerp(P.num("instrument.ring_night_strength"), P.num("instrument.ring_day_strength"), level));
+    this.gelMat.color.copy(this.album);
+    this.gelMat.emissive.copy(this.album);
+    this.gelMat.emissiveIntensity = Math.min(peak, THREE.MathUtils.lerp(P.num("instrument.gel_night_strength"), P.num("instrument.gel_day_strength"), level));
+    if (this.gelBody && this.gelCap) {
+      const fill = Math.max(1e-3, meter);
+      this.gelBody.scale.x = fill;
+      this.gelCap.position.x = this.gelCore * fill;
+    }
     if (this.screen && this.screenTex && this.screenSource) {
       const now = performance.now();
       const dt = this.lastDraw ? (now - this.lastDraw) / 1000 : 0;
       this.lastDraw = now;
-      this.screen.draw(this.screenSource(), dt);
-      this.screenTex.needsUpdate = true;
+      if (this.screen.draw(this.screenSource(), dt)) this.screenTex.needsUpdate = true;
       this.screenLevel.value = Math.min(P.num("display.luma"), P.num("light.emissive_peak"));
     }
     this.renderer.render(this.scene, this.camera);

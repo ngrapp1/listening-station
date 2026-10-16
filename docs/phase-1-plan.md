@@ -203,3 +203,9 @@ Sheets: design/renders/sheet_{modular,family,themes}.png.
 - **Review:** 4K Lit and Night stills full screen on the TV, the same stills on the reference board, and the model itself saved for EEVEE so the owner can open it and look around.
 - **Kept from the old model:** layout and arm geometry (`design/instrument_model.py`, matching the registry proportions); the record, arm maths and glTF export.
 - **Later:** how the app draws it (baked relit layers or the glTF live) is decided after the model is approved. The colour wedge from the first Midjourney reference is a pressing variant (Phase 4).
+
+### 16 October 2026: Plate working in the app (owner: function first)
+
+- Plate v3 exported to `public/models/instrument.glb` and drawn live. Wired: the frosted ring takes the album's dominant hue (chroma-weighted, fixed saturation and lightness; `palette.*`), frosted white by day and the album colour at night (`instrument.ring_*`); the level gel fills with loudest-channel RMS (`motion.meter_*`) and glows in the album colour (`instrument.gel_*`); the display is a dot matrix (`display.dot_*`, marquee, pause blink): play/pause mark, title and artist, elapsed time, progress, speed.
+- **Frame rate, measured** (windowed 1600 × 900, debug build, 60 s each): debug face 147 fps, 0 dropped (baseline). 3D face with the old model 131 fps, 10 % dropped (the problem predates the Plate). v3 as exported 100 fps, 37 % dropped; with shadows off 143.5 fps, 1.9 %. Fixes: the key's shadow map is redrawn only when the arm or the light moves (`light.shadow_update_deg`), and rigid parts are merged into one mesh per material (412 meshes to a few dozen draws). Result: **143.2 fps, 0.3 % dropped, GPU 0.46 ms**. The 4K soak on the TV is still to run (milestone 7).
+- The browser pane cannot create a WebGPU device; verification runs the Tauri app windowed (`LS_WINDOWED=1 LS_DATA_DIR=./ls-data`) with face captures through `/api/cmd`.
