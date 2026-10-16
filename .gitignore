@@ -27,3 +27,11 @@ design/renders/**/*.webp
 design/renders/plate/*.png
 design/renders/plate/*.log
 design/renders/plate/*.blend1
+unreal/Station/Binaries/
+unreal/Station/Intermediate/
+unreal/Station/Saved/
+unreal/Station/DerivedDataCache/
+unreal/Station/Content/
+unreal/plate.glb
+unreal/probe.*
+design/renders/unreal/*.png

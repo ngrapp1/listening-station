@@ -1,0 +1,199 @@
+# Unreal 5 spike: build the Plate level from the imported model (run inside
+# the editor; idempotent). Plinth millimetres -> Unreal cm: x right, y toward
+# the viewer (Unreal is left-handed: Blender +y is Unreal -y), z up.
+# Overrides: set STATE, EMISSIVE_SCALE, KEY_SCALE, EXPOSURE_BIAS, ARM_DEG as
+# globals before exec.
+import math
+import unreal
+
+PLINTH_W, PLINTH_D, PLINTH_H = 640.0, 384.0, 46.0
+PLATTER_C, PIVOT_C, DIAL_C = (190.0, 194.0), (420.0, 318.0), (555.0, 150.0)
+SCREEN_H = 0.86                       # plinth height share of the screen (registry instrument.height)
+CAM_DIST = 1000.0                     # cm: a long lens, near orthographic
+KEY_AZ, KEY_EL, KEY_DIST = -125.0, 45.0, 110.0
+RING_RGB = (1.0, 0.42, 0.12)
+STATES = {  # as design/instrument_model.py
+    "lit": dict(key=22.0, world=0.6, ring=3.0, ring_rgb=(1.0, 0.97, 0.92), dots=2.0, gel=0.3),
+    "night": dict(key=0.0, world=1.0, ring=14.0, ring_rgb=RING_RGB, dots=4.0, gel=3.0),
+}
+G = globals()
+STATE = G.get("STATE", "night")
+EMISSIVE_SCALE = G.get("EMISSIVE_SCALE", 1.0)   # Blender emission strength -> Unreal emissive
+KEY_SCALE = G.get("KEY_SCALE", 0.25)            # Blender W -> Unreal candela (matched to Cycles at exposure 0)
+EXPOSURE_BIAS = G.get("EXPOSURE_BIAS", 0.0)
+ARM_DEG = G.get("ARM_DEG", 0.0)                 # arm rotation about its pivot, degrees ccw from +x
+MESHES = "/Game/Plate/plate/StaticMeshes"
+MATS = "/Game/Plate/plate/Materials"
+TAG = "ls"
+
+
+def U(x, y, z=0.0):
+    return unreal.Vector((x - PLINTH_W / 2) / 10, -(y - PLINTH_D / 2) / 10, z / 10)
+
+
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+if not unreal.EditorAssetLibrary.does_asset_exist("/Game/Plate"):
+    les.new_level("/Game/Plate")
+for a in eas.get_all_level_actors():
+    if TAG in [str(t) for t in a.tags] or a.get_class().get_name() in ("DirectionalLight", "SkyLight", "SkyAtmosphere", "ExponentialHeightFog", "VolumetricCloud"):
+        eas.destroy_actor(a)
+
+
+def spawn(cls, loc=None, rot=None, label=""):
+    a = eas.spawn_actor_from_class(cls, loc or unreal.Vector(), rot or unreal.Rotator())
+    a.tags = [TAG]
+    a.set_actor_label(label)
+    return a
+
+
+def mesh_actor(path, label, movable=False):
+    a = spawn(unreal.StaticMeshActor, label=label)
+    c = a.static_mesh_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE if movable else unreal.ComponentMobility.STATIC)
+    c.set_static_mesh(unreal.EditorAssetLibrary.load_asset(path))
+    return a
+
+
+# The model: imported meshes are in world space; moving groups hang off a pivot.
+pivots = {}
+for g, c in (("platter", PLATTER_C), ("arm", PIVOT_C), ("dial", DIAL_C)):
+    p = spawn(unreal.StaticMeshActor, U(*c, PLINTH_H), label="pivot_" + g)
+    p.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    pivots[g] = p
+for path in unreal.EditorAssetLibrary.list_assets(MESHES):
+    name = path.split(".")[-1]
+    g = name.split("__")[0]
+    a = mesh_actor(path, name, movable=g != "fixed")
+    if g in pivots:
+        a.attach_to_actor(pivots[g], "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD)
+pivots["arm"].set_actor_rotation(unreal.Rotator(0, 0, -ARM_DEG), False)
+
+# Emitters: the state's emission (Blender strength x EMISSIVE_SCALE).
+s = STATES[STATE]
+
+
+exec(open(r"C:/dev/listening-station/unreal/scripts/emitters.py", encoding="utf-8").read())
+GLOWS = {  # mesh actor prefix -> its emitter instance
+    "fixed__ring_light": instance("MI_ring_light", s["ring_rgb"], s["ring"] * EMISSIVE_SCALE),
+    "fixed__frosted_ring": instance("MI_frosted_ring", s["ring_rgb"], s["ring"] * 0.25 * EMISSIVE_SCALE, base=(0.9, 0.9, 0.9), rough=0.5),
+    "fixed__dot_matrix": instance("MI_dot_matrix", (1.0, 1.0, 1.0), s["dots"] * EMISSIVE_SCALE, tex=f"/Game/Plate/plate/Textures/pl_dots", rough=0.08),
+    "gel_": instance("MI_gel", RING_RGB, s["gel"] * EMISSIVE_SCALE, base=RING_RGB, rough=0.15),
+    "arm__accent_point": instance("MI_accent", (1.0, 0.30, 0.04), 2.0 * EMISSIVE_SCALE, base=(1.0, 0.30, 0.04), rough=0.4),
+}
+for act in eas.get_all_level_actors():
+    for prefix, mi in GLOWS.items():
+        if act.get_actor_label().startswith(prefix):
+            act.static_mesh_component.set_material(0, mi)
+            if "ring" in prefix:      # the ring's own lights sit inside it
+                act.static_mesh_component.set_cast_shadow(False)
+
+
+# Each glow is also a real area light (Lumen alone under-lights small bright
+# emitters): the screen a rect light emitting its own image, the gel a tube,
+# the ring a circle of soft points. Ray-traced shadows on all of them.
+RING_D = 312.0 + 2 * (2.0 + 9.0 / 2)          # ring centreline (platter + gap + half width)
+RING_LIGHTS = 48
+DISPLAY_C, DISPLAY_W, DISPLAY_D = (555.0, 268.0), 96.0, 170.0
+CAPSULE, LEVEL = (318.0, 26.0, 426.0, 44.0), 0.62
+LIGHT_GAIN = G.get("LIGHT_GAIN", 1.0)          # glow light vs its surface, tuned against Cycles
+
+
+def glow_light(cls, loc, rot, rgb, nits, label):
+    l = spawn(cls, loc, rot, label)
+    c = l.light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c.set_editor_property("intensity_units", unreal.LightUnits.NITS)
+    c.set_editor_property("intensity", nits * LIGHT_GAIN)
+    c.set_light_color(unreal.LinearColor(*rgb, 1))
+    c.set_editor_property("use_temperature", False)
+    c.set_editor_property("attenuation_radius", 80.0)
+    # Diffuse light only: glossy surfaces see the glowing part itself in
+    # Lumen's ray-traced reflections (its true shape and image).
+    c.set_editor_property("specular_scale", 0.0)
+    return l
+
+
+SCREEN_LIT = G.get("SCREEN_LIT", 0.084)       # share of the screen lit (mean of pl_dots); live: the dot matrix's lit share
+scr = glow_light(unreal.RectLight, U(*DISPLAY_C, PLINTH_H + 1.4), unreal.Rotator(0, 90, 0), (1, 1, 1), s["dots"] * SCREEN_LIT * EMISSIVE_SCALE, "glow_screen")
+scr.light_component.set_editor_property("source_width", DISPLAY_D / 10)
+scr.light_component.set_editor_property("source_height", DISPLAY_W / 10)
+scr.light_component.set_editor_property("barn_door_angle", 88.0)
+gx0, gy0, gx1, gy1 = CAPSULE
+gr = (gy1 - gy0) / 2
+glen = (gx1 - gx0 - 2 * gr) * LEVEL
+gel_l = glow_light(unreal.PointLight, U(gx0 + gr + glen / 2, (gy0 + gy1) / 2, PLINTH_H - 3.8 + gr), unreal.Rotator(0, 0, 0), RING_RGB, s["gel"] * EMISSIVE_SCALE, "glow_gel")
+gel_l.light_component.set_editor_property("source_length", glen / 10)
+gel_l.light_component.set_editor_property("source_radius", gr * 0.72 / 10)
+for i in range(RING_LIGHTS):
+    t = 2 * math.pi * i / RING_LIGHTS
+    p = glow_light(unreal.PointLight, U(PLATTER_C[0] + RING_D / 2 * math.cos(t), PLATTER_C[1] + RING_D / 2 * math.sin(t), PLINTH_H), None,
+                   s["ring_rgb"], s["ring"] * 0.125 * EMISSIVE_SCALE, "glow_ring_%02d" % i)
+    p.light_component.set_editor_property("source_radius", 0.45)
+    p.light_component.set_editor_property("soft_source_radius", 2.0)
+
+# Studio: a dark room (an emissive dome, so Lumen sees it), ground, key light.
+at = unreal.AssetToolsHelpers.get_asset_tools()
+if not unreal.EditorAssetLibrary.does_asset_exist("/Game/Studio/M_Dome"):
+    m = at.create_asset("M_Dome", "/Game/Studio", unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    col = unreal.MaterialEditingLibrary.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -300, 0)
+    col.set_editor_property("parameter_name", "Color")
+    unreal.MaterialEditingLibrary.connect_material_property(col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    unreal.MaterialEditingLibrary.recompile_material(m)
+    unreal.EditorAssetLibrary.save_asset("/Game/Studio/M_Dome")
+    mi = at.create_asset("MI_Dome", "/Game/Studio", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", m)
+mi = unreal.EditorAssetLibrary.load_asset("/Game/Studio/MI_Dome")
+w = 0.02 * s["world"]
+unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(w, w, w, 1))
+unreal.MaterialEditingLibrary.update_material_instance(mi)
+unreal.EditorAssetLibrary.save_asset("/Game/Studio/MI_Dome")
+dome = mesh_actor("/Engine/BasicShapes/Sphere", "studio_dome")
+dome.set_actor_scale3d(unreal.Vector(600, 600, 600))
+dome.static_mesh_component.set_material(0, mi)
+dome.static_mesh_component.set_cast_shadow(False)
+ground = mesh_actor("/Engine/BasicShapes/Plane", "studio_ground")
+ground.set_actor_location(unreal.Vector(0, 0, -0.1), False, False)
+ground.set_actor_scale3d(unreal.Vector(3, 3, 1))
+ground.static_mesh_component.set_material(0, unreal.EditorAssetLibrary.load_asset(f"{MATS}/dark_recess"))
+sky = spawn(unreal.SkyLight, label="studio_sky")
+sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+sky.light_component.set_editor_property("real_time_capture", False)
+sky.light_component.recapture_sky()
+
+az, el = math.radians(KEY_AZ), math.radians(KEY_EL)
+kp = unreal.Vector(math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)) * KEY_DIST
+key = spawn(unreal.RectLight, kp, unreal.MathLibrary.find_look_at_rotation(kp, unreal.Vector()), "key")
+lc = key.light_component
+lc.set_mobility(unreal.ComponentMobility.MOVABLE)
+lc.set_editor_property("source_width", 160.0)
+lc.set_editor_property("source_height", 160.0)
+lc.set_editor_property("barn_door_angle", 90.0)
+lc.set_editor_property("attenuation_radius", 1000.0)
+lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+lc.set_editor_property("intensity", s["key"] * KEY_SCALE)
+lc.set_visibility(s["key"] > 0)
+
+# Camera: straight down, screen up = plinth +y, the plinth SCREEN_H of the height.
+half_w = PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10
+cam = spawn(unreal.CameraActor, unreal.Vector(0, 0, CAM_DIST), unreal.Rotator(0, -90, -90), "tv_camera")
+cc = cam.camera_component
+cc.set_editor_property("field_of_view", math.degrees(2 * math.atan(half_w / CAM_DIST)))
+cc.set_editor_property("aspect_ratio", 16 / 9)
+cc.set_editor_property("constrain_aspect_ratio", True)
+cam.set_editor_property("auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
+
+ppv = spawn(unreal.PostProcessVolume, label="look")
+ppv.set_editor_property("unbound", True)
+pp = ppv.settings
+for k, v in (("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL), ("auto_exposure_apply_physical_camera_exposure", False),
+             ("auto_exposure_bias", EXPOSURE_BIAS), ("motion_blur_amount", 0.0), ("bloom_intensity", 0.4)):
+    pp.set_editor_property("override_" + k, True)
+    pp.set_editor_property(k, v)
+ppv.set_editor_property("settings", pp)
+
+les.save_current_level()
+les.pilot_level_actor(cam)
+unreal.log("LS built %s" % STATE)
