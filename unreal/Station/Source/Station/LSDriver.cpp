@@ -4,6 +4,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/Light.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/GameViewportClient.h"
@@ -165,7 +166,9 @@ void ALSDriver::ApplyValues(const TSharedPtr<FJsonObject>& Values)
 	for (const auto& KV : Values->Values)
 	{
 		double D;
+		bool B;
 		if (KV.Value->TryGetNumber(D)) Params.Add(FString(KV.Key), (float)D);
+		else if (KV.Value->TryGetBool(B)) Params.Add(FString(KV.Key), B ? 1.f : 0.f);
 		else if (FString(KV.Key) == TEXT("light.state")) LightState = KV.Value->AsString();
 	}
 }
@@ -318,6 +321,10 @@ void ALSDriver::Tick(float Dt)
 		DomeMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(W, W, W));
 	}
 
+	const bool bSettled = !bPlaying && Omega == 0 && FMath::Abs((bWantLift ? 1.f : 0.f) - Lift) < 0.01f
+		&& FMath::Abs(ArmV) < 1e-3f && FMath::Abs(LightWant - LightX) < 1e-3f && Meter < 1e-3f;
+	ApplyRender(bSettled);
+
 	// Screen: the dot matrix, and the light it throws in proportion to its lit dots.
 	DrawScreen(Dt);
 	const float Dots = Mix(DotsStrength);
@@ -437,4 +444,26 @@ void ALSDriver::OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels)
 	Socket->Send(Msg);
 	UE_LOG(LogTemp, Log, TEXT("LS frame %s sent (%dx%d)"), *PendingCapture, W, H);
 	PendingCapture.Empty();
+}
+
+void ALSDriver::SetCVar(const TCHAR* Name, float Value)
+{
+	const float* Was = Applied.Find(Name);
+	if (Was && *Was == Value) return;
+	if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name))
+	{
+		V->Set(*FString::SanitizeFloat(Value), ECVF_SetByConsole);
+		UE_LOG(LogTemp, Log, TEXT("LS render %s = %g"), Name, Value);
+	}
+	else UE_LOG(LogTemp, Warning, TEXT("LS render: no console variable %s"), Name);
+	Applied.Add(Name, Value);
+}
+
+void ALSDriver::ApplyRender(bool bIdle)
+{
+	if (!Params.Contains(TEXT("render.max_fps"))) return;   // not connected yet
+	SetCVar(TEXT("t.MaxFPS"), bIdle ? Num(TEXT("render.idle_fps"), 20) : Num(TEXT("render.max_fps"), 120));
+	SetCVar(TEXT("r.ScreenPercentage"), Num(TEXT("render.screen_percentage"), 50));
+	SetCVar(TEXT("r.Lumen.Reflections.DownsampleFactor"), Num(TEXT("render.reflection_downsample"), 1));
+	SetCVar(TEXT("r.MegaLights.Allow"), Num(TEXT("render.megalights"), 1));
 }

@@ -36,3 +36,4 @@ unreal/plate.glb
 unreal/probe.*
 design/renders/unreal/*.png
 unreal/Station/Source/**/*.generated.*
+unreal/Station/Packaged/

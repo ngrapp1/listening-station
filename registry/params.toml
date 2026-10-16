@@ -33,6 +33,10 @@ id = "light"
 label = "Light and material"
 
 [[group]]
+id = "render"
+label = "Renderer (Unreal)"
+
+[[group]]
 id = "groove"
 label = "Groove"
 
@@ -2829,3 +2833,67 @@ max = 10.0
 step = 0.01
 default = 1.0
 unit = "×"
+
+# Unreal renderer (spike, owner 17 October 2026: tune, then decide). Read by
+# unreal/Station/Source/Station/LSDriver.cpp and applied as console variables.
+
+[[param]]
+id = "render.max_fps"
+label = "Frame-rate cap"
+group = "render"
+scope = "global"
+type = "int"
+min = 24
+max = 240
+step = 1
+default = 120
+unit = "fps"
+preset = false
+
+[[param]]
+id = "render.idle_fps"
+label = "Frame-rate cap when nothing plays"
+group = "render"
+scope = "global"
+type = "int"
+min = 5
+max = 240
+step = 1
+default = 20
+unit = "fps"
+preset = false
+
+[[param]]
+id = "render.screen_percentage"
+label = "Internal resolution (upscaled to the display)"
+group = "render"
+scope = "global"
+type = "float"
+min = 25.0
+max = 100.0
+step = 1.0
+default = 50.0
+unit = "%"
+preset = false
+
+[[param]]
+id = "render.reflection_downsample"
+label = "Ray-traced reflection downsample"
+group = "render"
+scope = "global"
+type = "int"
+min = 1
+max = 4
+step = 1
+default = 1
+unit = "x"
+preset = false
+
+[[param]]
+id = "render.megalights"
+label = "MegaLights (many shadowed lights)"
+group = "render"
+scope = "global"
+type = "bool"
+default = true
+preset = false

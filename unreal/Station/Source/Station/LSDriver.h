@@ -112,6 +112,12 @@ private:
 
 	void ArmTargets(float& Target, float& Rest, float& Travel) const;
 
+	// Renderer settings from the registry (render.*), applied as console
+	// variables when they change; the idle cap once all motion has settled.
+	TMap<FString, float> Applied;
+	void SetCVar(const TCHAR* Name, float Value);
+	void ApplyRender(bool bIdle);
+
 	// Reference frames: the engine's "capture" event asks the face for its
 	// rendered frame; it is sent back as frame_png (src/main.ts sendCapture).
 	FString PendingCapture;
