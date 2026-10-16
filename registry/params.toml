@@ -2709,3 +2709,123 @@ max = 48
 step = 1
 default = 24
 unit = "taps along the arc"
+
+[[param]]
+id = "light.bloom_day"
+label = "Bloom by day"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 0.0
+unit = "strength"
+
+[[param]]
+id = "light.bloom_night"
+label = "Bloom at night (ring, screen, gel)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.01
+default = 0.8
+unit = "strength"
+
+[[param]]
+id = "light.bloom_radius"
+label = "Bloom spread"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.5
+unit = "0..1"
+
+[[param]]
+id = "light.bloom_threshold"
+label = "Bloom threshold"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.01
+default = 0.3
+unit = "linear luminance"
+
+[[param]]
+id = "light.arm_shadow_soft"
+label = "Arm shadow softness"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 30.0
+step = 0.5
+default = 10.0
+unit = "shadow-map texels"
+
+[[param]]
+id = "light.env_disk_deg"
+label = "Studio light size (reflections)"
+group = "light"
+scope = "global"
+type = "float"
+min = 2.0
+max = 60.0
+step = 1.0
+default = 35.0
+unit = "° radius"
+
+[[param]]
+id = "light.env_disk_strength"
+label = "Studio light brightness (reflections)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 20.0
+step = 0.1
+default = 3.0
+unit = "linear"
+
+[[param]]
+id = "light.env_surround"
+label = "Studio surround (reflections)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.005
+default = 0.02
+unit = "linear"
+
+[[param]]
+id = "light.live_emitter_gain"
+label = "Glows lighting the moving parts"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.01
+default = 1.0
+unit = "×"
+
+[[param]]
+id = "light.bake_emitter_gain"
+label = "Glows lighting the fixed parts"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.01
+default = 1.0
+unit = "×"

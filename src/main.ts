@@ -168,10 +168,28 @@ ${e}`;
   window.addEventListener("resize", resize);
   resize();
 
-  // Reference frame: a key saves a full-resolution screenshot with the look embedded.
+  // Keys on the face: S saves a reference frame (full resolution, look
+  // embedded); L switches Lit and Night; F or F11 (or a double-click) enters
+  // or leaves full screen; Esc leaves it.
+  const fullscreen = async (want?: boolean) => {
+    if (transport.kind === "tauri") {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const w = getCurrentWindow();
+      await w.setFullscreen(want ?? !(await w.isFullscreen()));
+    } else if (want ?? !document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else if (document.fullscreenElement) await document.exitFullscreen();
+  };
+  const warn = (err: unknown) => console.warn(err);
   window.addEventListener("keydown", (e) => {
-    if (e.key === "s" || e.key === "S") transport.cmd({ cmd: "screenshot" }).catch((err) => console.warn(err));
+    const k = e.key.toLowerCase();
+    if (k === "s") transport.cmd({ cmd: "screenshot" }).catch(warn);
+    else if (k === "l") transport.cmd({ cmd: "set", id: "light.state", value: params.values["light.state"] === "lit" ? "night" : "lit" }).catch(warn);
+    else if (k === "f" || e.key === "F11") {
+      e.preventDefault();
+      fullscreen().catch(warn);
+    } else if (e.key === "Escape") fullscreen(false).catch(warn);
   });
+  window.addEventListener("dblclick", () => fullscreen().catch(warn));
 
   const stats = new FrameStats();
   let last = performance.now();

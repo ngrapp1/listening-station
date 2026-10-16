@@ -6,9 +6,9 @@
 // lift the arm, and set the light level.
 
 import * as THREE from "three/webgpu";
-import { cos, mix, positionLocal, sin, texture, uniform, uv, vec2, vec4 } from "three/tsl";
+import { cos, mix, pass, positionLocal, sin, texture, uniform, uv, vec2, vec4 } from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 import type { Params } from "../params";
@@ -16,6 +16,7 @@ import type { FrameInputs, Renderer } from "./renderer";
 import { Screen, type ScreenInfo } from "./screen";
 
 const MM = 0.001;
+const colorUniform = () => uniform(new THREE.Color(0, 0, 0));
 
 /// Arm geometry carried in the model (glTF extras on "arm_rot"): plinth
 /// millimetres, origin at the front-left corner, y away from the viewer.
@@ -50,7 +51,7 @@ function mergeRigid(root: THREE.Object3D, pivots: Set<THREE.Object3D>, keep: Set
       g.applyMatrix4(inv.clone().multiply(m.matrixWorld));
       for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
       g.morphAttributes = {};
-      const key = `${m.material.uuid}|${Object.keys(g.attributes).sort().join()}`;
+      const key = `${m.material.uuid}|${m.castShadow}|${Object.keys(g.attributes).sort().join()}`;
       const e = groups.get(key) ?? { mat: m.material, geos: [], shadow: m.castShadow };
       e.geos.push(g);
       groups.set(key, e);
@@ -60,9 +61,12 @@ function mergeRigid(root: THREE.Object3D, pivots: Set<THREE.Object3D>, keep: Set
   };
   visit(root);
   merged.forEach((m) => m.removeFromParent());
-  for (const { mat, geos } of groups.values()) {
+  for (const { mat, geos, shadow } of groups.values()) {
     const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
-    mesh.castShadow = mesh.receiveShadow = true;
+    // Keep the parts' own shadow casting (the bake turns it off for all but
+    // the arm; a platter shadow redrawn once a second flickered at its edge).
+    mesh.castShadow = shadow;
+    mesh.receiveShadow = true;
     root.add(mesh);
   }
   return { before: merged.length, after: groups.size };
@@ -118,10 +122,26 @@ export class ThreeRenderer implements Renderer {
   private bakeRing = uniform(new THREE.Color(0, 0, 0));
   private bakeGain = uniform(1);
   private bakeRingStrength = 0;
+  /// Glow layers of the bake (screen bands, gel segments), each a white
+  /// emitter at bake strength; weighted live by what each glow is doing.
+  private screenW: ReturnType<typeof colorUniform>[] = [];
+  private gelW: ReturnType<typeof colorUniform>[] = [];
+  /// Live lights at the glows, for the moving parts (the bake lights the rest).
+  private ringLights: THREE.PointLight[] = [];
+  private screenLight = new THREE.PointLight(0xffffff, 0, 0, 2);
+  private gelLight = new THREE.PointLight(0xffffff, 0, 0, 2);
+  private glowGeom = { ringArea: 0, screenArea: 0, gelArea: 0 };
   /// Motion blur on the label: the artwork averaged along the arc it turns
   /// through during the exposure (face: angular speed x frame time x shutter).
   private blurAngle = uniform(0);
   private blurTaps = 0;
+  /// Bloom on what glows (ring, screen, gel), mostly at night.
+  private post?: THREE.PostProcessing;
+  private bloomNode?: ReturnType<typeof bloom>;
+  /// Reflections: the Blender studio's dark surround and one large soft
+  /// light in the key's direction, rebuilt when those parameters change.
+  private pmrem?: THREE.PMREMGenerator;
+  private envKey = "";
   private catcher?: THREE.Mesh<THREE.BufferGeometry, THREE.ShadowNodeMaterial>;
 
   private constructor(
@@ -143,9 +163,15 @@ export class ThreeRenderer implements Renderer {
     R.setPixelRatio(1);
     R.toneMapping = THREE.AgXToneMapping;
     R.shadowMap.enabled = true;
+    R.shadowMap.type = THREE.VSMShadowMap;
     this.scene.background = new THREE.Color(0x0a0a0a);
-    const pmrem = new THREE.PMREMGenerator(R);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.pmrem = new THREE.PMREMGenerator(R);
+    this.updateEnv();
+    const scenePass = pass(this.scene, this.camera);
+    const color = scenePass.getTextureNode();
+    this.bloomNode = bloom(color);
+    this.post = new THREE.PostProcessing(R);
+    this.post.outputNode = color.add(this.bloomNode);
 
     // Lit: one large key with soft shadows. Night: a low rim light.
     this.key.castShadow = true;
@@ -242,8 +268,16 @@ export class ThreeRenderer implements Renderer {
     });
     fixed.forEach((o) => o.removeFromParent());
 
+    const layers = async (prefix: string, n: number) => Promise.all([...Array(n).keys()].map((i) => loader.loadAsync(`/models/plate_bake/${prefix}_${i}.exr`)));
+    const screens = info.screen_bands ? await layers("screen", info.screen_bands) : [];
+    const gels = info.gel_segments ? await layers("gel", info.gel_segments) : [];
+    this.screenW = screens.map(colorUniform);
+    this.gelW = gels.map(colorUniform);
+    let glow = texture(ring, uv()).mul(this.bakeRing);
+    screens.forEach((t, i) => (glow = glow.add(texture(t, uv()).mul(this.screenW[i]))));
+    gels.forEach((t, i) => (glow = glow.add(texture(t, uv()).mul(this.gelW[i]))));
     const mat = new THREE.MeshBasicNodeMaterial();
-    mat.colorNode = mix(texture(night, uv()), texture(lit, uv()), this.bakeLevel).add(texture(ring, uv()).mul(this.bakeRing)).mul(this.bakeGain);
+    mat.colorNode = mix(texture(night, uv()), texture(lit, uv()), this.bakeLevel).add(glow).mul(this.bakeGain);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(info.width_mm * MM, info.height_mm * MM).rotateX(-Math.PI / 2), mat);
     plate.name = "bake";
     root.add(plate);
@@ -254,6 +288,71 @@ export class ThreeRenderer implements Renderer {
     this.catcher.receiveShadow = true;
     root.add(this.catcher);
     console.info("bake: removed", fixed.length, "fixed meshes");
+    this.placeGlowLights(root, gel);
+  }
+
+  /// Live lights where the glows are, for the moving parts: eight around the
+  /// ring, one over the screen, one over the gel. Each is a point source of
+  /// the glow's radiance x its emitting area (a Lambertian emitter's normal
+  /// intensity); their colour and level follow the glows every frame.
+  private placeGlowLights(root: THREE.Object3D, gel?: THREE.Object3D) {
+    const box = (name: string) => {
+      const o = root.getObjectByName(name);
+      return o ? new THREE.Box3().setFromObject(o) : null;
+    };
+    const ringBox = box("light_ring");
+    if (ringBox) {
+      const c = ringBox.getCenter(new THREE.Vector3());
+      const rOut = (ringBox.max.x - ringBox.min.x) / 2;
+      const ringW = rOut - (this.platter ? new THREE.Box3().setFromObject(this.platter).max.x - c.x : rOut * 0.95);
+      const r = rOut - ringW / 2;
+      this.glowGeom.ringArea = 2 * Math.PI * r * Math.max(ringW, 0) / 8;
+      for (let i = 0; i < 8; i++) {
+        const l = new THREE.PointLight(0xffffff, 0, 0, 2);
+        l.position.set(c.x + r * Math.cos((i * Math.PI) / 4), ringBox.max.y, c.z + r * Math.sin((i * Math.PI) / 4));
+        this.ringLights.push(l);
+        root.add(l);
+      }
+    }
+    const screenBox = box("display_glass");
+    if (screenBox) {
+      const sz = screenBox.getSize(new THREE.Vector3());
+      this.glowGeom.screenArea = sz.x * sz.z;
+      this.screenLight.position.copy(screenBox.getCenter(new THREE.Vector3())).setY(screenBox.max.y + 0.002);
+      root.add(this.screenLight);
+    }
+    if (gel) {
+      const gb = new THREE.Box3().setFromObject(gel);
+      this.gelLight.position.set(gel.position.x + this.gelCore / 2, gb.max.y, gel.position.z);
+      this.glowGeom.gelArea = this.gelCore * (gb.max.z - gb.min.z);
+      root.add(this.gelLight);
+    }
+  }
+
+  /// The reflection environment: a dark surround and a disc of light at the
+  /// key's azimuth and elevation, its angular size and brightness from the
+  /// registry (the Blender studio: one large disc area light, dark world).
+  private updateEnv() {
+    const P = this.params;
+    const ids = ["light.azimuth_deg", "light.elevation_deg", "light.env_disk_deg", "light.env_disk_strength", "light.env_surround"];
+    const key = ids.map((id) => P.num(id)).join();
+    if (key === this.envKey || !this.pmrem) return;
+    this.envKey = key;
+    const env = new THREE.Scene();
+    env.background = new THREE.Color().setScalar(P.num("light.env_surround"));
+    const dist = 10;
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(dist * Math.tan(THREE.MathUtils.degToRad(P.num("light.env_disk_deg"))), 64),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(P.num("light.env_disk_strength")), side: THREE.DoubleSide }),
+    );
+    const l = new THREE.Object3D();
+    place(l as THREE.DirectionalLight, P.num("light.azimuth_deg"), P.num("light.elevation_deg"));
+    disc.position.copy(l.position).multiplyScalar(dist);
+    disc.lookAt(0, 0, 0);
+    env.add(disc);
+    const old = this.scene.environment;
+    this.scene.environment = this.pmrem.fromScene(env, 0).texture;
+    old?.dispose();
   }
 
   /// Where the screen's content comes from (the face).
@@ -368,6 +467,13 @@ export class ThreeRenderer implements Renderer {
     this.key.intensity = level * P.num("light.intensity") * P.num("light.key_strength");
     this.scene.environmentIntensity = THREE.MathUtils.lerp(P.num("light.env_night"), P.num("light.env_lit"), level);
     this.rim.intensity = (1 - level) * P.num("light.rim_strength");
+    this.updateEnv();
+    this.key.shadow.radius = P.num("light.arm_shadow_soft");
+    if (this.bloomNode) {
+      this.bloomNode.strength.value = THREE.MathUtils.lerp(P.num("light.bloom_night"), P.num("light.bloom_day"), level);
+      this.bloomNode.radius.value = P.num("light.bloom_radius");
+      this.bloomNode.threshold.value = P.num("light.bloom_threshold");
+    }
     const tol = THREE.MathUtils.degToRad(P.num("light.shadow_update_deg"));
     const sk = [armAngle, lift, this.key.intensity, P.num("light.azimuth_deg"), P.num("light.elevation_deg")];
     // Angles to the tolerance; the light's other inputs to a thousandth (the
@@ -392,6 +498,24 @@ export class ThreeRenderer implements Renderer {
     this.bakeGain.value = P.num("light.bake_gain");
     if (this.bakeRingStrength) this.bakeRing.value.copy(this.ringMat.emissive).multiplyScalar(this.ringMat.emissiveIntensity / this.bakeRingStrength);
     if (this.catcher) this.catcher.material.opacity = P.num("light.arm_shadow_opacity");
+    // Glows on the fixed parts (bake layers) and on the moving parts (lights).
+    const bakeGlow = P.num("light.bake_emitter_gain") / (this.bakeRingStrength || 1);
+    const liveGlow = P.num("light.live_emitter_gain");
+    const screenL = this.screen ? Math.min(P.num("display.luma"), peak) : 0;
+    const bands = this.screen && this.screenW.length ? this.screen.bandLight(this.screenW.length) : [];
+    this.screenW.forEach((u, i) => u.value.setScalar(screenL * (bands[i] ?? 0) * bakeGlow));
+    const fill = Math.max(0, Math.min(1, meter));
+    const gelL = this.gelMat.emissiveIntensity;
+    this.gelW.forEach((u, j) => u.value.copy(this.album).multiplyScalar(gelL * Math.max(0, Math.min(1, fill * this.gelW.length - j)) * bakeGlow));
+    const ringL = this.ringMat.emissiveIntensity;
+    this.ringLights.forEach((l) => {
+      l.color.copy(this.ringMat.emissive);
+      l.intensity = ringL * this.glowGeom.ringArea * liveGlow;
+    });
+    const screenAll = bands.length ? bands.reduce((a, b) => a + b, 0) / bands.length : 0;
+    this.screenLight.intensity = screenL * screenAll * this.glowGeom.screenArea * liveGlow;
+    this.gelLight.color.copy(this.album);
+    this.gelLight.intensity = gelL * fill * this.glowGeom.gelArea * liveGlow;
     this.gelMat.color.copy(this.album);
     this.gelMat.emissive.copy(this.album);
     this.gelMat.emissiveIntensity = Math.min(peak, THREE.MathUtils.lerp(P.num("instrument.gel_night_strength"), P.num("instrument.gel_day_strength"), level));
@@ -407,7 +531,8 @@ export class ThreeRenderer implements Renderer {
       if (this.screen.draw(this.screenSource(), dt)) this.screenTex.needsUpdate = true;
       this.screenLevel.value = Math.min(P.num("display.luma"), P.num("light.emissive_peak"));
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.post) this.post.render();
+    else this.renderer.render(this.scene, this.camera);
     this.renderer.resolveTimestampsAsync(THREE.TimestampQuery.RENDER).then(() => {
       const t = this.renderer.info.render.timestamp;
       if (t > 0) this.gpu.push(t);

@@ -6,6 +6,8 @@
   192.0
  ],
  "ring_strength": 10.0,
+ "screen_bands": 6,
+ "gel_segments": 4,
  "key_az": -125.0,
  "key_el": 45.0
 }

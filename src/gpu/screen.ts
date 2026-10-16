@@ -57,6 +57,10 @@ export class Screen {
   private lastTitle = "";
   /// What was last drawn; the canvas is redrawn only when it changes.
   private lastKey = "";
+  /// The last dot pattern, for the light it throws (bandLight).
+  private lit = new Uint8Array(0);
+  private cols = 1;
+  private rows = 1;
 
   constructor(
     private widthMm: number,
@@ -64,6 +68,24 @@ export class Screen {
     private params: Params,
   ) {
     this.ctx = this.canvas.getContext("2d")!;
+  }
+
+  /// Light leaving the screen in `n` horizontal bands, top first: the share
+  /// of each band's area that glows (lit dots, plus unlit dots at their
+  /// faint level), relative to a fully lit screen.
+  bandLight(n: number): number[] {
+    const P = this.params;
+    const fill = P.num("display.dot_fill");
+    const area = (Math.PI * fill * fill) / 4;
+    const off = P.num("display.dot_off_luma");
+    const out = new Array(n).fill(0);
+    const per = this.rows / n;
+    for (let r = 0; r < this.rows; r++) {
+      let on = 0;
+      for (let k = 0; k < this.cols; k++) on += this.lit[r * this.cols + k];
+      out[Math.min(n - 1, Math.floor(r / per))] += ((on + off * (this.cols - on)) / this.cols) * area / per;
+    }
+    return out;
   }
 
   /// Draw if anything changed; returns whether the canvas changed.
@@ -131,6 +153,10 @@ export class Screen {
 
     // Speed in the bottom cap.
     centred(String(Math.floor(info.rpm)), bottom + 2);
+
+    this.lit = lit;
+    this.cols = cols;
+    this.rows = rows;
 
     // Dots, clipped to the pill; only when the pattern or its look changed.
     const key = `${W}x${H}:${cols}:${P.num("display.dot_fill")}:${P.num("display.dot_off_luma")}:${lit.join("")}`;
