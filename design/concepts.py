@@ -2819,6 +2819,212 @@ CSS_DEEP = (".studies.deep{grid-template-columns:repeat(auto-fill,minmax(520px,1
             "@media (max-width:640px){.studies.deep{grid-template-columns:1fr}}")
 
 
+# ---------------------------------------------------------------- indications (sprint 8)
+# How the Plate answers what you do: volume, pause, skip, track change, seek,
+# rest (owner, 16 October 2026: physical first, with a brief dot-matrix
+# readout; the Surface Dial as a controller). Sketched on Plate v3's real
+# layout (instrument model millimetres, y up there, so y is flipped here).
+PL = dict(w=640.0, d=384.0, platter=(190.0, 194.0), pivot=(420.0, 318.0), display=(555.0, 268.0, 96.0, 170.0),
+          dial=(555.0, 150.0, 58.0), play=(56.0, 64.0), speeds=((450.0, 82.0), (450.0, 50.0)),
+          capsule=(318.0, 26.0, 426.0, 44.0), speaker=(486.0, 18.0, 624.0, 98.0))
+
+
+def plate(s, night=False, arm_r=120.0, lift=False, dial_deg=-120.0, screen=None, ring_col="#ff9a5a", ring_on=True,
+          gel=0.6, play_flash=False, label_alt=False, arm_rest=False, coast=False):
+    """Plate v3 seen from above. screen: list of (text, size) lines for the pill."""
+    Y = lambda y: PL["d"] - y
+    W, D = PL["w"], PL["d"]
+    s.rect(0, 0, W, D, "#121214" if night else "#e4e3df", r=9)
+    for x0, y0, x1, y1 in ((0, 116, 470, 384), (0, 0, 470, 116), (470, 116, 640, 384), (470, 0, 640, 116)):
+        s.rect(x0 + 0.6, Y(y1) + 0.6, x1 - x0 - 1.2, y1 - y0 - 1.2, "none", r=6, stroke="#2a2a2c" if night else "#c9c8c4", sw=0.8)
+    cx, cy = PL["platter"][0], Y(PL["platter"][1])
+    if night and ring_on:
+        s.glow(cx, cy, 200, ring_col, 0.22)
+    s.circ(cx, cy, 162.5, "none", stroke=(ring_col if (night and ring_on) else "#f8f8f6"), sw=9, op=0.9 if night else 1)
+    s.vinyl(cx, cy)
+    if label_alt:
+        s.circ(cx, cy, 50, "#2f6b3a", op=0.85)
+    if coast:
+        s.line([(cx, cy - 50), (cx, cy - 35)], "#f2f2ee", 2)
+    # arm
+    px, py = PL["pivot"][0], Y(PL["pivot"][1])
+    if arm_rest:
+        sx, sy = px + 268 * math.cos(math.radians(-98)), py - 268 * math.sin(math.radians(-98))
+    else:
+        tx, ty = stylus((px, py), (cx, cy), 268.0, arm_r)
+        sx, sy = tx, ty
+    s.arm(px, py, sx, sy, "#3a3c40" if night else "#d9d9dc", base=20, base_c="#1a1a1b" if night else "#c4c5c7")
+    if lift:
+        s.line([(sx + 8, sy + 10), (sx + 18, sy + 24)], "#7a7a7a", 1.2, dash="2 2")
+    # display
+    dx, dy, dw, dh = PL["display"]
+    s.rect(dx - dw / 2, Y(dy + dh / 2), dw, dh, "#050506", r=dw / 2)
+    if screen:
+        n = len(screen)
+        for i, (t, size) in enumerate(screen):
+            s.text(dx, Y(dy) - (n - 1) * 14 + i * 28 + size / 3, t, size, "#f4f1e8" if not night else "#ffe9c8", "middle", mono=True)
+        s.glow(dx, Y(dy), 110, "#fff4dc", 0.14 if night else 0.05)
+    # dial with its mark
+    gx, gy, gd = PL["dial"]
+    s.circ(gx, Y(gy), gd / 2 + 4, "#0d0d0e")
+    s.circ(gx, Y(gy), gd / 2, "#2a2b2e" if night else "#cfd0d3", stroke="#8a8c90", sw=1)
+    mx, my = polar(gx, Y(gy), gd / 2 - 8, dial_deg)
+    s.circ(mx, my, 3, "#ff5a14")
+    # jewels, capsule, speaker
+    pxj, pyj = PL["play"]
+    if play_flash:
+        s.glow(pxj, Y(pyj), 40, "#ff5a14", 0.6)
+    s.circ(pxj, Y(pyj), 15, "#bfc0c2"); s.circ(pxj, Y(pyj), 12, "#ff5a14")
+    for qx, qy in PL["speeds"]:
+        s.circ(qx, Y(qy), 10, "#bfc0c2"); s.circ(qx, Y(qy), 7, "#0b0b0c")
+    x0, y0, x1, y1 = PL["capsule"]
+    s.rect(x0, Y(y1), x1 - x0, y1 - y0, "#1a1a1c", r=9)
+    if gel > 0:
+        s.rect(x0 + 3, Y(y1) + 3, (x1 - x0 - 6) * gel, y1 - y0 - 6, ring_col, r=6, op=0.95)
+    x0, y0, x1, y1 = PL["speaker"]
+    s.dots(x0 + 6, Y(y1) + 6, 22, 13, 6, 1.4, "#3a3a3c" if night else "#b9b8b4")
+
+
+IND = dict(sprint=8, builds="Plate v3 (chosen Turntable) · physical + dot matrix (owner) · Surface Dial (owner) · light physics (owner)")
+
+@concept("i_volume", "Indication", "The dial is the volume", "Turn the volume anywhere and the Plate's dial turns with it.",
+         "You nudge the volume on the keyboard and, across the room, the dial on the TV rotates to match while the pill swaps to a big number for a moment.",
+         "The on-screen dial is not a picture of a control: it is the volume, the same value Windows holds, so any source of change (keyboard, Spotify, the Surface Dial) moves it.",
+         "Physical dial · dot-matrix readout · the screen's own light on its bezel", **IND)
+@deep("i_volume", states=("At rest", "Turning (volume readout)"),
+      thesis="Volume is the change people make most, so it gets the most honest answer: the thing that looks like a volume knob is one. The dial's orange mark travels a 300° scale with the endpoint volume; a change also swaps the pill to a large number and a bar for 1.5 s, then the title returns. Nothing else moves, so the answer is unambiguous.",
+      chair="The dial's orange mark swings; the pill flashes a big number. Readable at 3 m because the number fills the pill.",
+      motion=[("Change", "Dial follows the volume with a short damped spring (no overshoot); readout appears within one frame of the first change."),
+              ("Hold", "Readout stays while changes keep arriving, then 1.5 s after the last one cross-fades back to the title."),
+              ("Mute", "Mark dims to a ring; the pill shows MUTE; the gel empties (no signal)."),
+              ("Surface Dial", "Rotating it turns the on-screen dial 1:1 with a haptic detent every 2 %, and sets the Windows volume.")],
+      data="Endpoint volume, dB and mute: already reported by the engine (endpoint_volume, endpoint_volume_db, endpoint_mute). Surface Dial: Windows RadialController, read on the Rust side (WebView2 does not see it).",
+      editions="Same on every theme; the mark is the one fixed accent.",
+      per_album="None: volume is the room's, not the album's.",
+      materials="The readout is brighter than the title (more lit dots), so the screen's light on its bezel and the dial below rises for the moment it shows, physically, and settles back.",
+      risks=["Volume changed by the app itself (Spotify's own slider) still moves Windows volume only if Spotify uses it; per-app volume is invisible to the endpoint.",
+             "A readout on every tiny change could feel busy: hold-and-fade is the test."],
+      test="Change volume from the keyboard, from Spotify and (later) the Surface Dial while watching from the chair; count whether the readout ever feels late or busy.",
+      night="At night the readout dots are the brightest thing after the ring; their glow on the bezel is the cue.",
+      phase1="Small: the engine already has the values; the dial needs a pivot in the model.")
+def _(s, st=0):
+    plate(s, dial_deg=-60 if st else -120, screen=[("62", 34), ("━━━━━━", 12)] if st else [("1:42", 18), ("33", 18)])
+
+
+@concept("i_pause", "Indication", "The arm lifts", "Pause, and the Plate does what a turntable does.",
+         "You press pause; the arm rises a few millimetres off the record, the platter coasts down and stops with the label upright, and the time starts to blink.",
+         "Every part of the answer is something a real turntable would do; nothing is drawn on top.",
+         "Cue lift · coast to upright · blinking time", **IND)
+@deep("i_pause", states=("Playing", "Paused"),
+      thesis="Pause is a state, not an event, so it must read for as long as it lasts: a lifted arm and a stopped label are visible from anywhere in the room, and the blinking time says it is waiting, not finished.",
+      chair="The label stops upright; the arm is visibly off the record (its shadow separates from it); the time blinks.",
+      motion=[("Pause", "Arm lifts on the cue (0.6 s), then the platter coasts down and stops upright (existing motion)."),
+              ("Resume", "Platter spins up first, the arm lowers once at speed, the time stops blinking."),
+              ("Surface Dial", "A click toggles play and pause.")],
+      data="Playing or paused: already reported (media playing, frame playing). Transport: play, pause, toggle commands exist.",
+      editions="Same everywhere.",
+      per_album="The label that stops upright is the album's.",
+      materials="The lift is told by light: the arm's shadow on the record moves away from the arm as it rises (needs a real shadow from the key and, at night, from the ring).",
+      risks=["A 3 to 6 mm lift is small from 3 m: the shadow separation is what sells it, so it depends on true shadows."],
+      test="Pause mid-track and ask whether it reads as paused from the chair within 2 s.",
+      night="Ring dims to 30 % while paused; the arm's shadow from the ring light is the lift cue.",
+      phase1="Mostly built (cue lift, coast to upright); the ring dimming and blink are small.")
+def _(s, st=0):
+    plate(s, lift=bool(st), coast=bool(st), screen=[("II", 22), ("1:42" if not st else "", 18)] if st else [("▶", 18), ("1:42", 18)])
+
+
+@concept("i_skip", "Indication", "The arm returns", "Skip, and the arm goes back to the start of the groove.",
+         "You skip; the arm lifts, swings back to the lead-in, lowers, and the Play jewel gives one soft pulse.",
+         "In this instrument the arm crosses the groove once per track, so a new track honestly means the arm starts again from the outside.",
+         "Arm return · single accent pulse · new track number", **IND)
+@deep("i_skip", states=("Late in a track", "After a skip"),
+      thesis="Skips happen in bursts. The rule from the plan holds: one thing moves at a time and rapid skips collapse into one return. The Play jewel's pulse marks that the Plate heard you; the arm's return says what happened.",
+      chair="A clear swing of the arm from the inner groove to the outer edge; one orange pulse at Play; the pill shows the new track number, then its title.",
+      motion=[("Skip", "Lift (0.3 s), swing to the lead-in (0.8 s, damped), lower (0.3 s)."),
+              ("Rapid skips", "Further skips during the swing retarget it; the jewel pulses once per burst."),
+              ("Previous", "Same gesture; the readout shows the track number going down."),
+              ("Surface Dial", "Press and hold, then turn: one detent per track (next or previous); release to play.")],
+      data="Track change is seen as new metadata with position reset (already reported). Whether it was next or previous is only known when the Plate sends the command itself.",
+      editions="Same everywhere.",
+      per_album="The track number and title are the album's.",
+      materials="The pulse is real light: the jewel's glow lights its pocket and bezel for a moment (a glow layer like the screen's).",
+      risks=["Arm swings on every auto-advance would be tiring; auto-advance uses the slower track-change card instead."],
+      test="Skip five times quickly; it must read as one calm return, not five.",
+      night="The pulse is the brightest accent at night; capped.",
+      phase1="Arm motion exists; needs the return choreography and the jewel's glow layer.")
+def _(s, st=0):
+    plate(s, arm_r=72 if not st else 145, play_flash=bool(st), screen=[("A 04", 22), ("0:00", 16)] if st else [("A 03", 22), ("4:51", 16)])
+
+
+@concept("i_change", "Indication", "One thing at a time", "When a song ends on its own, the Plate changes record calmly.",
+         "The arm reaches the inner groove, lifts, returns; the label cross-fades to the next album's art; the ring's colour drifts to the new album's; the arm lowers.",
+         "A strict order (arm, then label, then colour, then arm) makes a four-second ceremony instead of a flicker of changes.",
+         "Track-change choreography (plan, milestone 6) · album colour drift", **IND)
+@deep("i_change", states=("Song ending", "New album"),
+      thesis="Automatic changes should feel like the instrument turning a page, never like a screen refreshing. The plan's rule (about 4 s, one thing moves at a time) is the brief; the Plate adds the colour drift because its colour belongs to the album.",
+      chair="A slow sequence you can follow without trying; the ring's colour shift is the only colour change on screen.",
+      motion=[("End of track", "Arm lifts at the run-out (0.3 s)."),
+              ("Return", "Arm swings to the lead-in (1.2 s)."),
+              ("Label", "Artwork cross-fades while the arm is away (0.8 s)."),
+              ("Colour", "Ring and gel drift to the new album colour (1.2 s, in a perceptual space)."),
+              ("Lower", "Arm lowers; the pill shows the new title.")],
+      data="Already reported: new metadata and artwork; same album or new album is known from the album name.",
+      editions="Same everywhere.",
+      per_album="Same album: no label swap, no colour drift, just the return. New album: the full sequence.",
+      materials="The colour drift changes the light everywhere the ring reaches: plate, platter edge, arm, all shifting together.",
+      risks=["Streaming apps start the next track before the old one's metadata ends; the sequence must start from the first sign and tolerate late artwork."],
+      test="Play an album to its end and into the next; time the sequence and judge it from the chair.",
+      night="The drift is the whole event at night.",
+      phase1="This is milestone 6.")
+def _(s, st=0):
+    plate(s, night=True, arm_r=62 if not st else 146, lift=not st, ring_col="#ff9a5a" if not st else "#5ac87a", label_alt=bool(st), gel=0.2 if not st else 0.5,
+          screen=[("A 03", 18), ("5:02", 16)] if not st else [("B 01", 18), ("0:00", 16)])
+
+
+@concept("i_seek", "Indication", "Your hand on the arm", "Seek with the Surface Dial and you are moving the arm yourself.",
+         "Hold the Surface Dial and turn: the arm lifts and follows your hand across the groove, the time scrubs on the pill, and it lowers where you let go.",
+         "The arm's position is the track position, so seeking is just moving the arm; the dial's haptics click at each minute.",
+         "Surface Dial · arm as playhead · time readout", **IND)
+@deep("i_seek", states=("Playing", "Seeking with the dial"),
+      thesis="The Surface Dial makes the arm a control. Seeking by moving the arm is the gesture every turntable owner knows, and here it is exact: the groove radius maps to time.",
+      chair="The arm moving smoothly across the record under a held dial; the pill counting the time.",
+      motion=[("Hold", "Arm lifts (0.3 s); the pill shows the time large."),
+              ("Turn", "Arm follows the dial, damped; one haptic click per minute, a stronger one at the track's start."),
+              ("Release", "Arm lowers; playback seeks to that time.")],
+      data="Seeking needs a seek command to the media session (not yet in the engine; Windows media sessions support it for most apps). Surface Dial via RadialController on the Rust side.",
+      editions="Same everywhere.",
+      per_album="Track length sets the scale.",
+      materials="The arm's reflection of the screen slides along the tube as it moves, and its shadow follows: the reason for true light.",
+      risks=["Some apps ignore seek requests; then the gesture must snap back honestly."],
+      test="Seek to a remembered moment by feel alone.",
+      night="Same; the pill's light on the arm is the cue that it is held.",
+      phase1="Needs the Surface Dial input and a seek command; later than the others.")
+def _(s, st=0):
+    plate(s, arm_r=120 if not st else 88, lift=bool(st), screen=[("2:10", 26)] if st else [("▶", 18), ("1:42", 18)])
+
+
+@concept("i_rest", "Indication", "At rest", "When nothing plays, the Plate parks itself.",
+         "The music stops; after a short wait the arm returns to its rest, the platter coasts to a stop, and the ring settles to frosted white.",
+         "Rest is a designed state, not an empty screen: the object is complete and quiet, ready to play.",
+         "Arm rest · coast · ring to white · clock on the pill", **IND)
+@deep("i_rest", states=("Playing", "At rest"),
+      thesis="The Plate will spend hours with nothing playing. At rest it should look like a fine object on a shelf, not a paused app: arm parked, platter still, label upright, and the pill showing the time of day.",
+      chair="A still, complete object; the only change over minutes is the clock.",
+      motion=[("Stop", "After 20 s without a source: arm lifts and returns to its rest, platter coasts to upright."),
+              ("Wake", "A new track: arm leaves the rest and lowers at the lead-in as the platter spins up.")],
+      data="Already reported: media available or not, playing or not.",
+      editions="Themes show best at rest.",
+      per_album="The last album's label stays, upright.",
+      materials="At rest only the room's light remains; at night the ring fades to its frosted white glow and the pill to its dimmest.",
+      risks=["Too eager a park interrupts brief pauses between apps: the 20 s wait is the knob."],
+      test="Leave it at rest for an evening; it should read as an object, not a screensaver.",
+      night="Night at rest is the Nocturne state: ring low and white, pill dim.",
+      phase1="Small: the rest pose exists; the wait and the clock are new.")
+def _(s, st=0):
+    plate(s, arm_rest=bool(st), ring_on=not st, gel=0.0 if st else 0.6, screen=[("22:41", 20)] if st else [("▶", 18), ("1:42", 18)])
+
+
+
 def deep_card(c, d):
     e = html.escape
     figs = []
@@ -2867,6 +3073,8 @@ def card(c):
 
 
 SPRINTS = {
+    8: ("studies-indications", "Indications · how the Plate answers",
+        "Physical first, with a brief dot-matrix readout (owner), and the Surface Dial as a controller. Each card is one thing you do and the Plate's answer, sketched on Plate v3's real layout, with the data it needs and whether the engine already has it. These are behaviour and timing; they get built on whichever platform the Unreal spike settles, and each says how it should behave in light."),
     7: ("studies-concepts", "Turntable sprint · the Phase 1 gate",
         "Five full candidates for the Phase 1 Turntable model, built on every Turntable keep and argued against the Phase 1 checks (33⅓ ±0.5%, label upright at rest, 8 ms at 4K), the Night and Lit states the plan requires, and the new structure (screen modes on the reader, pressings unlocked by editions). The two sketches are Lit and Night. Full concept adds Night and Lit, and Phase 1 fit and cost."),
     6: ("studies-modes", "Modes · sprint two",
@@ -2894,7 +3102,7 @@ def section():
       <p>{html.escape(lede)}</p>
     </div>
 ''')
-        for m in ("Turntable", "MiniDisc", "CD", "Cassette", "Now playing", "Enhanced"):
+        for m in ("Indication", "Turntable", "MiniDisc", "CD", "Cassette", "Now playing", "Enhanced"):
             cs = [c for c in CONCEPTS if c["medium"] == m and c["sprint"] == n]
             if cs:
                 out.append(f'    <h3 class="subhead mono">{m}</h3>\n    <div class="grid studies{" deep" if n >= 4 else ""}">\n')
@@ -2921,6 +3129,9 @@ if __name__ == "__main__":
     nav = '<a href="#studies-concepts">Concepts</a>'
     if '<a href="#studies-modes">' not in b and nav in b:
         b = b.replace(nav, '<a href="#studies-modes">Modes</a>' + nav)
+    if '<a href="#studies-indications">' not in b:
+        b = b.replace('<a href="#plate">Plate</a>', '<a href="#plate">Plate</a><a href="#studies-indications">Indications</a>', 1)
+        b = b.replace('const OPEN_BY_DEFAULT = new Set(["plate",', 'const OPEN_BY_DEFAULT = new Set(["plate", "studies-indications",', 1)
     b = b.replace('const OPEN_BY_DEFAULT = new Set(["studies-concepts"]);', 'const OPEN_BY_DEFAULT = new Set(["studies-modes", "studies-concepts"]);')
     if CSS_DEEP not in b:
         b = b.replace("</style>", CSS_DEEP + "\n</style>", 1)
