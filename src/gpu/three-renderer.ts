@@ -6,7 +6,7 @@
 // lift the arm, and set the light level.
 
 import * as THREE from "three/webgpu";
-import { mix, positionLocal, texture, uniform, uv, vec2 } from "three/tsl";
+import { cos, mix, positionLocal, sin, texture, uniform, uv, vec2, vec4 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -118,6 +118,10 @@ export class ThreeRenderer implements Renderer {
   private bakeRing = uniform(new THREE.Color(0, 0, 0));
   private bakeGain = uniform(1);
   private bakeRingStrength = 0;
+  /// Motion blur on the label: the artwork averaged along the arc it turns
+  /// through during the exposure (face: angular speed x frame time x shutter).
+  private blurAngle = uniform(0);
+  private blurTaps = 0;
   private catcher?: THREE.Mesh<THREE.BufferGeometry, THREE.ShadowNodeMaterial>;
 
   private constructor(
@@ -297,14 +301,29 @@ export class ThreeRenderer implements Renderer {
       this.artTex.colorSpace = THREE.SRGBColorSpace;
       this.artTex.flipY = false;
       this.artTex.needsUpdate = true;
-      const d = 2 * this.labelRadius();
-      const uv = vec2(positionLocal.x.div(d).add(0.5), positionLocal.z.div(d).add(0.5));
-      this.labelMat.colorNode = texture(this.artTex, uv);
+      this.buildLabel();
     } else {
       this.labelMat.colorNode = null;
       this.labelMat.color.setRGB(0.5, 0.5, 0.5);
     }
     this.labelMat.needsUpdate = true;
+  }
+
+  private buildLabel() {
+    if (!this.artTex) return;
+    const d = 2 * this.labelRadius();
+    const p = vec2(positionLocal.x.div(d), positionLocal.z.div(d));
+    const n = Math.max(1, Math.round(this.params.num("motion.blur_samples")));
+    let sum = vec4(0) as ReturnType<ReturnType<typeof vec4>["add"]>;
+    for (let i = 0; i < n; i++) {
+      const a = this.blurAngle.mul((i + 0.5) / n - 0.5);
+      const c = cos(a);
+      const s = sin(a);
+      sum = sum.add(texture(this.artTex, vec2(p.x.mul(c).sub(p.y.mul(s)), p.x.mul(s).add(p.y.mul(c))).add(0.5)));
+    }
+    this.labelMat.colorNode = sum.div(n);
+    this.labelMat.needsUpdate = true;
+    this.blurTaps = n;
   }
 
   private labelRadius() {
@@ -337,8 +356,10 @@ export class ThreeRenderer implements Renderer {
   /// headshell offset, progress, light level, ...]. The model's angles are
   /// counter-clockwise seen from above, hence the sign flips.
   draw(f: FrameInputs) {
-    const [theta = 0, , , , armAngle = 0, lift = 0, , , level = 0, meter = 0] = f.dyn;
+    const [theta = 0, blur = 0, , , armAngle = 0, lift = 0, , , level = 0, meter = 0] = f.dyn;
     this.platter.rotation.y = -theta;
+    this.blurAngle.value = blur;
+    if (this.artTex && Math.round(this.params.num("motion.blur_samples")) !== this.blurTaps) this.buildLabel();
     this.arm.rotation.y = -armAngle;
     this.arm.position.y = this.armY + lift * (this.geometry.cue_height ?? 0) * MM;
     const P = this.params;
