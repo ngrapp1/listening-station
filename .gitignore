@@ -26,3 +26,4 @@ design/renders/*.log
 design/renders/**/*.webp
 design/renders/plate/*.png
 design/renders/plate/*.log
+design/renders/plate/*.blend1
