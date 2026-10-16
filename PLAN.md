@@ -291,6 +291,7 @@ Each phase ends with checks that can fail. Do not mark a phase done on self-repo
 - *Optional online module* (the app is complete without it): Spotify Web API sign-in for playlists (context, order, cover), popularity for editions, and "switch album"; concert dates (Bandsintown or setlist.fm) for Itinerary.
 - Voice: Amni calls the command endpoint. Nothing else is needed for transport and mode commands.
 - Collection views (Shelf, Archive, Discography) replace the earlier "album view" idea.
+- Atmosphere explorations and the visual ambitions below (see "Roadmap: atmosphere and visual ambitions").
 
 ## 6. Known caveats to verify early
 
@@ -303,3 +304,13 @@ Each phase ends with checks that can fail. Do not mark a phase done on self-repo
 - **The gap:** Windows media sessions report the current track only, not the playlist it came from. The playlist name, its order and its cover need the optional Spotify Web API module (the `context` of the currently playing item; the queue endpoint). Without sign-in, a run of tracks from different albums is the only hint.
 - **The question to design:** an album is one medium, but a playlist mixes albums. Options to study as concept cards: a playlist always plays on a recordable medium (a mixtape cassette or a recordable MiniDisc whose label is set from the playlist's name and track list); the medium swaps per track; or the playlist's own cover becomes the art.
 - **Data model:** each track keeps its own album, art and editions; the playlist adds a name, an order and a position, which the reader's ledger or track scale can show.
+
+### Roadmap: atmosphere and visual ambitions (owner, 16 October 2026; part of the end goal)
+Bookmarked as where the look is headed; each is weighed realistically (cost, frame budget, power and heat on an always-on display, how it reads from the chair) before it is built, as the Unreal spike is.
+- **Light that behaves:** every glow lights, shadows and reflects in its surroundings, moving parts included (standing requirement; see the Unreal spike).
+- **Caustics, even approximated:** the bright patterns glass and acrylic throw onto the plate (the frosted ring, the gel capsule, lenses). Real-time caustics are not available in mainline engines; approximations (projected caustic textures driven by the light and the object) are acceptable, checked against path-traced stills.
+- **Glass that moves:** refraction that bends what is behind it, animated (the capsule wobbling with the level, a lens swelling, a ripple across a pane); rough refraction for true frosted acrylic.
+- **Special finishes:** thin-film iridescence (lens coatings, soap-bubble sheen), clear coats, anisotropic brushed metal, light through thin translucent plastic, layered paints.
+- **Atmosphere, a jazz club or hi-fi bar at night:** dust motes drifting through a light beam; a faint haze that catches the ring's glow (volumetric light); smoke, occasionally and never constantly. To be explored as its own concept sprint ("atmosphere explorations"): when it appears (Night, Nocturne, late hours), how much, how it reacts to the music, and the stimulation caps it must respect.
+- **Film finish and HDR:** lens-true bloom, subtle grain, grading; native HDR output on the mini-LED so glows and glints sit far above paper white.
+- **Fine detail as geometry:** engraving, knurling and perforations as real geometry rather than textures.
