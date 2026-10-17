@@ -13,6 +13,7 @@
 #include "Misc/Base64.h"
 #include "UnrealClient.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
@@ -24,6 +25,20 @@
 
 namespace
 {
+// The display's largest native mode of the desktop's shape (the desktop
+// resolution is scaled by Windows display scaling, e.g. 3072 x 1728 for 4K
+// at 125 %).
+FIntPoint NativeResolution(UGameUserSettings* S)
+{
+	TArray<FIntPoint> Modes;
+	FIntPoint Best = S->GetDesktopResolution();
+	if (UKismetSystemLibrary::GetSupportedFullscreenResolutions(Modes))
+		for (const FIntPoint& M : Modes)
+			// Same shape as the desktop (TVs also offer 4096 x 2160 cinema 4K).
+			if ((int64)M.X * Best.Y == (int64)M.Y * Best.X && (int64)M.X * M.Y > (int64)Best.X * Best.Y) Best = M;
+	return Best;
+}
+
 // Beyond this gap between our track position and the engine's, jump.
 constexpr float PositionJumpS = 0.5f;
 
@@ -123,7 +138,7 @@ void ALSDriver::BeginPlay()
 	if (!FParse::Param(FCommandLine::Get(), TEXT("windowed")) && GEngine && GEngine->GetGameUserSettings())
 	{
 		UGameUserSettings* S = GEngine->GetGameUserSettings();
-		S->SetScreenResolution(S->GetDesktopResolution());
+		S->SetScreenResolution(NativeResolution(S));
 		S->SetFullscreenMode(EWindowMode::Fullscreen);
 		S->ApplySettings(false);
 	}
@@ -525,7 +540,7 @@ void ALSDriver::ToggleFullscreen()
 	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (!S) return;
 	const bool bFull = S->GetFullscreenMode() != EWindowMode::Windowed;
-	if (!bFull) S->SetScreenResolution(S->GetDesktopResolution());
+	if (!bFull) S->SetScreenResolution(NativeResolution(S));
 	S->SetFullscreenMode(bFull ? EWindowMode::Windowed : EWindowMode::Fullscreen);
 	S->ApplySettings(false);
 }
