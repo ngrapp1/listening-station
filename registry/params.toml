@@ -2993,3 +2993,16 @@ scope = "global"
 type = "bool"
 default = false
 preset = false
+
+[[param]]
+id = "render.key_shadow"
+label = "Key light shadow (0 MegaLights ray traced, 1 MegaLights shadow map, 2 ray traced, 3 shadow map)"
+group = "render"
+scope = "global"
+type = "int"
+min = 0
+max = 3
+step = 1
+default = 3
+unit = ""
+preset = false

@@ -12,7 +12,10 @@
 #include "ImageUtils.h"
 #include "Misc/Base64.h"
 #include "UnrealClient.h"
+#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "Components/InputComponent.h"
+#include "InputCoreTypes.h"
 #include "IWebSocket.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Serialization/JsonReader.h"
@@ -108,6 +111,21 @@ void ALSDriver::BeginPlay()
 	{
 		PC->SetViewTarget(Camera);
 		if (APawn* Pawn = PC->GetPawn()) Pawn->SetActorHiddenInGame(true);
+		EnableInput(PC);
+		InputComponent->BindKey(EKeys::F, IE_Pressed, this, &ALSDriver::ToggleFullscreen);
+		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ALSDriver::LeaveFullscreen);
+		InputComponent->BindKey(EKeys::L, IE_Pressed, this, &ALSDriver::ToggleLight);
+		InputComponent->BindKey(EKeys::S, IE_Pressed, this, &ALSDriver::SaveFrame);
+		PC->bShowMouseCursor = false;
+	}
+	// Start in true (exclusive) full screen at the desktop resolution, unless
+	// launched -windowed (development, measurements).
+	if (!FParse::Param(FCommandLine::Get(), TEXT("windowed")) && GEngine && GEngine->GetGameUserSettings())
+	{
+		UGameUserSettings* S = GEngine->GetGameUserSettings();
+		S->SetScreenResolution(S->GetDesktopResolution());
+		S->SetFullscreenMode(EWindowMode::Fullscreen);
+		S->ApplySettings(false);
 	}
 	if (ArmPivot) ArmBase = ArmPivot->GetActorLocation();
 	if (GelCapPivot) GelCapBase = GelCapPivot->GetActorLocation();
@@ -487,4 +505,50 @@ void ALSDriver::ApplyRender(bool bIdle)
 	SetCVar(TEXT("r.ScreenPercentage"), bFsr ? 100.f / FsrScale[FMath::Clamp((int32)Num(TEXT("render.fsr_mode"), 3), 0, 4)] : Num(TEXT("render.screen_percentage"), 50));
 	for (const auto& L : Levers)
 		if (const float* V = Params.Find(L.Key)) SetCVar(L.Value, *V);
+
+	// The key light's shadow path: MegaLights (sampled, suits many small
+	// lights) or the standard path, ray traced or shadow-mapped.
+	const int32 KeyShadow = (int32)Num(TEXT("render.key_shadow"), 0);
+	if (ULightComponent* K = LightOf(KeyLight); K && KeyShadow != AppliedKeyShadow)
+	{
+		K->bAllowMegaLights = KeyShadow <= 1;
+		K->MegaLightsShadowMethod = KeyShadow == 1 ? EMegaLightsShadowMethod::VirtualShadowMap : EMegaLightsShadowMethod::Default;
+		K->CastRaytracedShadow = KeyShadow == 2 ? ECastRayTracedShadow::Enabled : KeyShadow == 3 ? ECastRayTracedShadow::Disabled : ECastRayTracedShadow::UseProjectSetting;
+		K->MarkRenderStateDirty();
+		AppliedKeyShadow = KeyShadow;
+		UE_LOG(LogTemp, Log, TEXT("LS render key shadow = %d"), KeyShadow);
+	}
+}
+
+void ALSDriver::ToggleFullscreen()
+{
+	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!S) return;
+	const bool bFull = S->GetFullscreenMode() != EWindowMode::Windowed;
+	if (!bFull) S->SetScreenResolution(S->GetDesktopResolution());
+	S->SetFullscreenMode(bFull ? EWindowMode::Windowed : EWindowMode::Fullscreen);
+	S->ApplySettings(false);
+}
+
+void ALSDriver::LeaveFullscreen()
+{
+	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!S || S->GetFullscreenMode() == EWindowMode::Windowed) return;
+	S->SetFullscreenMode(EWindowMode::Windowed);
+	S->ApplySettings(false);
+}
+
+void ALSDriver::SendCmd(const FString& Json)
+{
+	if (Socket && Socket->IsConnected()) Socket->Send(Json);
+}
+
+void ALSDriver::ToggleLight()
+{
+	SendCmd(FString::Printf(TEXT("{\"cmd\":\"set\",\"req\":%d,\"id\":\"light.state\",\"value\":\"%s\"}"), NextReq++, LightState == TEXT("lit") ? TEXT("night") : TEXT("lit")));
+}
+
+void ALSDriver::SaveFrame()
+{
+	SendCmd(FString::Printf(TEXT("{\"cmd\":\"screenshot\",\"req\":%d,\"source\":\"face\"}"), NextReq++));
 }

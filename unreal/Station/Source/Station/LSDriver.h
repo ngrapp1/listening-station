@@ -115,6 +115,7 @@ private:
 	// Renderer settings from the registry (render.*), applied as console
 	// variables when they change; the idle cap once all motion has settled.
 	TMap<FString, float> Applied;
+	int32 AppliedKeyShadow = -1;
 	void SetCVar(const TCHAR* Name, float Value);
 	void ApplyRender(bool bIdle);
 
@@ -123,4 +124,12 @@ private:
 	FString PendingCapture;
 	int32 NextReq = 1;
 	void OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels);
+
+	// Keys (letter keys only, never function keys): F full screen, Esc leaves
+	// it, L Lit/Night (through the engine, like the panel), S reference frame.
+	void ToggleFullscreen();
+	void LeaveFullscreen();
+	void ToggleLight();
+	void SaveFrame();
+	void SendCmd(const FString& Json);
 };
