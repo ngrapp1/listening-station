@@ -23,6 +23,10 @@
 		{
 			"Name": "Interchange",
 			"Enabled": true
+		},
+		{
+			"Name": "FSR",
+			"Enabled": true
 		}
 	],
 	"Modules": [

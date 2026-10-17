@@ -37,3 +37,4 @@ unreal/probe.*
 design/renders/unreal/*.png
 unreal/Station/Source/**/*.generated.*
 unreal/Station/Packaged/
+unreal/Station/Plugins/FSR/

@@ -165,11 +165,15 @@ void ALSDriver::ApplyValues(const TSharedPtr<FJsonObject>& Values)
 	if (!Values) return;
 	for (const auto& KV : Values->Values)
 	{
-		double D;
-		bool B;
-		if (KV.Value->TryGetNumber(D)) Params.Add(FString(KV.Key), (float)D);
-		else if (KV.Value->TryGetBool(B)) Params.Add(FString(KV.Key), B ? 1.f : 0.f);
-		else if (FString(KV.Key) == TEXT("light.state")) LightState = KV.Value->AsString();
+		// By JSON type: Unreal's string values also answer TryGetBool.
+		const FString Key(KV.Key);
+		switch (KV.Value->Type)
+		{
+		case EJson::Number: Params.Add(Key, (float)KV.Value->AsNumber()); break;
+		case EJson::Boolean: Params.Add(Key, KV.Value->AsBool() ? 1.f : 0.f); break;
+		case EJson::String: if (Key == TEXT("light.state")) LightState = KV.Value->AsString(); break;
+		default: break;
+		}
 	}
 }
 
@@ -462,8 +466,25 @@ void ALSDriver::SetCVar(const TCHAR* Name, float Value)
 void ALSDriver::ApplyRender(bool bIdle)
 {
 	if (!Params.Contains(TEXT("render.max_fps"))) return;   // not connected yet
-	SetCVar(TEXT("t.MaxFPS"), bIdle ? Num(TEXT("render.idle_fps"), 20) : Num(TEXT("render.max_fps"), 120));
-	SetCVar(TEXT("r.ScreenPercentage"), Num(TEXT("render.screen_percentage"), 50));
-	SetCVar(TEXT("r.Lumen.Reflections.DownsampleFactor"), Num(TEXT("render.reflection_downsample"), 1));
-	SetCVar(TEXT("r.MegaLights.Allow"), Num(TEXT("render.megalights"), 1));
+	// Registry lever -> console variable (registry/params.toml, group "render").
+	static const TPair<const TCHAR*, const TCHAR*> Levers[] = {
+		{TEXT("render.tsr_history"), TEXT("r.TSR.History.ScreenPercentage")},
+		{TEXT("render.reflection_max_roughness"), TEXT("r.Lumen.Reflections.MaxRoughnessToTrace")},
+		{TEXT("render.reflection_hit_lighting"), TEXT("r.Lumen.HardwareRayTracing.LightingMode")},
+		{TEXT("render.gi_downsample"), TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor")},
+		{TEXT("render.shadow_samples"), TEXT("r.MegaLights.NumSamplesPerPixel")},
+		{TEXT("render.bloom_quality"), TEXT("r.BloomQuality")},
+		{TEXT("render.motion_blur_quality"), TEXT("r.MotionBlurQuality")},
+		{TEXT("render.fsr"), TEXT("r.FidelityFX.FSR.Enabled")},           // overrides screen percentage
+		{TEXT("render.fsr_mode"), TEXT("r.FidelityFX.FSR.QualityMode")},
+		{TEXT("render.frame_generation"), TEXT("r.FidelityFX.FI.Enabled")},
+	};
+	SetCVar(TEXT("t.MaxFPS"), bIdle ? Num(TEXT("render.idle_fps"), 20) : Num(TEXT("render.max_fps"), 60));
+	// Internal resolution: FSR's mode sets it when FSR is on (its scale
+	// factors), otherwise render.screen_percentage.
+	static const float FsrScale[] = {1.f, 1.5f, 1.7f, 2.f, 3.f};
+	const bool bFsr = Num(TEXT("render.fsr"), 0) > 0.5f;
+	SetCVar(TEXT("r.ScreenPercentage"), bFsr ? 100.f / FsrScale[FMath::Clamp((int32)Num(TEXT("render.fsr_mode"), 3), 0, 4)] : Num(TEXT("render.screen_percentage"), 50));
+	for (const auto& L : Levers)
+		if (const float* V = Params.Find(L.Key)) SetCVar(L.Value, *V);
 }

@@ -2846,7 +2846,7 @@ type = "int"
 min = 24
 max = 240
 step = 1
-default = 120
+default = 60
 unit = "fps"
 preset = false
 
@@ -2877,23 +2877,119 @@ unit = "%"
 preset = false
 
 [[param]]
-id = "render.reflection_downsample"
-label = "Ray-traced reflection downsample"
+id = "render.tsr_history"
+label = "Upscaler history resolution"
 group = "render"
 scope = "global"
 type = "int"
-min = 1
-max = 4
-step = 1
-default = 1
-unit = "x"
+min = 100
+max = 200
+step = 100
+default = 200
+unit = "%"
 preset = false
 
 [[param]]
-id = "render.megalights"
-label = "MegaLights (many shadowed lights)"
+id = "render.reflection_max_roughness"
+label = "Roughest surface with ray-traced reflections"
+group = "render"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.05
+default = 0.4
+unit = ""
+preset = false
+
+[[param]]
+id = "render.gi_downsample"
+label = "Global illumination probe spacing"
+group = "render"
+scope = "global"
+type = "int"
+min = 8
+max = 64
+step = 8
+default = 16
+unit = "px"
+preset = false
+
+[[param]]
+id = "render.shadow_samples"
+label = "Glow shadow samples per pixel"
+group = "render"
+scope = "global"
+type = "int"
+min = 2
+max = 4
+step = 2
+default = 4
+unit = ""
+preset = false
+
+[[param]]
+id = "render.bloom_quality"
+label = "Bloom quality"
+group = "render"
+scope = "global"
+type = "int"
+min = 0
+max = 5
+step = 1
+default = 5
+unit = ""
+preset = false
+
+[[param]]
+id = "render.motion_blur_quality"
+label = "Motion blur quality"
+group = "render"
+scope = "global"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 4
+unit = ""
+preset = false
+
+[[param]]
+id = "render.reflection_hit_lighting"
+label = "Reflections lit at the hit (sharp reflected screen and ring)"
 group = "render"
 scope = "global"
 type = "bool"
 default = true
+preset = false
+
+[[param]]
+id = "render.fsr"
+label = "AMD FSR upscaling (FSR 4 on Radeon RX 9000 and newer; otherwise TSR)"
+group = "render"
+scope = "global"
+type = "bool"
+default = true
+preset = false
+
+[[param]]
+id = "render.fsr_mode"
+label = "FSR mode (0 native AA, 1 quality 1.5x, 2 balanced 1.7x, 3 performance 2x, 4 ultra performance 3x)"
+group = "render"
+scope = "global"
+type = "int"
+min = 0
+max = 4
+step = 1
+default = 3
+unit = ""
+preset = false
+
+[[param]]
+id = "render.frame_generation"
+label = "AMD frame generation (in-between frames; can add artifacts)"
+group = "render"
+scope = "global"
+type = "bool"
+default = false
 preset = false
