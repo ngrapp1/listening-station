@@ -35,6 +35,8 @@ eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 if not unreal.EditorAssetLibrary.does_asset_exist("/Game/Plate"):
     les.new_level("/Game/Plate")
+elif unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world().get_path_name() != "/Game/Plate.Plate":
+    les.load_level("/Game/Plate")           # always the TV scene's own level, never whatever is open
 for a in eas.get_all_level_actors():
     if TAG in [str(t) for t in a.tags] or a.get_class().get_name() in ("DirectionalLight", "SkyLight", "SkyAtmosphere", "ExponentialHeightFog", "VolumetricCloud"):
         eas.destroy_actor(a)
@@ -69,12 +71,32 @@ for g, c, z in (("platter", PLATTER_C, PLINTH_H), ("arm", PIVOT_C, PLINTH_H), ("
     p = spawn(unreal.StaticMeshActor, U(*c, z), label="pivot_" + g)
     p.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     pivots[g] = p
-for path in unreal.EditorAssetLibrary.list_assets(MESHES):
+# Groups rebuilt in the model pass (design/plate_model.py, imported by
+# unreal/scripts/review.py into /Game/Parts/<group>) replace the old meshes:
+# their vertices are relative to the group's pivot, their materials come from
+# the library (unreal/scripts/materials.py).
+EAL = unreal.EditorAssetLibrary
+rebuilt = {g for g in pivots if EAL.does_directory_exist(f"/Game/Parts/{g}")}
+for path in EAL.list_assets(MESHES):
     name = path.split(".")[-1]
     g = name.split("__")[0]
+    if g in rebuilt:
+        continue
     a = mesh_actor(path, name, movable=g != "fixed")
     if g in pivots:
         a.attach_to_actor(pivots[g], "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD)
+for g in rebuilt:
+    for path in EAL.list_assets(f"/Game/Parts/{g}", recursive=True):
+        sm = EAL.load_asset(path)
+        if not isinstance(sm, unreal.StaticMesh):
+            continue
+        a = mesh_actor(path, sm.get_name(), movable=True)
+        a.set_actor_location(pivots[g].get_actor_location(), False, False)
+        a.attach_to_actor(pivots[g], "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD)
+        mi = f"/Game/Library/MI_{sm.get_name().split('__', 1)[-1]}"
+        if EAL.does_asset_exist(mi):
+            for i in range(sm.get_num_sections(0)):
+                a.static_mesh_component.set_material(i, EAL.load_asset(mi))
 pivots["arm"].set_actor_rotation(unreal.Rotator(0, 0, -ARM_DEG), False)
 
 # Emitters: the state's emission (Blender strength x EMISSIVE_SCALE).
