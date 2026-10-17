@@ -6,6 +6,7 @@
 import bpy
 from mathutils import Vector
 
+CHORD_MM = 0.2        # no curve segment longer than about one 4K pixel at the TV framing
 exec(open(r"C:/dev/listening-station/design/instrument_model.py", encoding="utf-8").read())
 OUT = r"C:/dev/listening-station/unreal/plate.glb"
 # Moving parts: group -> pivot object (origin) and members.

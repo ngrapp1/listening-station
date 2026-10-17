@@ -132,4 +132,11 @@ private:
 	void ToggleLight();
 	void SaveFrame();
 	void SendCmd(const FString& Json);
+
+	// Live measurements for the engine (the web face's "stats" command): frame
+	// and GPU times over the last second.
+	TArray<float> FrameMs, GpuMs;
+	float StatsClock = 0.f;
+	int64 StatFrames = 0, StatDropped = 0;
+	void ReportStats(float Dt);
 };

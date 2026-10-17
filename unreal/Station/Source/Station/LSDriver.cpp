@@ -18,6 +18,9 @@
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
 #include "IWebSocket.h"
+#include "RHI.h"
+#include "UnrealClient.h"
+#include "Engine/GameViewportClient.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -362,6 +365,8 @@ void ALSDriver::Tick(float Dt)
 		&& FMath::Abs(ArmV) < 1e-3f && FMath::Abs(LightWant - LightX) < 1e-3f && Meter < 1e-3f;
 	ApplyRender(bSettled);
 
+	ReportStats(Dt);
+
 	// Screen: the dot matrix, and the light it throws in proportion to its lit dots.
 	DrawScreen(Dt);
 	const float Dots = Mix(DotsStrength);
@@ -566,4 +571,26 @@ void ALSDriver::ToggleLight()
 void ALSDriver::SaveFrame()
 {
 	SendCmd(FString::Printf(TEXT("{\"cmd\":\"screenshot\",\"req\":%d,\"source\":\"face\"}"), NextReq++));
+}
+
+void ALSDriver::ReportStats(float Dt)
+{
+	const float Cap = Num(TEXT("render.max_fps"), 60);
+	FrameMs.Add(Dt * 1000.f);
+	GpuMs.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
+	StatFrames++;
+	if (Dt * 1000.f > 1.5f * 1000.f / Cap) StatDropped++;
+	if ((StatsClock += Dt) < 1.f || FrameMs.Num() < 2) return;
+	FrameMs.Sort();
+	GpuMs.Sort();
+	const float P50 = FrameMs[FrameMs.Num() / 2], P999 = FrameMs[FMath::Min(FrameMs.Num() - 1, (int32)(FrameMs.Num() * 0.999f))];
+	FIntPoint Size(0, 0);
+	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport) Size = GEngine->GameViewport->Viewport->GetSizeXY();
+	const bool bFsr = Num(TEXT("render.fsr"), 0) > 0.5f;
+	SendCmd(FString::Printf(TEXT("{\"cmd\":\"stats\",\"req\":%d,\"fps\":%.2f,\"p50\":%.3f,\"p999\":%.3f,\"frames\":%lld,\"dropped\":%lld,\"renderer\":\"unreal\",\"output\":\"%s %d%%\",\"width\":%d,\"height\":%d,\"gpu_p50\":%.3f,\"gpu_max\":%.3f}"),
+		NextReq++, 1000.f / P50, P50, P999, StatFrames, StatDropped, bFsr ? TEXT("FSR 4") : TEXT("TSR"),
+		FMath::RoundToInt(Applied.FindRef(TEXT("r.ScreenPercentage"))), Size.X, Size.Y, GpuMs[GpuMs.Num() / 2], GpuMs.Last()));
+	FrameMs.Reset();
+	GpuMs.Reset();
+	StatsClock = 0;
 }

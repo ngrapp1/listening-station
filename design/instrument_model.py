@@ -10,6 +10,15 @@ import bpy
 from mathutils import Matrix, Vector
 
 MM = 0.001
+# Curve resolution: None keeps each helper's fixed segment count (the web
+# face's glTF); a length in mm sets the longest segment a curve may have
+# (design/unreal_export.py sets it to about one 4K pixel, 0.2 mm).
+CHORD_MM = globals().get("CHORD_MM")
+
+
+def seg(arc_mm, n):
+    """Segments for an arc of arc_mm: n, or enough that none exceeds CHORD_MM."""
+    return n if not CHORD_MM else max(n, math.ceil(arc_mm / CHORD_MM))
 
 # ------------------------------------------------------------------ layout
 # Plinth: x to the right, y away from the viewer (top of the screen), z up.
@@ -188,7 +197,7 @@ def rounded_box(name, x0, y0, x1, y1, z0, z1, r, mat, edge=0.8):
     bm = bmesh.new()
     r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
     pts = []
-    steps = 16
+    steps = seg(math.pi / 2 * r, 16)
     for cx, cy, a0 in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)):
         for i in range(steps + 1):
             a = math.radians(a0 + 90 * i / steps)
@@ -205,6 +214,8 @@ def rounded_box(name, x0, y0, x1, y1, z0, z1, r, mat, edge=0.8):
     obj = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(obj)
     link(obj, mat)
+    for p in me.polygons:          # the curved side walls shade smooth; top and bottom stay flat
+        p.use_smooth = abs(p.normal.z) < 0.5
     bevel(obj, edge, segments=3)
     return obj
 
@@ -222,7 +233,7 @@ def rounded_ring(name, x0, y0, x1, y1, inset, z0, z1, r, mat, edge=0.6):
 
 
 def cylinder(name, c, d, z0, z1, mat, edge=0.4, verts=192, parent=None):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=d / 2 * MM, depth=(z1 - z0) * MM, location=P(c[0], c[1], (z0 + z1) / 2))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=seg(math.pi * d, verts), radius=d / 2 * MM, depth=(z1 - z0) * MM, location=P(c[0], c[1], (z0 + z1) / 2))
     obj = bpy.context.active_object
     obj.name = name
     link(obj, mat, parent)
@@ -270,8 +281,10 @@ def tube_curve(name, pts_mm, z, radius, mat):
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "3D"
     curve.bevel_depth = radius * MM
-    curve.bevel_resolution = 8
+    curve.bevel_resolution = seg(math.pi / 2 * radius, 8)
     curve.use_fill_caps = True
+    span = max(math.dist(a, b) for a, b in zip(pts_mm, pts_mm[1:])) if len(pts_mm) > 1 else 0
+    curve.resolution_u = seg(1.6 * span, 12)      # a Bezier span is longer than its chord
     sp = curve.splines.new("BEZIER")
     sp.bezier_points.add(len(pts_mm) - 1)
     for bp, (x, y) in zip(sp.bezier_points, pts_mm):
@@ -348,7 +361,7 @@ def jewel(name, c, d, dome_mat, panel, bezel_mat, floor_mat):
     pocket(panel, name + "_pocket", cylinder(name + "_cut", c, d + 8, top - 3, top + 1, floor_mat, edge=0))
     cylinder(name + "_floor", c, d + 8, top - 3.2, top - 2.8, floor_mat, edge=0)
     ring(name + "_bezel", c, d + 6, d, top - 2.8, top + 0.6, bezel_mat, edge=0.4)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=d / 2 * MM, location=P(c[0], c[1], top - 1.5))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg(math.pi * d, 96), ring_count=seg(math.pi * d, 96) // 2, radius=d / 2 * MM, location=P(c[0], c[1], top - 1.5))
     dome = bpy.context.active_object
     dome.name = name
     dome.scale.z = 0.42
@@ -371,7 +384,7 @@ def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=r * MM, depth=core * MM, location=P(x0 + r + core / 2, cy_, zc), rotation=(0, math.pi / 2, 0))
     shell = [bpy.context.active_object]
     for ex in (x0 + r, x1 - r):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=r * MM, location=P(ex, cy_, zc))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg(2 * math.pi * r, 96), ring_count=seg(2 * math.pi * r, 96) // 2, radius=r * MM, location=P(ex, cy_, zc))
         shell.append(bpy.context.active_object)
     shell[0].name = "capsule"
     # The gel, a rig the app drives: "gel_level" sits at the left end; the
@@ -380,7 +393,7 @@ def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
     rig = empty("gel_level", (x0 + r, cy_), zc)
     rig["core_mm"] = core
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=96, radius1=gr * MM, radius2=gr * MM, depth=core * MM,
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg(2 * math.pi * gr, 96), radius1=gr * MM, radius2=gr * MM, depth=core * MM,
                           matrix=Matrix.Translation((core / 2 * MM, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
     me = bpy.data.meshes.new("gel_body")
     bm.to_mesh(me)
@@ -391,7 +404,7 @@ def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
     body.scale.x = LEVEL
     gel = [body]
     for nm, dx in (("gel_cap_l", 0.0), ("gel_cap_r", core * LEVEL)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=gr * MM, location=P(x0 + r + dx, cy_, zc))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg(2 * math.pi * gr, 96), ring_count=seg(2 * math.pi * gr, 96) // 2, radius=gr * MM, location=P(x0 + r + dx, cy_, zc))
         o = bpy.context.active_object
         o.name = nm
         gel.append(o)
@@ -465,6 +478,7 @@ def lathe(name, profile, c, z0, mat, steps=512):
     verts = [bm.verts.new((r * MM, 0.0, h * MM)) for r, h in profile]
     for a, b in zip(verts, verts[1:]):
         bm.edges.new((a, b))
+    steps = seg(2 * math.pi * max(r for r, _ in profile), steps)
     bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=steps, use_merge=True)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
