@@ -169,7 +169,7 @@ ${e}`;
   resize();
 
   // Keys on the face: S saves a reference frame (full resolution, look
-  // embedded); L switches Lit and Night; F or F11 (or a double-click) enters
+  // embedded); L switches Lit and Night; F (or a double-click) enters
   // or leaves full screen; Esc leaves it.
   const fullscreen = async (want?: boolean) => {
     if (transport.kind === "tauri") {
@@ -184,7 +184,7 @@ ${e}`;
     const k = e.key.toLowerCase();
     if (k === "s") transport.cmd({ cmd: "screenshot" }).catch(warn);
     else if (k === "l") transport.cmd({ cmd: "set", id: "light.state", value: params.values["light.state"] === "lit" ? "night" : "lit" }).catch(warn);
-    else if (k === "f" || e.key === "F11") {
+    else if (k === "f") {
       e.preventDefault();
       fullscreen().catch(warn);
     } else if (e.key === "Escape") fullscreen(false).catch(warn);
