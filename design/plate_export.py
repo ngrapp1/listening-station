@@ -1,5 +1,6 @@
 # Export rebuilt Plate groups for Unreal: one mesh per material per group
-# ("platter__vinyl"), origin at the group's pivot, to unreal/parts/<group>.glb.
+# ("platter__vinyl"), vertices relative to the group's pivot, to
+# unreal/parts/<group>.glb (Unreal places each group at its pivot).
 #   blender -b --python design/plate_export.py -- platter [arm ...]
 import os
 import sys
@@ -18,9 +19,25 @@ for g in groups:
         bpy.data.objects.remove(o, do_unlink=True)
     res = GROUPS[g]()
     pivot = Vector(res["pivot"]) * MM
-    by_mat = {}
+    # one material per object: split parts that carry several
+    parts = []
     for o in res["parts"]:
-        by_mat.setdefault(o.data.materials[0].name, []).append(o)
+        if len(o.data.materials) > 1:
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.separate(type="MATERIAL")
+            bpy.ops.object.mode_set(mode="OBJECT")
+            parts += list(bpy.context.selected_objects)
+        else:
+            parts.append(o)
+    by_mat = {}
+    for o in parts:
+        m = o.material_slots[o.data.polygons[0].material_index].material
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.material_slot_remove_unused()
+        by_mat.setdefault(m.name, []).append(o)
     keep = []
     for m, objs in by_mat.items():
         bpy.ops.object.select_all(action="DESELECT")
@@ -31,8 +48,9 @@ for g in groups:
             bpy.ops.object.join()
         o = bpy.context.view_layer.objects.active
         o.name = o.data.name = f"{g}__{m}"
+        # vertices relative to the group's pivot, object at the origin: Unreal
+        # bakes node transforms into meshes, so the pivot must be in the data
         o.data.transform(Matrix.Translation(-pivot))
-        o.location = pivot
         keep.append(o)
     bpy.ops.object.select_all(action="DESELECT")
     for o in keep:

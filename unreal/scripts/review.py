@@ -3,7 +3,7 @@
 # TV scene's key light, assigns library materials by name, and renders
 # close-up stills through Movie Render Queue (temporal samples: clean, no
 # single-frame noise) to design/renders/review/<GROUP>_<camera>.png.
-#   python unreal/scripts/ue.py "GROUP='platter'; PIVOT=(-130,2,46)" unreal/scripts/review.py
+#   python unreal/scripts/ue.py "GROUP='platter'; CAMS={...}" unreal/scripts/review.py
 import math
 import time
 
@@ -11,7 +11,6 @@ import unreal
 
 G = globals()
 GROUP = G["GROUP"]
-PIVOT = G.get("PIVOT", (0, 0, 0))          # the group's pivot, model mm (origin at the plinth centre)
 CAMS = G.get("CAMS")                       # {name: ((x, y, z) cm, (pitch, yaw) deg, focal mm)}, around the pivot
 OUT = r"C:/dev/listening-station/design/renders/review"
 TAG = "review"
@@ -48,8 +47,8 @@ def spawn(cls, loc=None, rot=None, label=""):
     return a
 
 
-# Model mm -> Unreal cm (y flips: Unreal is left-handed); pivot to the origin.
-off = unreal.Vector(-PIVOT[0] / 10, PIVOT[1] / 10, -PIVOT[2] / 10)
+# Meshes are relative to the group's pivot, which sits at the stage's origin.
+off = unreal.Vector()
 for p in meshes:
     sm = EAL.load_asset(p)
     a = spawn(unreal.StaticMeshActor, off, label=sm.get_name())

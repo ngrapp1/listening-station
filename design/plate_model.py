@@ -58,6 +58,26 @@ def disc_profile(r, z0, z1, top_r=0.0, bottom_r=0.0):
     return p
 
 
+# ---------------------------------------------------------------- record
+
+RUN_OUT_W = 2.5          # smooth run-out band inside the groove (mm); one track per record (owner, 17 October 2026)
+GROOVED, SMOOTH = 0, 1   # record material slots: vinyl (the groove, its detail in the material), vinyl_land
+
+
+def record_profile():
+    """The record's section (radius, height, slot): RECORD_PROFILE (spindle
+    hole, label area, groove field, edge bead) with one continuous groove
+    (the record is the current track) and a smooth run-out band before the
+    label. Slot applies to the segment starting at each point."""
+    (r_in, z_in), (r_out, z_out) = RECORD_PROFILE[5], RECORD_PROFILE[6]    # groove field ends (60, 146)
+    zf = lambda r: z_in + (z_out - z_in) * (r - r_in) / (r_out - r_in)
+    pts = [(r, z, SMOOTH) for r, z in RECORD_PROFILE[:6]]                   # hole, label area, slope to the field
+    pts.append((r_in + RUN_OUT_W, zf(r_in + RUN_OUT_W), GROOVED))
+    pts += [(r, z, SMOOTH) for r, z in RECORD_PROFILE[6:]]                  # lead-in edge, bead, bottom
+    pts.append((RECORD_PROFILE[0][0], RECORD_PROFILE[0][1], SMOOTH))
+    return pts
+
+
 # ---------------------------------------------------------------- platter
 
 def build_platter():
@@ -77,8 +97,8 @@ def build_platter():
     mat_z0, mat_z1 = plat_z1, plat_z1 + 1.5
     parts.append(revolved("mat", disc_profile(RECORD_D / 2 - 2, mat_z0, mat_z1, top_r=0.3), cx, cy, mat("rubber", (0.05, 0.05, 0.05), 0.0, 0.8)))
     rec_z = mat_z1
-    parts.append(revolved("record", [(r, rec_z + z) for r, z in RECORD_PROFILE] + [(RECORD_PROFILE[0][0], rec_z + RECORD_PROFILE[0][1])], cx, cy,
-                          mat("vinyl", (0.008, 0.008, 0.008), 0.0, 0.32)))
+    parts.append(revolved("record", [(r, rec_z + z, slot) for r, z, slot in record_profile()], cx, cy,
+                          [mat("vinyl", (0.008, 0.008, 0.008), 0.0, 0.35), mat("vinyl_land", (0.008, 0.008, 0.008), 0.0, 0.08)]))
     lab_z = rec_z + 1.9
     parts.append(revolved("label", disc_profile(LABEL_D / 2, lab_z, lab_z + 0.08), cx, cy, mat("label_print", image="rd_tt_label.png"),
                           uv_box=(cx - LABEL_D / 2, cy - LABEL_D / 2, cx + LABEL_D / 2, cy + LABEL_D / 2)))
