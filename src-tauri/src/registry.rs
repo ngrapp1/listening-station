@@ -8,6 +8,11 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
 pub const REGISTRY_TOML: &str = include_str!("../../registry/params.toml");
+/// Graphics tiers (registry/graphics.toml): `render.quality` options, each a
+/// full set of `render.*` lever values.
+pub const GRAPHICS_TOML: &str = include_str!("../../registry/graphics.toml");
+pub const QUALITY: &str = "render.quality";
+pub const CUSTOM: &str = "custom";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -63,11 +68,45 @@ pub struct Registry {
     pub params: Vec<ParamDef>,
     #[serde(skip)]
     index: BTreeMap<String, usize>,
+    /// Graphics tier name -> lever values (normalised).
+    pub tiers: BTreeMap<String, BTreeMap<String, Value>>,
 }
 
 impl Registry {
     pub fn load() -> Result<Self, String> {
-        Self::parse(REGISTRY_TOML)
+        Self::parse(REGISTRY_TOML)?.with_tiers(GRAPHICS_TOML)
+    }
+
+    /// Attach the graphics tiers: each a `render.quality` option (other than
+    /// custom) naming the same set of known levers.
+    pub fn with_tiers(mut self, src: &str) -> Result<Self, String> {
+        let file: toml::Table = toml::from_str(src).map_err(|e| format!("graphics.toml: {e}"))?;
+        let opts = self.get(QUALITY).and_then(|d| d.options.clone()).ok_or(format!("graphics.toml: no {QUALITY} enum"))?;
+        let tiers = file.get("tier").and_then(|t| t.as_table()).ok_or("graphics.toml: no [tier.*] tables")?;
+        for (name, t) in tiers {
+            if name == CUSTOM || !opts.contains(name) {
+                return Err(format!("graphics.toml: tier {name} is not a {QUALITY} option"));
+            }
+            let t = t.as_table().ok_or(format!("graphics.toml: tier {name} is not a table"))?;
+            let mut vals = BTreeMap::new();
+            for (id, v) in t.iter().filter(|(k, _)| *k != "label") {
+                let json = serde_json::to_value(v).map_err(|e| e.to_string())?;
+                let nv = self.normalize(id, &json).ok_or(format!("graphics.toml: {name}: bad lever {id}"))?;
+                vals.insert(id.clone(), nv);
+            }
+            if let Some(first) = self.tiers.values().next() {
+                if first.keys().ne(vals.keys()) {
+                    return Err(format!("graphics.toml: tier {name} names different levers"));
+                }
+            }
+            self.tiers.insert(name.clone(), vals);
+        }
+        for o in opts.iter().filter(|o| *o != CUSTOM) {
+            if !self.tiers.contains_key(o) {
+                return Err(format!("graphics.toml: no tier for {QUALITY} option {o}"));
+            }
+        }
+        Ok(self)
     }
 
     pub fn parse(src: &str) -> Result<Self, String> {
@@ -109,7 +148,7 @@ impl Registry {
                 }
             }
         }
-        Ok(Registry { groups: file.group, params: file.param, index })
+        Ok(Registry { groups: file.group, params: file.param, index, tiers: BTreeMap::new() })
     }
 
     pub fn get(&self, id: &str) -> Option<&ParamDef> {
@@ -181,6 +220,23 @@ impl Registry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn defaults_are_the_balanced_tier() {
+        let r = Registry::load().expect("registry parses");
+        let d = r.defaults();
+        for (id, v) in &r.tiers["balanced"] {
+            assert_eq!(d.get(id), Some(v), "{id}: default differs from the balanced tier");
+        }
+        assert_eq!(d.get(QUALITY), Some(&Value::from("balanced")));
+    }
+
+    #[test]
+    fn tiers_reject_unknown_levers() {
+        let r = Registry::parse(REGISTRY_TOML).unwrap();
+        let bad = GRAPHICS_TOML.replacen("\"render.max_fps\" = 30", "\"render.nope\" = 30", 1);
+        assert!(r.with_tiers(&bad).is_err());
+    }
 
     #[test]
     fn shipped_registry_is_valid() {

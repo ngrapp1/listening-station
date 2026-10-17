@@ -315,8 +315,15 @@ impl AppCore {
             "set" => {
                 let id = need("id")?;
                 let v = c.get("value").ok_or("set: missing value")?;
-                let nv = self.store.lock().unwrap().set(&id, v).ok_or(format!("set: bad id or value for {id}"))?;
-                self.publish_params([(id, nv.clone())].into_iter().collect());
+                let (nv, changed) = {
+                    let mut st = self.store.lock().unwrap();
+                    let mut changed = st.set_with_tiers(&id, v).ok_or(format!("set: bad id or value for {id}"))?;
+                    let nv = st.values().get(&id).cloned().unwrap_or_default();
+                    // Always published, changed or not (the face acknowledges each set).
+                    changed.entry(id.clone()).or_insert_with(|| nv.clone());
+                    (nv, changed)
+                };
+                self.publish_params(changed);
                 self.publish_state();
                 Ok(nv)
             }

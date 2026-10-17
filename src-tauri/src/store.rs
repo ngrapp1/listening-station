@@ -221,6 +221,27 @@ impl ParamStore {
     }
 
     /// Apply a map of values (unknown ids ignored). Returns what changed.
+    /// `set`, plus the graphics tiers: choosing a tier in `render.quality`
+    /// sets its levers; moving a lever by hand makes the quality "custom".
+    /// Returns every value that changed.
+    pub fn set_with_tiers(&mut self, id: &str, v: &Value) -> Option<Values> {
+        use crate::registry::{CUSTOM, QUALITY};
+        let before = self.values.get(id).cloned();
+        let nv = self.set(id, v)?;
+        let mut changed = Values::new();
+        if before.as_ref() != Some(&nv) {
+            changed.insert(id.to_string(), nv.clone());
+        }
+        if id == QUALITY {
+            if let Some(t) = nv.as_str().and_then(|n| self.reg.tiers.get(n)).cloned() {
+                changed.extend(self.apply(&t));
+            }
+        } else if before.as_ref() != Some(&nv) && self.reg.tiers.values().next().is_some_and(|t| t.contains_key(id)) {
+            changed.extend(self.apply(&[(QUALITY.to_string(), Value::from(CUSTOM))].into_iter().collect()));
+        }
+        Some(changed)
+    }
+
     pub fn apply(&mut self, vals: &Values) -> Values {
         let mut changed = Values::new();
         for (id, v) in vals {
@@ -379,6 +400,22 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ls-store-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         d
+    }
+
+    #[test]
+    fn graphics_tiers_set_levers_and_hand_edits_go_custom() {
+        let dir = tmpdir("tiers");
+        let reg = Arc::new(Registry::load().unwrap());
+        let mut st = ParamStore::open(reg, &dir, "debug");
+        use serde_json::json;
+        let ch = st.set_with_tiers("render.quality", &json!("efficient")).unwrap();
+        assert_eq!(ch.get("render.max_fps"), Some(&json!(30)));
+        assert_eq!(st.values()["render.fsr_mode"], json!(4));
+        let ch = st.set_with_tiers("render.max_fps", &json!(45)).unwrap();
+        assert_eq!(ch.get("render.quality"), Some(&json!("custom")));
+        let ch = st.set_with_tiers("render.quality", &json!("balanced")).unwrap();
+        assert_eq!(ch.get("render.max_fps"), Some(&json!(60)));
+        assert_eq!(st.values()["render.quality"], json!("balanced"));
     }
 
     #[test]

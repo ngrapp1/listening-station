@@ -3006,3 +3006,13 @@ step = 1
 default = 3
 unit = ""
 preset = false
+
+[[param]]
+id = "render.quality"
+label = "Graphics quality (sets the levers below; registry/graphics.toml)"
+group = "render"
+scope = "global"
+type = "enum"
+options = ["efficient", "balanced", "high_refresh", "cinematic", "custom"]
+default = "balanced"
+preset = false
