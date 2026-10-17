@@ -39,3 +39,4 @@ unreal/Station/Source/**/*.generated.*
 unreal/Station/Packaged/
 unreal/Station/Plugins/FSR/
 unreal/Station/Build/
+unreal/parts/
