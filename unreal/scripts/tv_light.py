@@ -13,10 +13,9 @@ acts = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
 for label, a in acts.items():
     if label.startswith("variant_"):
         eas.destroy_actor(a)
-key = acts["key"].light_component
-key.set_editor_property("source_width", 160.0)
-key.set_editor_property("source_height", 160.0)
-key.set_editor_property("attenuation_radius", 1000.0)
+# ponytail: variants written for the old single rect key; on the two-point key
+# only the cvar tests (CVARS) and new variants apply.
+key = acts["key"].light_component if "key" in acts else None
 C = unreal.Vector(-13.0, -0.2, 6.0)                  # record centre, cm
 
 

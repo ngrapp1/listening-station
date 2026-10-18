@@ -39,7 +39,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> RingMesh;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> FrostMesh;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> Dome;
-	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> KeyLight;
+	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> KeyLights;      // placed round KeyCentre from light.key_*
+	UPROPERTY(EditAnywhere, Category = "Parts") FVector KeyCentre = FVector::ZeroVector;   // the record centre, cm
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RingLights;

@@ -10,10 +10,9 @@ PLINTH_W, PLINTH_D, PLINTH_H = 640.0, 384.0, 46.0
 PLATTER_C, PIVOT_C, DIAL_C = (190.0, 194.0), (420.0, 318.0), (555.0, 150.0)
 SCREEN_H = 0.86                       # plinth height share of the screen (registry instrument.height)
 CAM_DIST = 1000.0                     # cm: a long lens, near orthographic
-KEY_AZ, KEY_EL, KEY_DIST = -125.0, 45.0, 110.0
 RING_RGB = (1.0, 0.42, 0.12)
 STATES = {  # as design/instrument_model.py
-    "lit": dict(key=22.0, world=0.6, ring=3.0, ring_rgb=(1.0, 0.97, 0.92), dots=2.0, gel=0.3),
+    "lit": dict(key=10.0, world=0.6, ring=3.0, ring_rgb=(1.0, 0.97, 0.92), dots=2.0, gel=0.3),
     "night": dict(key=0.0, world=1.0, ring=14.0, ring_rgb=RING_RGB, dots=4.0, gel=3.0),
 }
 G = globals()
@@ -199,18 +198,20 @@ sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
 sky.light_component.set_editor_property("real_time_capture", False)
 sky.light_component.recapture_sky()
 
-az, el = math.radians(KEY_AZ), math.radians(KEY_EL)
-kp = unreal.Vector(math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)) * KEY_DIST
-key = spawn(unreal.RectLight, kp, unreal.MathLibrary.find_look_at_rotation(kp, unreal.Vector()), "key")
-lc = key.light_component
-lc.set_mobility(unreal.ComponentMobility.MOVABLE)
-lc.set_editor_property("source_width", 160.0)
-lc.set_editor_property("source_height", 160.0)
-lc.set_editor_property("barn_door_angle", 90.0)
-lc.set_editor_property("attenuation_radius", 1000.0)
-lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-lc.set_editor_property("intensity", s["key"] * KEY_SCALE)
-lc.set_visibility(s["key"] > 0)
+# Key: two soft point lights round the record (owner, 18 October 2026: the
+# single 1.6 m soft key smeared the record grey; small sources draw its
+# bowtie). The driver places them live from light.key_*; these are the defaults.
+KEY_CENTRE = unreal.Vector(-13.0, -0.2, 6.0)      # record centre, cm
+for name, az in (("key_l", -150.0), ("key_r", -30.0)):
+    a, e = math.radians(az), math.radians(35.0)
+    kp = KEY_CENTRE + unreal.Vector(math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)) * 80.0
+    key = spawn(unreal.PointLight, kp, None, name)
+    lc = key.light_component
+    lc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in (("intensity_units", unreal.LightUnits.CANDELAS), ("intensity", s["key"] * KEY_SCALE), ("source_radius", 20.0),
+                 ("attenuation_radius", 1000.0)):
+        lc.set_editor_property(k, v)
+    lc.set_visibility(s["key"] > 0)
 
 # Camera: straight down, screen up = plinth +y, the plinth SCREEN_H of the height.
 half_w = PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10
@@ -246,7 +247,7 @@ if DRIVER:
     for k, v in (("camera", by["tv_camera"]), ("framing_half_width_cm", PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
                  ("gel_cap_pivot", by["pivot_gel_cap_r"]), ("gel_meshes", [by[n] for n in by if n.startswith("gel_")]),
                  ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
-                 ("dome", by["studio_dome"]), ("key_light", by["key"]), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
+                 ("dome", by["studio_dome"]), ("key_lights", [by["key_l"], by["key_r"]]), ("key_centre", KEY_CENTRE), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
                  ("ring_lights", [by[n] for n in sorted(by) if n.startswith("glow_ring_")]),
                  ("record_meshes", [by[n] for n in by if n == "platter__vinyl"]),
                  ("plinth_d_mm", PLINTH_D), ("pivot_mm", unreal.Vector2D(*PIVOT_C)), ("spindle_mm", unreal.Vector2D(*PLATTER_C)),

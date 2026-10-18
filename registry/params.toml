@@ -2028,6 +2028,78 @@ unit = ""
 # light.azimuth_deg / elevation_deg and the night rim light's.
 
 [[param]]
+id = "light.key_azimuth_deg"
+label = "3D key lights: direction round the record (centre of the pair), degrees"
+group = "light"
+scope = "global"
+type = "float"
+min = -180.0
+max = 180.0
+step = 1.0
+default = -90.0
+unit = "°"
+
+[[param]]
+id = "light.key_separation_deg"
+label = "3D key lights: angle between the lights (their bowtie wedges)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 180.0
+step = 1.0
+default = 120.0
+unit = "°"
+
+[[param]]
+id = "light.key_elevation_deg"
+label = "3D key lights: height above the record (low = longer wedges, high = toward the TV axis)"
+group = "light"
+scope = "global"
+type = "float"
+min = 10.0
+max = 85.0
+step = 1.0
+default = 35.0
+unit = "°"
+
+[[param]]
+id = "light.key_distance_cm"
+label = "3D key lights: distance from the record centre"
+group = "light"
+scope = "global"
+type = "float"
+min = 30.0
+max = 250.0
+step = 1.0
+default = 80.0
+unit = "cm"
+
+[[param]]
+id = "light.key_size_cm"
+label = "3D key lights: source radius (small = crisp wedges and shadows, large = soft)"
+group = "light"
+scope = "global"
+type = "float"
+min = 1.0
+max = 80.0
+step = 0.5
+default = 20.0
+unit = "cm"
+
+[[param]]
+id = "light.key_gain"
+label = "3D key lights: strength (x the Lit value)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.05
+default = 1.0
+unit = "x"
+
+[[param]]
 id = "light.key_strength"
 label = "Key light strength (3D)"
 group = "light"

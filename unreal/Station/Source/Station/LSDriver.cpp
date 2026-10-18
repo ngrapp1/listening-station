@@ -384,7 +384,23 @@ void ALSDriver::Tick(float Dt)
 	if (FrostMat) FrostMat->SetScalarParameterValue(TEXT("Strength"), Ring * FrostShare), FrostMat->SetVectorParameterValue(TEXT("Color"), RingRgb);
 	for (AActor* A : RingLights)
 		if (ULightComponent* C = LightOf(A)) C->SetIntensity(Ring * RingLightShare * LightGain), C->SetLightColor(RingRgb);
-	if (ULightComponent* K = LightOf(KeyLight)) K->SetIntensity(Mix(KeyCd)), K->SetVisibility(L > 0.001f);
+	// Key lights: a few soft points round the record, sharing elevation and
+	// distance, spread either side of a centre azimuth (light.key_*). Small
+	// sources draw the record's radial bowtie; one huge key smeared it grey.
+	const int32 NK = KeyLights.Num();
+	const float KAz = Num(TEXT("light.key_azimuth_deg"), -90.f), KSep = Num(TEXT("light.key_separation_deg"), 120.f);
+	const float KEl = FMath::DegreesToRadians(Num(TEXT("light.key_elevation_deg"), 35.f)), KDist = Num(TEXT("light.key_distance_cm"), 80.f);
+	const float KSize = Num(TEXT("light.key_size_cm"), 20.f), KCd = Mix(KeyCd) * Num(TEXT("light.key_gain"), 1.f);
+	for (int32 i = 0; i < NK; ++i)
+	{
+		ULightComponent* K = LightOf(KeyLights[i]);
+		if (!K) continue;
+		const float Az = FMath::DegreesToRadians(KAz + (NK > 1 ? KSep * (i / float(NK - 1) - 0.5f) : 0.f));
+		const FVector P = KeyCentre + KDist * FVector(FMath::Cos(KEl) * FMath::Cos(Az), FMath::Cos(KEl) * FMath::Sin(Az), FMath::Sin(KEl));
+		if (!KeyLights[i]->GetActorLocation().Equals(P, 0.01f)) KeyLights[i]->SetActorLocation(P);
+		if (UPointLightComponent* PL = Cast<UPointLightComponent>(K); PL && PL->SourceRadius != KSize) PL->SetSourceRadius(KSize);
+		K->SetIntensity(KCd), K->SetVisibility(L > 0.001f);
+	}
 	if (DomeMat)
 	{
 		// room ambient from the registry (light.room_*), else the level's values
@@ -596,12 +612,16 @@ void ALSDriver::ApplyRender(bool bIdle)
 	// The key light's shadow path: MegaLights (sampled, suits many small
 	// lights) or the standard path, ray traced or shadow-mapped.
 	const int32 KeyShadow = (int32)Num(TEXT("render.key_shadow"), 0);
-	if (ULightComponent* K = LightOf(KeyLight); K && KeyShadow != AppliedKeyShadow)
+	if (KeyShadow != AppliedKeyShadow)
 	{
-		K->bAllowMegaLights = KeyShadow <= 1;
-		K->MegaLightsShadowMethod = KeyShadow == 1 ? EMegaLightsShadowMethod::VirtualShadowMap : EMegaLightsShadowMethod::Default;
-		K->CastRaytracedShadow = KeyShadow == 2 ? ECastRayTracedShadow::Enabled : KeyShadow == 3 ? ECastRayTracedShadow::Disabled : ECastRayTracedShadow::UseProjectSetting;
-		K->MarkRenderStateDirty();
+		for (AActor* A : KeyLights)
+			if (ULightComponent* K = LightOf(A))
+			{
+				K->bAllowMegaLights = KeyShadow <= 1;
+				K->MegaLightsShadowMethod = KeyShadow == 1 ? EMegaLightsShadowMethod::VirtualShadowMap : EMegaLightsShadowMethod::Default;
+				K->CastRaytracedShadow = KeyShadow == 2 ? ECastRayTracedShadow::Enabled : KeyShadow == 3 ? ECastRayTracedShadow::Disabled : ECastRayTracedShadow::UseProjectSetting;
+				K->MarkRenderStateDirty();
+			}
 		AppliedKeyShadow = KeyShadow;
 		UE_LOG(LogTemp, Log, TEXT("LS render key shadow = %d"), KeyShadow);
 	}
