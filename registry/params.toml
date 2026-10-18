@@ -3108,6 +3108,30 @@ default = 3.0
 unit = "px"
 
 [[param]]
+id = "instrument.groove_life"
+label = "Groove life: glints that ride round with the spinning record (groove walls vary with the music around the circle); 0 = perfectly round grooves"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.05
+default = 0.0
+unit = ""
+
+[[param]]
+id = "instrument.groove_life_freq"
+label = "Groove life detail: higher = smaller, more numerous glints"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.25
+max = 4.0
+step = 0.05
+default = 1.0
+unit = ""
+
+[[param]]
 id = "instrument.groove_spread"
 label = "Groove sheen width: how far the filtered groove walls spread highlights across the grooves (the bowtie)"
 group = "instrument"

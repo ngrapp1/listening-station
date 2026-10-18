@@ -204,7 +204,24 @@ def master():
                   op(unreal.MaterialExpressionDivide, p_safe, op(unreal.MaterialExpressionMax,
                      op(unreal.MaterialExpressionMultiply, fw, sp("GrooveResolvePixels", 3.0, -1700, 1620)), const(1e-6))), const(1.0)))
     sub = op(unreal.MaterialExpressionMultiply, fade, op(unreal.MaterialExpressionSubtract, const(1.0), resolved))
-    slope = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, tilt, loud), mask)
+    # Groove life: real grooves wiggle with the music, so the sheen breaks into
+    # glints that ride round with the record. The wall slope varies around the
+    # circle (whole-number frequencies: no seam at the angle wrap), more in loud
+    # passages; patches stay many pixels wide, so nothing aliases.
+    def chan(rr, gg):
+        e = expr(m, unreal.MaterialExpressionComponentMask, -1500, 1700, r=rr, g=gg, b=False, a=False)
+        L.connect_material_expressions(xy, "", e, "")
+        return e
+    th = op(unreal.MaterialExpressionArctangent2, chan(False, True), chan(True, False), pa="Y", pb="X")
+    lf = sp("GrooveLifeFreq", 1.0, -1700, 1700)
+    def ang(n, kr, k):
+        e = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, th, op(unreal.MaterialExpressionRound, op(unreal.MaterialExpressionMultiply, lf, const(n)))),
+               op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, r, const(kr)), op(unreal.MaterialExpressionMultiply, rnd(k), const(6.2831853))))
+        return op(unreal.MaterialExpressionSine, e, period=6.2831853)
+    glint = op(unreal.MaterialExpressionMultiply, ang(23.0, 0.9, 31.7), ang(37.0, -0.37, 57.3))          # -1..1 patches
+    life = op(unreal.MaterialExpressionMultiply, sp("GrooveLife", 0.0, -1700, 1780), op(unreal.MaterialExpressionMultiply, glint, sharp))
+    slope = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, tilt, loud), mask),
+               op(unreal.MaterialExpressionMax, op(unreal.MaterialExpressionAdd, const(1.0), life), const(0.0)))
     amt = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, wall, slope), op(unreal.MaterialExpressionSubtract, const(1.0), sub))
     # radial direction about the object, in tangent space, scaled by the tilt
     flat = op(unreal.MaterialExpressionMultiply, d, expr(m, unreal.MaterialExpressionConstant3Vector, -1500, 1300, constant=unreal.LinearColor(1, 1, 0, 0)))
