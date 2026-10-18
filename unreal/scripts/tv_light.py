@@ -49,6 +49,16 @@ elif VARIANT == "points":                            # the review stage's produc
         c = l.light_component; c.set_mobility(unreal.ComponentMobility.MOVABLE)
         for k, v in (("intensity_units", unreal.LightUnits.CANDELAS), ("intensity", 2.5), ("source_radius", 20.0), ("attenuation_radius", 1000.0)):
             c.set_editor_property(k, v)
+elif VARIANT.startswith("ground"):                   # the instrument on a saturated colour ground (GROUND rgb)
+    L = unreal.MaterialEditingLibrary
+    gp = "/Game/Library/MI_ground"
+    gm = unreal.EditorAssetLibrary.load_asset(gp) if unreal.EditorAssetLibrary.does_asset_exist(gp) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        "MI_ground", "/Game/Library", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    gm.set_editor_property("parent", unreal.EditorAssetLibrary.load_asset("/Game/Library/M_LS_Surface"))
+    L.set_material_instance_vector_parameter_value(gm, "BaseColor", unreal.LinearColor(*G["GROUND"], 1))
+    L.set_material_instance_scalar_parameter_value(gm, "Roughness", 0.7)
+    L.update_material_instance(gm)
+    acts["studio_ground"].static_mesh_component.set_material(0, gm)
 elif VARIANT == "nokey":                             # test: what the record shows without the key
     key.set_editor_property("attenuation_radius", 1.0)
 elif VARIANT == "accents":                            # the key stays; small lights make the wedges
