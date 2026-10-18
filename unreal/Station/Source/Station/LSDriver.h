@@ -41,6 +41,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> Dome;
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> KeyLights;      // placed round KeyCentre from light.key_*
 	UPROPERTY(EditAnywhere, Category = "Parts") FVector KeyCentre = FVector::ZeroVector;   // the record centre, cm
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> FillLight;              // big soft fill for the plate, diffuse only
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RingLights;
@@ -66,6 +67,7 @@ public:
 
 	// Light states: X = Night, Y = Lit (design/instrument_model.py STATES).
 	UPROPERTY(EditAnywhere, Category = "Light") FVector2D KeyCd = FVector2D(0, 5.5);
+	UPROPERTY(EditAnywhere, Category = "Light") FVector2D FillCd = FVector2D(0, 5.5);
 	UPROPERTY(EditAnywhere, Category = "Light") FVector2D RingStrength = FVector2D(14, 3);
 	UPROPERTY(EditAnywhere, Category = "Light") FVector2D DotsStrength = FVector2D(4, 2);
 	UPROPERTY(EditAnywhere, Category = "Light") FVector2D GelStrength = FVector2D(3, 0.3);

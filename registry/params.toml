@@ -2100,6 +2100,30 @@ default = 1.0
 unit = "x"
 
 [[param]]
+id = "light.fill_gain"
+label = "3D plate fill: strength of the big soft fill (x the old key)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.05
+default = 0.6
+unit = "x"
+
+[[param]]
+id = "light.fill_specular"
+label = "3D plate fill: specular share (0 = no highlight on the record, 1 = the old grey smear)"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.05
+default = 0.0
+unit = ""
+
+[[param]]
 id = "light.key_strength"
 label = "Key light strength (3D)"
 group = "light"

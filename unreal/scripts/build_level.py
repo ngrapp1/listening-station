@@ -212,6 +212,17 @@ for name, az in (("key_l", -150.0), ("key_r", -30.0)):
                  ("attenuation_radius", 1000.0)):
         lc.set_editor_property(k, v)
     lc.set_visibility(s["key"] > 0)
+# Fill: the former 1.6 m soft key, diffuse only (specular 0, light.fill_*),
+# so the white plate keeps its soft light and the record stays black.
+FILL_CD = 22.0 * KEY_SCALE
+az, el = math.radians(-125.0), math.radians(45.0)
+fp = unreal.Vector(math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)) * 110.0
+fill = spawn(unreal.RectLight, fp, unreal.MathLibrary.find_look_at_rotation(fp, unreal.Vector()), "fill")
+fc = fill.light_component
+fc.set_mobility(unreal.ComponentMobility.MOVABLE)
+for k, v in (("source_width", 160.0), ("source_height", 160.0), ("barn_door_angle", 90.0), ("attenuation_radius", 1000.0),
+             ("intensity_units", unreal.LightUnits.CANDELAS), ("intensity", FILL_CD * 0.6 if STATE == "lit" else 0.0), ("specular_scale", 0.0)):
+    fc.set_editor_property(k, v)
 
 # Camera: straight down, screen up = plinth +y, the plinth SCREEN_H of the height.
 half_w = PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10
@@ -247,7 +258,7 @@ if DRIVER:
     for k, v in (("camera", by["tv_camera"]), ("framing_half_width_cm", PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
                  ("gel_cap_pivot", by["pivot_gel_cap_r"]), ("gel_meshes", [by[n] for n in by if n.startswith("gel_")]),
                  ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
-                 ("dome", by["studio_dome"]), ("key_lights", [by["key_l"], by["key_r"]]), ("key_centre", KEY_CENTRE), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
+                 ("dome", by["studio_dome"]), ("key_lights", [by["key_l"], by["key_r"]]), ("key_centre", KEY_CENTRE), ("fill_light", by["fill"]), ("fill_cd", unreal.Vector2D(0.0, FILL_CD)), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
                  ("ring_lights", [by[n] for n in sorted(by) if n.startswith("glow_ring_")]),
                  ("record_meshes", [by[n] for n in by if n == "platter__vinyl"]),
                  ("plinth_d_mm", PLINTH_D), ("pivot_mm", unreal.Vector2D(*PIVOT_C)), ("spindle_mm", unreal.Vector2D(*PLATTER_C)),

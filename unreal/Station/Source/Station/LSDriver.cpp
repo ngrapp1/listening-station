@@ -401,6 +401,14 @@ void ALSDriver::Tick(float Dt)
 		if (UPointLightComponent* PL = Cast<UPointLightComponent>(K); PL && PL->SourceRadius != KSize) PL->SetSourceRadius(KSize);
 		K->SetIntensity(KCd), K->SetVisibility(L > 0.001f);
 	}
+	// Fill: the old big soft key, lighting the plate without a highlight on the
+	// record (black vinyl barely reflects diffuse light): light.fill_*.
+	if (ULightComponent* F = LightOf(FillLight))
+	{
+		F->SetIntensity(Mix(FillCd) * Num(TEXT("light.fill_gain"), 0.6f)), F->SetVisibility(L > 0.001f);
+		const float Spec = Num(TEXT("light.fill_specular"), 0.f);
+		if (F->SpecularScale != Spec) F->SetSpecularScale(Spec);
+	}
 	if (DomeMat)
 	{
 		// room ambient from the registry (light.room_*), else the level's values
@@ -614,7 +622,10 @@ void ALSDriver::ApplyRender(bool bIdle)
 	const int32 KeyShadow = (int32)Num(TEXT("render.key_shadow"), 0);
 	if (KeyShadow != AppliedKeyShadow)
 	{
-		for (AActor* A : KeyLights)
+		TArray<AActor*> Shadowed;
+		for (AActor* A : KeyLights) Shadowed.Add(A);
+		Shadowed.Add(FillLight);
+		for (AActor* A : Shadowed)
 			if (ULightComponent* K = LightOf(A))
 			{
 				K->bAllowMegaLights = KeyShadow <= 1;
