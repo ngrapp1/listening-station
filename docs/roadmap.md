@@ -60,3 +60,8 @@ Ideas from noticing less obvious connections, to explore as concept cards
   being played.
 - **The arm pivot's 1-6 scale as time remaining**: the numbers around the arm's
   rotation origin read the song's remaining time, like a manual gauge.
+- **Night lighting as design, not a fix** (owner, 18 October 2026): in Night the
+  record, platter and arm vanish inside the ring (room ambient 0.06 is too
+  weak). Don't just raise the ambient: treat it as a chance for lighting
+  effects true to a dark room. Explore as concept cards with the arm-head
+  light idea above.
