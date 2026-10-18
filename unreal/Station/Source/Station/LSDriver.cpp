@@ -582,7 +582,8 @@ void ALSDriver::ApplyRender(bool bIdle)
 	// trails and moire) or drawn at a pitch resolved on the pixel
 	// grid at no less than groove_min_px pixels per groove (fade 1).
 	static const TPair<const TCHAR*, const TCHAR*> Grooves[] = {
-		{TEXT("render.groove_fade"), TEXT("GrooveFade")}, {TEXT("instrument.groove_min_px"), TEXT("GrooveMinPixels")}};
+		{TEXT("render.groove_fade"), TEXT("GrooveFade")}, {TEXT("instrument.groove_min_px"), TEXT("GrooveMinPixels")}, {TEXT("instrument.groove_spread"), TEXT("GrooveSpread")},
+		{TEXT("instrument.groove_resolve_px"), TEXT("GrooveResolvePixels")}};
 	for (const auto& G : Grooves)
 	{
 		const float V = Num(G.Key, -1.f);

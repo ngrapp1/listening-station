@@ -3085,15 +3085,39 @@ unit = "cm"
 
 [[param]]
 id = "instrument.groove_min_px"
-label = "Resolved grooves: the finest groove spacing drawn, in screen pixels (lower = denser, more moire risk)"
+label = "Drawn groove lines: 0 = grooves finer than two pixels are filtered into the sheen (no moire); above 0 = draw grooves no finer than this many pixels"
 group = "instrument"
 scope = "global"
 type = "float"
-min = 1.5
+min = 0.0
 max = 8.0
 step = 0.1
-default = 2.5
+default = 0.0
 unit = "px"
+
+[[param]]
+id = "instrument.groove_resolve_px"
+label = "Groove filter threshold: grooves narrower than this many pixels become the sheen (fully drawn at twice it); lower = more lines, more moire risk"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.0
+max = 12.0
+step = 0.5
+default = 3.0
+unit = "px"
+
+[[param]]
+id = "instrument.groove_spread"
+label = "Groove sheen width: how far the filtered groove walls spread highlights across the grooves (the bowtie)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.05
+default = 3.0
+unit = ""
 
 [[param]]
 id = "system.capture_burst"

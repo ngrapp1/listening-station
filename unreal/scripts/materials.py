@@ -18,7 +18,7 @@ DIR = "/Game/Library"
 # (clear coat is not yet wired: UE 5.8's scripting exposes no coat inputs)
 LIBRARY = {
     "platter_alu": ((0.86, 0.86, 0.85), 1.0, 0.22, 0.5, -0.65, 0.0, 0.1, None),
-    "vinyl": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.5, -0.8, 0.3, 0.12, None),         # the groove: a crisp streak toward the light
+    "vinyl": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.5, 0.0, 0.3, 0.12, None),          # the bowtie comes from the groove filter
     "vinyl_land": ((0.008, 0.008, 0.008), 0.0, 0.08, 0.5, 0.0, 0.3, 0.12, None),    # smooth run-out, label area, bead
     "rubber": ((0.045, 0.045, 0.045), 0.0, 0.82, 0.4, 0.0, 0.0, 0.1, None),
     "chrome": ((0.95, 0.95, 0.95), 1.0, 0.05, 0.5, 0.0, 0.0, 0.1, None),
@@ -54,9 +54,9 @@ EDITIONS = {
     "fullgroove": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),   # black, groove walls unfaded (A/B, 18 October)
 }
 EMISSIVE = {"accent": 2.0}  # emissive strength x base colour (Blender's accent_point emission)
-GROOVE_FADE = {"vinyl_fullgroove": 0.0}    # per-material GrooveFade (default 1: resolved pitch); fullgroove keeps raw walls for A/B
+GROOVE_FADE = {"vinyl_fullgroove": 0.0}    # per-material GrooveFade (default 1: filtered); fullgroove keeps raw walls for A/B
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
-    LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
+    LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, 0.0, 0.3, 0.12, None)
     LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
     GROOVES[f"vinyl_{ed}"] = GROOVES["vinyl"]
 IRIDESCENCE = {f"vinyl{part}_{ed}": e[4] for ed, e in EDITIONS.items() for part in ("", "_land")}
@@ -124,7 +124,7 @@ def master():
     L.connect_material_property(lm, "", unreal.MaterialProperty.MP_METALLIC)
     rough = sp("Roughness", 0.5, -500, 80)
     L.connect_material_property(sp("Specular", 0.5, -500, 160), "", unreal.MaterialProperty.MP_SPECULAR)
-    L.connect_material_property(sp("Anisotropy", 0.0, -500, 240), "", unreal.MaterialProperty.MP_ANISOTROPY)
+    aniso = sp("Anisotropy", 0.0, -500, 240)                     # connected after the groove filter (Substrate renders it)
     # Radial tangent: the circle about the object's origin, in tangent space.
     wp = expr(m, unreal.MaterialExpressionWorldPosition, -1400, 400)
     op = expr(m, unreal.MaterialExpressionObjectPositionWS, -1400, 500)
@@ -159,16 +159,17 @@ def master():
     L.connect_material_expressions(lp, "", xy, "")
     rlen = op(unreal.MaterialExpressionLength, xy, pa="Input")
     r = op(unreal.MaterialExpressionMultiply, rlen, const(10.0))                       # cm -> mm
-    # GrooveFade (resolve) 0: the true pitch with square V walls, finer than a
-    # pixel, left to the upscaler to average (moire, trails under the headshell).
-    # 1: the pitch never drops below GrooveMinPixels pixels and each groove is a
-    # sine, whose slopes gather at +-tilt like the V walls (the bowtie stays
-    # crisp) with nothing finer than the pixel grid to alias or smear.
+    # GrooveFade 0: the true pitch with square V walls, finer than a pixel,
+    # left to the upscaler to average (moire, trails under the headshell).
+    # 1: sine grooves; where a groove spans under two pixels it is filtered
+    # (below): its wall slope becomes radial roughness, so the averaged
+    # highlight is the bowtie with nothing sub-pixel to alias. GrooveMinPixels
+    # > 0 instead draws grooves no finer than that many pixels (visible lines).
     fade = sp("GrooveFade", 1.0, -1700, 1300)
     fw = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDX, r)),
             op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDY, r)))         # mm per pixel
     p_true = op(unreal.MaterialExpressionMax, pitch, const(0.001))
-    p_res = op(unreal.MaterialExpressionMax, p_true, op(unreal.MaterialExpressionMultiply, fw, sp("GrooveMinPixels", 2.5, -1700, 1460)))
+    p_res = op(unreal.MaterialExpressionMax, p_true, op(unreal.MaterialExpressionMultiply, fw, sp("GrooveMinPixels", 0.0, -1700, 1460)))
     p_safe = op(unreal.MaterialExpressionLinearInterpolate, p_true, p_res, pa="A", pb="B")
     L.connect_material_expressions(fade, "", p_safe, "Alpha")
     t = op(unreal.MaterialExpressionFrac, op(unreal.MaterialExpressionDivide, r, p_safe))
@@ -196,7 +197,15 @@ def master():
                 op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, rout, r), const(1000.0))))
     on = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, pitch, const(100000.0)))
     mask = op(unreal.MaterialExpressionMultiply, inside, on)
-    amt = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, wall, tilt), loud), mask)
+    # filtered share: a groove highlights at both walls, so its light repeats at
+    # twice its frequency; grooves under GrooveResolvePixels give all their
+    # slope to roughness, blending to drawn grooves by twice that
+    resolved = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionSubtract,
+                  op(unreal.MaterialExpressionDivide, p_safe, op(unreal.MaterialExpressionMax,
+                     op(unreal.MaterialExpressionMultiply, fw, sp("GrooveResolvePixels", 3.0, -1700, 1620)), const(1e-6))), const(1.0)))
+    sub = op(unreal.MaterialExpressionMultiply, fade, op(unreal.MaterialExpressionSubtract, const(1.0), resolved))
+    slope = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, tilt, loud), mask)
+    amt = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, wall, slope), op(unreal.MaterialExpressionSubtract, const(1.0), sub))
     # radial direction about the object, in tangent space, scaled by the tilt
     flat = op(unreal.MaterialExpressionMultiply, d, expr(m, unreal.MaterialExpressionConstant3Vector, -1500, 1300, constant=unreal.LinearColor(1, 1, 0, 0)))
     rad = expr(m, unreal.MaterialExpressionTransform, -1100, 1300, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
@@ -205,9 +214,20 @@ def master():
     nrm = op(unreal.MaterialExpressionNormalize, op(unreal.MaterialExpressionAdd, expr(m, unreal.MaterialExpressionConstant3Vector, -900, 1200, constant=unreal.LinearColor(0, 0, 1, 0)),
                                                    op(unreal.MaterialExpressionMultiply, rad, amt)), pa="VectorInput")
     L.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
-    # louder bands a little brighter
-    extra = op(unreal.MaterialExpressionMultiply, mask, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, loud, const(0.65)), const(0.12)))
-    L.connect_material_property(op(unreal.MaterialExpressionAdd, rough, extra), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # Filtered grooves: GGX alpha across the grooves (the bitangent; the tangent
+    # is the circle) grows by GrooveSpread x slope^2 (about 1 for a sine wall's slope
+    # variance, alpha^2 = 2 sigma^2); roughness and anisotropy are re-derived
+    # from the two alphas. Louder bands a little brighter.
+    mul = lambda a, b: op(unreal.MaterialExpressionMultiply, a, b)
+    add = lambda a, b: op(unreal.MaterialExpressionAdd, a, b)
+    base_r = add(rough, mul(mask, mul(op(unreal.MaterialExpressionSubtract, loud, const(0.65)), const(0.12))))
+    a0 = mul(base_r, base_r)
+    ax = op(unreal.MaterialExpressionMax, mul(a0, add(const(1.0), aniso)), const(1e-4))
+    ay0 = mul(a0, op(unreal.MaterialExpressionSubtract, const(1.0), aniso))
+    ay = op(unreal.MaterialExpressionSquareRoot, add(mul(ay0, ay0), mul(mul(sp("GrooveSpread", 3.0, -1700, 1540), sub), mul(slope, slope))))
+    asum = add(ax, ay)
+    L.connect_material_property(op(unreal.MaterialExpressionSquareRoot, mul(asum, const(0.5))), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    L.connect_material_property(op(unreal.MaterialExpressionDivide, op(unreal.MaterialExpressionSubtract, ax, ay), asum), "", unreal.MaterialProperty.MP_ANISOTROPY)
     L.recompile_material(m)
     EAL.save_asset(path)
     return m
