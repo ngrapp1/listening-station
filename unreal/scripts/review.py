@@ -20,10 +20,11 @@ EAL = unreal.EditorAssetLibrary
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 
 # Import the part (meshes arrive in model space; the stage puts the pivot at the origin).
-t = unreal.AssetImportTask()
-t.filename = rf"C:/dev/listening-station/unreal/parts/{GROUP}.glb"
-t.destination_path, t.automated, t.save, t.replace_existing = f"/Game/Parts/{GROUP}", True, False, True
-AT.import_asset_tasks([t])
+if not G.get("SKIP_IMPORT"):
+    t = unreal.AssetImportTask()
+    t.filename = rf"C:/dev/listening-station/unreal/parts/{GROUP}.glb"
+    t.destination_path, t.automated, t.save, t.replace_existing = f"/Game/Parts/{GROUP}", True, False, True
+    AT.import_asset_tasks([t])
 meshes = [p for p in EAL.list_assets(f"/Game/Parts/{GROUP}", recursive=True) if isinstance(EAL.load_asset(p), unreal.StaticMesh)]
 for p in EAL.list_assets(f"/Game/Parts/{GROUP}", recursive=True):
     for _ in range(5):
@@ -55,18 +56,21 @@ for p in meshes:
     a.static_mesh_component.set_static_mesh(sm)
     mat = sm.get_name().split("__", 1)[-1]
     mi = f"/Game/Library/MI_{mat}"
+    if G.get("EDITION") and EAL.does_asset_exist(f"/Game/Library/MI_{mat}_{G['EDITION']}"):
+        mi = f"/Game/Library/MI_{mat}_{G['EDITION']}"
     if EAL.does_asset_exist(mi):
         for i in range(sm.get_num_sections(0)):
             a.static_mesh_component.set_material(i, EAL.load_asset(mi))
     else:
         unreal.log_warning(f"review: no library material {mi}")
 
-# Studio: as the TV scene (unreal/scripts/build_level.py): dark room, key at
-# azimuth -125, elevation 45, 1.1 m, 1.6 m square, Lit strength.
+# Light rigs (owner, 18 October 2026: preview future environments and
+# readers, not one light). Each sets the room tone (the dome's emission) and
+# its lights. Illuminance on the part is kept near the TV scene's key
+# (about 4.5 lux at exposure 0) so rigs compare by character, not brightness.
 dome = spawn(unreal.StaticMeshActor, label="dome")
 dome.static_mesh_component.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Sphere"))
 dome.set_actor_scale3d(unreal.Vector(600, 600, 600))
-dome.static_mesh_component.set_material(0, EAL.load_asset("/Game/Studio/MI_Dome"))
 dome.static_mesh_component.set_cast_shadow(False)
 ground = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -0.05), label="ground")
 ground.static_mesh_component.set_static_mesh(EAL.load_asset("/Engine/BasicShapes/Plane"))
@@ -74,15 +78,80 @@ ground.set_actor_scale3d(unreal.Vector(3, 3, 1))
 ground.static_mesh_component.set_material(0, EAL.load_asset("/Game/Library/MI_rubber"))
 sky = spawn(unreal.SkyLight, label="sky")
 sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
-az, el = math.radians(-125.0), math.radians(45.0)
-kp = unreal.Vector(math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)) * 110.0
-key = spawn(unreal.RectLight, kp, unreal.MathLibrary.find_look_at_rotation(kp, unreal.Vector()), "key")
-lc = key.light_component
-lc.set_mobility(unreal.ComponentMobility.MOVABLE)
-for k, v in (("source_width", 160.0), ("source_height", 160.0), ("barn_door_angle", 90.0), ("attenuation_radius", 1000.0),
-             ("intensity_units", unreal.LightUnits.CANDELAS), ("intensity", 5.5), ("allow_mega_lights", False),
-             ("cast_raytraced_shadow", unreal.CastRayTracedShadow.DISABLED)):
-    lc.set_editor_property(k, v)
+
+
+def at(az, el, dist):
+    """A point at azimuth/elevation (deg; Unreal axes, as build_level.py) and distance (cm) from the origin."""
+    a, e = math.radians(az), math.radians(el)
+    return unreal.Vector(math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)) * dist
+
+
+def light(cls, pos, label, **props):
+    l = spawn(cls, pos, unreal.MathLibrary.find_look_at_rotation(pos, unreal.Vector()), label)
+    c = l.light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in props.items():
+        c.set_editor_property(k, v)
+    return l
+
+
+def rect(pos, label, size, cd, kelvin=6500):
+    return light(unreal.RectLight, pos, label, source_width=size, source_height=size, barn_door_angle=90.0, attenuation_radius=1000.0,
+                 intensity_units=unreal.LightUnits.CANDELAS, intensity=cd, use_temperature=True, temperature=float(kelvin),
+                 allow_mega_lights=False, cast_raytraced_shadow=unreal.CastRayTracedShadow.DISABLED)
+
+
+def room(level, rgb=(1.0, 1.0, 1.0)):
+    path = "/Game/Review/MI_Room"
+    mi = EAL.load_asset(path) if EAL.does_asset_exist(path) else AT.create_asset("MI_Room", "/Game/Review", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", EAL.load_asset("/Game/Studio/M_Dome"))
+    unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(level * rgb[0], level * rgb[1], level * rgb[2], 1))
+    unreal.MaterialEditingLibrary.update_material_instance(mi)
+    EAL.save_asset(path)
+    dome.static_mesh_component.set_material(0, mi)
+
+
+def rig_studio():          # the TV scene's single 1.6 m soft key
+    room(0.012)
+    rect(at(-125, 45, 110), "key", 160.0, 5.5)
+
+
+def rig_product(turn=0.0):  # two medium softboxes, as the reference photographs
+    room(0.02)
+    rect(at(-150 + turn, 35, 80), "soft_l", 40.0, 2.5)
+    rect(at(-30 + turn, 35, 80), "soft_r", 40.0, 2.5)
+
+
+def rig_daylight():         # sun through a window, cool sky
+    room(0.05, (0.75, 0.85, 1.0))
+    sun = spawn(unreal.DirectionalLight, None, unreal.Rotator(0, -30, 140), "sun")
+    c = sun.light_component
+    c.set_mobility(unreal.ComponentMobility.MOVABLE)
+    for k, v in (("intensity", 6.0), ("use_temperature", True), ("temperature", 5600.0), ("light_source_angle", 0.53)):
+        c.set_editor_property(k, v)
+
+
+def rig_lamp():             # one warm, small lamp in a dark room
+    room(0.003, (1.0, 0.8, 0.6))
+    light(unreal.PointLight, at(-140, 50, 70), "lamp", intensity_units=unreal.LightUnits.CANDELAS, intensity=3.0,
+          use_temperature=True, temperature=2700.0, source_radius=3.0, attenuation_radius=1000.0)
+
+
+def rig_club():             # warm narrow spots and haze
+    room(0.002, (1.0, 0.7, 0.5))
+    for i, az in enumerate((-160, -90, -20)):
+        light(unreal.SpotLight, at(az, 60, 150), f"spot_{i}", intensity_units=unreal.LightUnits.CANDELAS, intensity=30.0,
+              use_temperature=True, temperature=2400.0, outer_cone_angle=14.0, inner_cone_angle=6.0, source_radius=1.0,
+              attenuation_radius=1000.0, volumetric_scattering_intensity=2.0)
+    fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, -50), None, "haze")
+    fc = fog.component
+    for k, v in (("fog_density", 0.02), ("enable_volumetric_fog", True), ("volumetric_fog_scattering_distribution", 0.6)):
+        fc.set_editor_property(k, v)
+
+
+RIG = G.get("RIG", "studio")
+{"studio": rig_studio, "product": rig_product, "daylight": rig_daylight, "lamp": rig_lamp, "club": rig_club,
+ "moving": lambda: rig_product(G.get("TURN", 0.0))}[RIG]()
 ppv = spawn(unreal.PostProcessVolume, label="look")
 ppv.set_editor_property("unbound", True)
 pp = ppv.settings
@@ -129,15 +198,22 @@ for name, seq in seqs:
     job = q.allocate_new_job(unreal.MoviePipelineExecutorJob)
     job.sequence = unreal.SoftObjectPath(seq.get_path_name())
     job.map = unreal.SoftObjectPath(world.get_path_name())
-    job.job_name = f"{GROUP}_{name}"
+    tag = "_".join(x for x in (GROUP, G.get("RIG"), G.get("EDITION"), name) if x)
+    job.job_name = tag
     cfg = job.get_configuration()
     out = cfg.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
     out.output_directory = unreal.DirectoryPath(OUT)
     out.output_resolution = unreal.IntPoint(3840, 2160)
-    out.file_name_format = f"{GROUP}_{name}"
+    out.file_name_format = tag
     out.override_existing_output = True
     cfg.find_or_add_setting_by_class(unreal.MoviePipelineDeferredPassBase)
     cfg.find_or_add_setting_by_class(unreal.MoviePipelineImageSequenceOutput_PNG)
+    # native resolution with the queue's own anti-aliasing: the FSR plugin as
+    # upscaler fights the queue's jitter (ensure, then a GPU hang)
+    cv = cfg.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
+    cv.add_or_update_console_variable("r.FidelityFX.FSR.Enabled", 0.0)
+    cv.add_or_update_console_variable("r.ScreenPercentage", 100.0)
+    cv.add_or_update_console_variable("r.Lumen.AsyncCompute", 0.0)
     aa = cfg.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
     aa.override_anti_aliasing = True
     aa.anti_aliasing_method = unreal.AntiAliasingMethod.AAM_NONE

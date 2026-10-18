@@ -35,6 +35,23 @@ def expr(m, cls, x, y, **props):
 # Groove detail per material: pitch (mm), inner and outer radius (mm), normal tilt.
 GROOVES = {"vinyl": (0.1, 62.5, 146.0, 0.35)}
 
+# Record editions (owner's references, 18 October 2026): vinyl and vinyl_land
+# per edition as MI_vinyl_<edition> / MI_vinyl_land_<edition>; review.py's
+# EDITION picks one. (base rgb, metallic, groove roughness, land roughness, iridescence)
+EDITIONS = {
+    "black": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),
+    "smoke": ((0.03, 0.032, 0.04), 0.0, 0.14, 0.07, 0.0),
+    "red": ((0.50, 0.025, 0.015), 0.0, 0.16, 0.08, 0.0),
+    "orange": ((0.75, 0.24, 0.03), 0.0, 0.16, 0.08, 0.0),
+    "silver": ((0.72, 0.72, 0.74), 1.0, 0.18, 0.10, 0.0),
+    "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.85),
+}
+for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
+    LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, 0.8, 0.3, 0.12, None)
+    LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
+    GROOVES[f"vinyl_{ed}"] = GROOVES["vinyl"]
+IRIDESCENCE = {f"vinyl{part}_{ed}": e[4] for ed, e in EDITIONS.items() for part in ("", "_land")}
+
 
 def master():
     path = f"{DIR}/M_LS_Surface"
@@ -48,8 +65,50 @@ def master():
     base = expr(m, unreal.MaterialExpressionMultiply, -500, -250)
     L.connect_material_expressions(col, "", base, "A")
     L.connect_material_expressions(tex, "RGB", base, "B")
-    L.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    L.connect_material_property(sp("Metallic", 0.0, -500, 0), "", unreal.MaterialProperty.MP_METALLIC)
+    # Iridescence (pressings that shift colour with angle): a thin-film style
+    # rainbow from the view angle and the radius, carried as metallic colour.
+    irid = sp("Iridescence", 0.0, -900, -500)
+    cam = expr(m, unreal.MaterialExpressionCameraVectorWS, -1500, -650)
+    vn = expr(m, unreal.MaterialExpressionVertexNormalWS, -1500, -560)
+    cosv = expr(m, unreal.MaterialExpressionDotProduct, -1350, -600)
+    L.connect_material_expressions(cam, "", cosv, "A")
+    L.connect_material_expressions(vn, "", cosv, "B")
+    lpi = expr(m, unreal.MaterialExpressionLocalPosition, -1500, -470)
+    lpxy = expr(m, unreal.MaterialExpressionComponentMask, -1400, -470, r=True, g=True, b=False, a=False)
+    L.connect_material_expressions(lpi, "", lpxy, "")
+    rr = expr(m, unreal.MaterialExpressionLength, -1300, -470)
+    L.connect_material_expressions(lpxy, "", rr, "")
+    def k(v, x=-1300, y=-400):
+        return expr(m, unreal.MaterialExpressionConstant, x, y, r=v)
+    def bin2(cls, a, b, x, y):
+        e = expr(m, cls, x, y)
+        L.connect_material_expressions(a, "", e, "A")
+        L.connect_material_expressions(b, "", e, "B")
+        return e
+    hue = bin2(unreal.MaterialExpressionAdd, bin2(unreal.MaterialExpressionMultiply, cosv, k(2.2), -1200, -600),
+               bin2(unreal.MaterialExpressionMultiply, rr, k(0.06), -1200, -470), -1100, -540)
+    chans = []
+    for i, off in enumerate((0.0, 0.33, 0.67)):
+        ph = bin2(unreal.MaterialExpressionAdd, hue, k(off + 0.25), -1000, -620 + 60 * i)        # +0.25 turns sin into cos
+        sn = expr(m, unreal.MaterialExpressionSine, -900, -620 + 60 * i, period=1.0)
+        L.connect_material_expressions(ph, "", sn, "")
+        chans.append(bin2(unreal.MaterialExpressionAdd, k(0.5), bin2(unreal.MaterialExpressionMultiply, sn, k(0.5), -800, -620 + 60 * i), -700, -620 + 60 * i))
+    rainbow = expr(m, unreal.MaterialExpressionAppendVector, -600, -600)
+    L.connect_material_expressions(chans[0], "", rainbow, "A")
+    L.connect_material_expressions(chans[1], "", rainbow, "B")
+    rainbow3 = expr(m, unreal.MaterialExpressionAppendVector, -500, -580)
+    L.connect_material_expressions(rainbow, "", rainbow3, "A")
+    L.connect_material_expressions(chans[2], "", rainbow3, "B")
+    lb = expr(m, unreal.MaterialExpressionLinearInterpolate, -350, -300)
+    L.connect_material_expressions(base, "", lb, "A")
+    L.connect_material_expressions(rainbow3, "", lb, "B")
+    L.connect_material_expressions(irid, "", lb, "Alpha")
+    L.connect_material_property(lb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    lm = expr(m, unreal.MaterialExpressionLinearInterpolate, -350, 0)
+    L.connect_material_expressions(sp("Metallic", 0.0, -500, 0), "", lm, "A")
+    L.connect_material_expressions(k(0.85, -500, 40), "", lm, "B")
+    L.connect_material_expressions(irid, "", lm, "Alpha")
+    L.connect_material_property(lm, "", unreal.MaterialProperty.MP_METALLIC)
     rough = sp("Roughness", 0.5, -500, 80)
     L.connect_material_property(sp("Specular", 0.5, -500, 160), "", unreal.MaterialProperty.MP_SPECULAR)
     L.connect_material_property(sp("Anisotropy", 0.0, -500, 240), "", unreal.MaterialProperty.MP_ANISOTROPY)
@@ -142,6 +201,7 @@ def build():
             L.set_material_instance_scalar_parameter_value(mi, k, v)
         if tex:
             L.set_material_instance_texture_parameter_value(mi, "BaseTex", EAL.load_asset(tex))
+        L.set_material_instance_scalar_parameter_value(mi, "Iridescence", IRIDESCENCE.get(name, 0.0))
         gp, gi, go, gt = GROOVES.get(name, (0.0, 0.0, 0.0, 0.0))
         for k, v in (("GroovePitch", gp), ("GrooveRIn", gi), ("GrooveROut", go), ("GrooveTilt", gt)):
             L.set_material_instance_scalar_parameter_value(mi, k, v)
