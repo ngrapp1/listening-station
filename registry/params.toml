@@ -3047,14 +3047,14 @@ unit = ""
 
 [[param]]
 id = "render.groove_fade"
-label = "Record groove detail: 0 full groove walls, 1 blended into sheen below a pixel"
+label = "Record grooves: 0 true pitch, finer than a pixel (upscaler averages: trails, moire), 1 resolved on the pixel grid (spacing never below groove_min_px)"
 group = "render"
 scope = "global"
 type = "float"
 min = 0.0
 max = 1.0
 step = 0.05
-default = 0.0
+default = 1.0
 unit = ""
 preset = false
 
@@ -3082,6 +3082,18 @@ max = 1500.0
 step = 10.0
 default = 1000.0
 unit = "cm"
+
+[[param]]
+id = "instrument.groove_min_px"
+label = "Resolved grooves: the finest groove spacing drawn, in screen pixels (lower = denser, more moire risk)"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 1.5
+max = 8.0
+step = 0.1
+default = 2.5
+unit = "px"
 
 [[param]]
 id = "system.capture_burst"

@@ -578,14 +578,17 @@ void ALSDriver::ApplyRender(bool bIdle)
 	for (const auto& L : Levers)
 		if (const float* V = Params.Find(L.Key)) SetCVar(L.Value, *V);
 
-	// Record groove detail (render.groove_fade): full groove walls (0) or
-	// blended into sheen below a pixel (1); the trade is look against
-	// upscaler trails under the still headshell.
-	const float Fade = Num(TEXT("render.groove_fade"), 0.f);
-	if (!Applied.Contains(TEXT("groove_fade")) || Applied[TEXT("groove_fade")] != Fade)
+	// Record groove detail: raw groove walls (fade 0, averaged by the upscaler:
+	// trails and moire) or drawn at a pitch resolved on the pixel
+	// grid at no less than groove_min_px pixels per groove (fade 1).
+	static const TPair<const TCHAR*, const TCHAR*> Grooves[] = {
+		{TEXT("render.groove_fade"), TEXT("GrooveFade")}, {TEXT("instrument.groove_min_px"), TEXT("GrooveMinPixels")}};
+	for (const auto& G : Grooves)
 	{
-		for (UMaterialInstanceDynamic* M : RecordMats) M->SetScalarParameterValue(TEXT("GrooveFade"), Fade);
-		Applied.Add(TEXT("groove_fade"), Fade);
+		const float V = Num(G.Key, -1.f);
+		if (V < 0.f || (Applied.Contains(G.Value) && Applied[G.Value] == V)) continue;
+		for (UMaterialInstanceDynamic* M : RecordMats) M->SetScalarParameterValue(G.Value, V);
+		Applied.Add(G.Value, V);
 	}
 
 	// The key light's shadow path: MegaLights (sampled, suits many small

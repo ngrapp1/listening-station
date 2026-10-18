@@ -225,6 +225,8 @@ for name, seq in seqs:
     cv.add_or_update_console_variable("r.FidelityFX.FSR.Enabled", 0.0)
     cv.add_or_update_console_variable("r.ScreenPercentage", 100.0)
     cv.add_or_update_console_variable("r.Lumen.AsyncCompute", 0.0)
+    for k, v in G.get("CVARS", {}).items():     # test overrides, e.g. {"r.Lumen.Reflections.Allow": 0}
+        cv.add_or_update_console_variable(k, float(v))
     aa = cfg.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
     aa.override_anti_aliasing = True
     aa.anti_aliasing_method = unreal.AntiAliasingMethod.AAM_NONE

@@ -54,7 +54,7 @@ EDITIONS = {
     "fullgroove": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),   # black, groove walls unfaded (A/B, 18 October)
 }
 EMISSIVE = {"accent": 2.0}  # emissive strength x base colour (Blender's accent_point emission)
-GROOVE_FADE = {}            # per-material override of GrooveFade (default: 0 for grooved vinyl)
+GROOVE_FADE = {"vinyl_fullgroove": 0.0}    # per-material GrooveFade (default 1: resolved pitch); fullgroove keeps raw walls for A/B
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
     LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
     LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
@@ -144,8 +144,7 @@ def master():
 
     # Record groove (GroovePitch > 0): concentric V-grooves about the object's
     # origin between GrooveRIn and GrooveROut (mm); each wall tilts the normal
-    # across the groove; grooves smaller than a pixel fade into roughness (no
-    # shimmer on the turning record); slow "loudness" bands vary depth and sheen.
+    # across the groove; slow "loudness" bands vary depth and sheen.
     def op(cls, a, b=None, x=-1300, y=900, pa="A", pb="B", **props):
         e = expr(m, cls, x, y, **props)
         L.connect_material_expressions(a, "", e, pa if b is not None else "")
@@ -154,23 +153,29 @@ def master():
         return e
     const = lambda v: expr(m, unreal.MaterialExpressionConstant, -1500, 1000, r=v)
     pitch, rin, rout = sp("GroovePitch", 0.0, -1700, 900), sp("GrooveRIn", 0.0, -1700, 980), sp("GrooveROut", 0.0, -1700, 1060)
-    tilt, groughness = sp("GrooveTilt", 0.35, -1700, 1140), sp("GrooveRoughness", 0.12, -1700, 1220)
+    tilt = sp("GrooveTilt", 0.35, -1700, 1140)
     lp = expr(m, unreal.MaterialExpressionLocalPosition, -1900, 800)
     xy = expr(m, unreal.MaterialExpressionComponentMask, -1800, 800, r=True, g=True, b=False, a=False)
     L.connect_material_expressions(lp, "", xy, "")
     rlen = op(unreal.MaterialExpressionLength, xy, pa="Input")
     r = op(unreal.MaterialExpressionMultiply, rlen, const(10.0))                       # cm -> mm
-    p_safe = op(unreal.MaterialExpressionMax, pitch, const(0.001))
-    t = op(unreal.MaterialExpressionFrac, op(unreal.MaterialExpressionDivide, r, p_safe))
-    wall = op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionRound, t), const(2.0)))
-    fw = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDX, r)),
-            op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDY, r)))
-    aa0 = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionDivide, fw, p_safe)))
-    # GrooveFade 1: grooves below a pixel fade into roughness (no shimmer);
-    # 0: groove walls stay at full strength and the renderer averages them
-    # (the physical way the bowtie forms; needs many samples per pixel)
+    # GrooveFade (resolve) 0: the true pitch with square V walls, finer than a
+    # pixel, left to the upscaler to average (moire, trails under the headshell).
+    # 1: the pitch never drops below GrooveMinPixels pixels and each groove is a
+    # sine, whose slopes gather at +-tilt like the V walls (the bowtie stays
+    # crisp) with nothing finer than the pixel grid to alias or smear.
     fade = sp("GrooveFade", 1.0, -1700, 1300)
-    aa = op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionMultiply, fade, op(unreal.MaterialExpressionSubtract, const(1.0), aa0)))
+    fw = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDX, r)),
+            op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDY, r)))         # mm per pixel
+    p_true = op(unreal.MaterialExpressionMax, pitch, const(0.001))
+    p_res = op(unreal.MaterialExpressionMax, p_true, op(unreal.MaterialExpressionMultiply, fw, sp("GrooveMinPixels", 2.5, -1700, 1460)))
+    p_safe = op(unreal.MaterialExpressionLinearInterpolate, p_true, p_res, pa="A", pb="B")
+    L.connect_material_expressions(fade, "", p_safe, "Alpha")
+    t = op(unreal.MaterialExpressionFrac, op(unreal.MaterialExpressionDivide, r, p_safe))
+    square = op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionRound, t), const(2.0)))
+    wave = op(unreal.MaterialExpressionSine, t, period=1.0)
+    wall = op(unreal.MaterialExpressionLinearInterpolate, square, wave, pa="A", pb="B")
+    L.connect_material_expressions(fade, "", wall, "Alpha")
     sine = lambda a, f, ph: op(unreal.MaterialExpressionSine, op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, a, const(f)), const(ph)), period=6.2831853)
     # irregular bands with crisp edges, like passages of different loudness:
     # several incommensurate waves summed, then sharpened
@@ -191,7 +196,7 @@ def master():
                 op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, rout, r), const(1000.0))))
     on = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, pitch, const(100000.0)))
     mask = op(unreal.MaterialExpressionMultiply, inside, on)
-    amt = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, wall, tilt), op(unreal.MaterialExpressionMultiply, aa, loud)), mask)
+    amt = op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionMultiply, wall, tilt), loud), mask)
     # radial direction about the object, in tangent space, scaled by the tilt
     flat = op(unreal.MaterialExpressionMultiply, d, expr(m, unreal.MaterialExpressionConstant3Vector, -1500, 1300, constant=unreal.LinearColor(1, 1, 0, 0)))
     rad = expr(m, unreal.MaterialExpressionTransform, -1100, 1300, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
@@ -200,10 +205,8 @@ def master():
     nrm = op(unreal.MaterialExpressionNormalize, op(unreal.MaterialExpressionAdd, expr(m, unreal.MaterialExpressionConstant3Vector, -900, 1200, constant=unreal.LinearColor(0, 0, 1, 0)),
                                                    op(unreal.MaterialExpressionMultiply, rad, amt)), pa="VectorInput")
     L.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
-    # sub-pixel grooves read as rougher, louder bands a little brighter
-    extra = op(unreal.MaterialExpressionMultiply, mask, op(unreal.MaterialExpressionAdd,
-               op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, const(1.0), aa), groughness),
-               op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, loud, const(0.65)), const(0.12))))
+    # louder bands a little brighter
+    extra = op(unreal.MaterialExpressionMultiply, mask, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, loud, const(0.65)), const(0.12)))
     L.connect_material_property(op(unreal.MaterialExpressionAdd, rough, extra), "", unreal.MaterialProperty.MP_ROUGHNESS)
     L.recompile_material(m)
     EAL.save_asset(path)
@@ -229,9 +232,9 @@ def build():
             L.set_material_instance_texture_parameter_value(mi, "BaseTex", EAL.load_asset(tex))
         L.set_material_instance_scalar_parameter_value(mi, "Iridescence", IRIDESCENCE.get(name, 0.0))
         L.set_material_instance_scalar_parameter_value(mi, "EmissiveStrength", EMISSIVE.get(name, 0.0))
-        # grooved vinyl keeps its groove walls (owner, 18 October 2026: option C, the
-        # physical bowtie); FADED editions fall back to the sheen fade
-        L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 0.0 if name in GROOVES else 1.0))
+        # grooves resolved on the pixel grid (18 October 2026: raw sub-pixel
+        # walls left to the upscaler made moire and trailed)
+        L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 1.0))
         gp, gi, go, gt = GROOVES.get(name, (0.0, 0.0, 0.0, 0.0))
         for k, v in (("GroovePitch", gp), ("GrooveRIn", gi), ("GrooveROut", go), ("GrooveTilt", gt)):
             L.set_material_instance_scalar_parameter_value(mi, k, v)

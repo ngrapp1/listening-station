@@ -28,7 +28,7 @@ label = "Efficient"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
-"render.groove_fade" = 0.0
+"render.groove_fade" = 1.0
 "render.record_reactive" = 0.0
 
 [tier.balanced]
@@ -47,7 +47,7 @@ label = "Balanced: smooth 60 at 4K"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
-"render.groove_fade" = 0.0
+"render.groove_fade" = 1.0
 "render.record_reactive" = 0.0
 
 [tier.high_refresh]
@@ -66,7 +66,7 @@ label = "High refresh: 120"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
-"render.groove_fade" = 0.0
+"render.groove_fade" = 1.0
 "render.record_reactive" = 0.0
 
 [tier.cinematic]
@@ -85,7 +85,7 @@ label = "Cinematic: native 4K (stills, slower moments)"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
-"render.groove_fade" = 0.0
+"render.groove_fade" = 1.0
 "render.record_reactive" = 0.0
 
 [tier.ultra]
@@ -104,5 +104,5 @@ label = "Ultra: FSR 4 Quality to 4K, everything high"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
-"render.groove_fade" = 0.0
+"render.groove_fade" = 1.0
 "render.record_reactive" = 0.0
