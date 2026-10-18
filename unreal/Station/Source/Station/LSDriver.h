@@ -59,6 +59,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayWMm = 96.f;
 	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayDMm = 170.f;
 	UPROPERTY(EditAnywhere, Category = "Geometry") int32 ScreenPxPerDot = 8;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float FramingHalfWidthCm = 39.69f;   // half the framed width at the plinth top
 	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveInnerCutMm = 62.5f;     // groove band the cut spans (mm radius)
 	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveOuterCutMm = 146.f;
 
@@ -124,12 +125,20 @@ private:
 	int32 AppliedKeyShadow = -1;
 	void SetCVar(const TCHAR* Name, float Value);
 	void ApplyRender(bool bIdle);
+	float AppliedCameraDistance = -1.f;
+	void ApplyCamera();
 
 	// Reference frames: the engine's "capture" event asks the face for its
 	// rendered frame; it is sent back as frame_png (src/main.ts sendCapture).
 	FString PendingCapture;
 	int32 NextReq = 1;
 	void OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels);
+
+	// Frame bursts for visual debugging (system.capture_burst): each change
+	// saves the next BurstFrames frames to Saved/Bursts, compressed off the
+	// game thread so capturing does not disturb the frames captured.
+	int32 BurstLeft = 0, BurstIndex = 0, BurstId = -1;
+	static constexpr int32 BurstFrames = 12;
 
 	// Keys (letter keys only, never function keys): F full screen, Esc leaves
 	// it, L Lit/Night (through the engine, like the panel), S reference frame.

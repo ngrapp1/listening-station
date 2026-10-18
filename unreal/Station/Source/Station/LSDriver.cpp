@@ -5,11 +5,16 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "HAL/IConsoleManager.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/Light.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
+#include "Async/Async.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Misc/Base64.h"
 #include "UnrealClient.h"
 #include "GameFramework/GameUserSettings.h"
@@ -316,6 +321,7 @@ void ALSDriver::Tick(float Dt)
 	PlatterAngle = FMath::Fmod(PlatterAngle + Omega * Dt, 2 * PI);
 	// Clockwise seen from above is +yaw in Unreal (y points toward the viewer).
 	if (PlatterPivot) PlatterPivot->SetActorRotation(FRotator(0, FMath::RadiansToDegrees(PlatterAngle), 0));
+	ApplyCamera();
 
 	// Arm on a spring, lifted on the cue while paused or seeking (arm.ts Tonearm);
 	// the light level on a critically damped spring.
@@ -381,13 +387,19 @@ void ALSDriver::Tick(float Dt)
 	if (ULightComponent* K = LightOf(KeyLight)) K->SetIntensity(Mix(KeyCd)), K->SetVisibility(L > 0.001f);
 	if (DomeMat)
 	{
-		const float W = Mix(DomeLevel);
+		// room ambient from the registry (light.room_*), else the level's values
+		const float W = Mix(FVector2D(Num(TEXT("light.room_night"), DomeLevel.X), Num(TEXT("light.room_lit"), DomeLevel.Y)));
 		DomeMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(W, W, W));
 	}
 
 	const bool bSettled = !bPlaying && Omega == 0 && FMath::Abs((bWantLift ? 1.f : 0.f) - Lift) < 0.01f
 		&& FMath::Abs(ArmV) < 1e-3f && FMath::Abs(LightWant - LightX) < 1e-3f && Meter < 1e-3f;
 	ApplyRender(bSettled);
+
+	const int32 Burst = (int32)Num(TEXT("system.capture_burst"), 0);
+	if (BurstId < 0) BurstId = Burst;                     // the value at connect is not a request
+	else if (Burst != BurstId) { BurstId = Burst; BurstLeft = BurstFrames; BurstIndex = 0; }
+	if (BurstLeft > 0) FScreenshotRequest::RequestScreenshot(false);
 
 	ReportStats(Dt);
 
@@ -500,6 +512,20 @@ void ALSDriver::DrawScreen(float Dt)
 
 void ALSDriver::OnScreenshot(int32 W, int32 H, const TArray<FColor>& Pixels)
 {
+	if (BurstLeft > 0)
+	{
+		const FString Path = FPaths::ProjectSavedDir() / TEXT("Bursts") / FString::Printf(TEXT("burst_%d_%02d.png"), BurstId, BurstIndex++);
+		BurstLeft--;
+		TArray<FColor> Copy = Pixels;
+		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Copy = MoveTemp(Copy), W, H, Path]() mutable {
+			for (FColor& C : Copy) C.A = 255;
+			TArray64<uint8> Png;
+			FImageUtils::PNGCompressImageArray(W, H, TArrayView64<const FColor>(Copy.GetData(), Copy.Num()), Png);
+			FFileHelper::SaveArrayToFile(TArrayView64<const uint8>(Png.GetData(), Png.Num()), *Path);
+		});
+		if (BurstLeft == 0) UE_LOG(LogTemp, Log, TEXT("LS burst %d saved (%d frames) in %s"), BurstId, BurstFrames, *FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Bursts")));
+		return;
+	}
 	if (PendingCapture.IsEmpty() || !Socket || !Socket->IsConnected()) return;
 	TArray<FColor> Opaque = Pixels;
 	for (FColor& C : Opaque) C.A = 255;
@@ -540,6 +566,8 @@ void ALSDriver::ApplyRender(bool bIdle)
 		{TEXT("render.fsr"), TEXT("r.FidelityFX.FSR.Enabled")},           // overrides screen percentage
 		{TEXT("render.fsr_mode"), TEXT("r.FidelityFX.FSR.QualityMode")},
 		{TEXT("render.frame_generation"), TEXT("r.FidelityFX.FI.Enabled")},
+		{TEXT("render.record_reactive"), TEXT("r.FidelityFX.FSR.ReactiveMaskCustomStencilScale")},
+		{TEXT("render.record_reactive"), TEXT("r.FidelityFX.FSR.ReactiveHistoryCustomStencilScale")},
 	};
 	SetCVar(TEXT("t.MaxFPS"), bIdle ? Num(TEXT("render.idle_fps"), 20) : Num(TEXT("render.max_fps"), 60));
 	// Internal resolution: FSR's mode sets it when FSR is on (its scale
@@ -549,6 +577,16 @@ void ALSDriver::ApplyRender(bool bIdle)
 	SetCVar(TEXT("r.ScreenPercentage"), bFsr ? 100.f / FsrScale[FMath::Clamp((int32)Num(TEXT("render.fsr_mode"), 3), 0, 4)] : Num(TEXT("render.screen_percentage"), 50));
 	for (const auto& L : Levers)
 		if (const float* V = Params.Find(L.Key)) SetCVar(L.Value, *V);
+
+	// Record groove detail (render.groove_fade): full groove walls (0) or
+	// blended into sheen below a pixel (1); the trade is look against
+	// upscaler trails under the still headshell.
+	const float Fade = Num(TEXT("render.groove_fade"), 0.f);
+	if (!Applied.Contains(TEXT("groove_fade")) || Applied[TEXT("groove_fade")] != Fade)
+	{
+		for (UMaterialInstanceDynamic* M : RecordMats) M->SetScalarParameterValue(TEXT("GrooveFade"), Fade);
+		Applied.Add(TEXT("groove_fade"), Fade);
+	}
 
 	// The key light's shadow path: MegaLights (sampled, suits many small
 	// lights) or the standard path, ray traced or shadow-mapped.
@@ -617,4 +655,19 @@ void ALSDriver::ReportStats(float Dt)
 	FrameMs.Reset();
 	GpuMs.Reset();
 	StatsClock = 0;
+}
+
+// The TV camera's distance (instrument.camera_distance_cm), framing kept: the
+// field of view follows so the plinth fills the same share of the screen.
+// Far is flatter; near gives frame-history systems usable depth differences.
+void ALSDriver::ApplyCamera()
+{
+	ACameraActor* Cam = Cast<ACameraActor>(Camera);
+	const float D = Num(TEXT("instrument.camera_distance_cm"), 1000.f);
+	if (!Cam || D == AppliedCameraDistance) return;
+	AppliedCameraDistance = D;
+	const FVector L = Cam->GetActorLocation();
+	Cam->SetActorLocation(FVector(L.X, L.Y, D));
+	Cam->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2.f * FMath::Atan(FramingHalfWidthCm / D)));
+	UE_LOG(LogTemp, Log, TEXT("LS camera %.0f cm, fov %.2f"), D, Cam->GetCameraComponent()->FieldOfView);
 }

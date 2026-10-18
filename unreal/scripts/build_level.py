@@ -92,6 +92,13 @@ for g in rebuilt:
             continue
         a = mesh_actor(path, sm.get_name(), movable=True)
         a.set_actor_location(pivots[g].get_actor_location(), False, False)
+        if g == "platter" and sm.get_name() in ("platter__vinyl", "platter__vinyl_land"):
+            # The record spins (held still, FSR averaged its grooves flat: the
+            # life is in the motion); it is marked in custom stencil bit 0 so
+            # FSR can trust each frame over history there (render.record_reactive),
+            # which stops the still headshell's shadow being dragged into a trail.
+            a.static_mesh_component.set_render_custom_depth(True)
+            a.static_mesh_component.set_custom_depth_stencil_value(1)
         a.attach_to_actor(pivots[g], "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD)
         mi = f"/Game/Library/MI_{sm.get_name().split('__', 1)[-1]}"
         if EAL.does_asset_exist(mi):
@@ -218,7 +225,10 @@ ppv = spawn(unreal.PostProcessVolume, label="look")
 ppv.set_editor_property("unbound", True)
 pp = ppv.settings
 for k, v in (("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL), ("auto_exposure_apply_physical_camera_exposure", False),
-             ("auto_exposure_bias", EXPOSURE_BIAS), ("motion_blur_amount", 0.0), ("bloom_intensity", 0.4)):
+             ("auto_exposure_bias", EXPOSURE_BIAS), ("motion_blur_amount", 0.0), ("bloom_intensity", 0.4),
+             # Lumen at high quality (owner: start from ultra)
+             ("lumen_final_gather_quality", 1.0), ("lumen_reflection_quality", 2.0), ("lumen_scene_lighting_quality", 2.0),
+             ("lumen_scene_detail", 2.0), ("lumen_max_trace_distance", 2000.0)):
     pp.set_editor_property("override_" + k, True)
     pp.set_editor_property(k, v)
 ppv.set_editor_property("settings", pp)
@@ -233,7 +243,7 @@ if DRIVER:
     d = spawn(DRIVER, label="driver")
     lit, night = STATES["lit"], STATES["night"]
     V2 = lambda k, f=1.0: unreal.Vector2D(night[k] * f, lit[k] * f)
-    for k, v in (("camera", by["tv_camera"]), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
+    for k, v in (("camera", by["tv_camera"]), ("framing_half_width_cm", PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
                  ("gel_cap_pivot", by["pivot_gel_cap_r"]), ("gel_meshes", [by[n] for n in by if n.startswith("gel_")]),
                  ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
                  ("dome", by["studio_dome"]), ("key_light", by["key"]), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),

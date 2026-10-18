@@ -20,17 +20,21 @@ EAL = unreal.EditorAssetLibrary
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 
 # Import the part (meshes arrive in model space; the stage puts the pivot at the origin).
-if not G.get("SKIP_IMPORT"):
-    t = unreal.AssetImportTask()
-    t.filename = rf"C:/dev/listening-station/unreal/parts/{GROUP}.glb"
-    t.destination_path, t.automated, t.save, t.replace_existing = f"/Game/Parts/{GROUP}", True, False, True
-    AT.import_asset_tasks([t])
-meshes = [p for p in EAL.list_assets(f"/Game/Parts/{GROUP}", recursive=True) if isinstance(EAL.load_asset(p), unreal.StaticMesh)]
-for p in EAL.list_assets(f"/Game/Parts/{GROUP}", recursive=True):
-    for _ in range(5):
-        if EAL.save_asset(p, only_if_is_dirty=False):
-            break
-        time.sleep(1)
+GROUPS = [GROUP] + list(G.get("WITH", []))   # parts shown together (e.g. the arm on its base)
+meshes = []
+for grp in GROUPS:
+    if not G.get("SKIP_IMPORT"):
+        t = unreal.AssetImportTask()
+        t.filename = rf"C:/dev/listening-station/unreal/parts/{grp}.glb"
+        t.destination_path, t.automated, t.save, t.replace_existing = f"/Game/Parts/{grp}", True, False, True
+        AT.import_asset_tasks([t])
+    meshes += [p for p in EAL.list_assets(f"/Game/Parts/{grp}", recursive=True) if isinstance(EAL.load_asset(p), unreal.StaticMesh)]
+    if not G.get("SKIP_IMPORT"):
+        for p in EAL.list_assets(f"/Game/Parts/{grp}", recursive=True):
+            for _ in range(5):
+                if EAL.save_asset(p, only_if_is_dirty=False):
+                    break
+                time.sleep(1)
 
 if not EAL.does_asset_exist("/Game/Review"):
     LES.new_level("/Game/Review")

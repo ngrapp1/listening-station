@@ -108,7 +108,76 @@ def build_platter():
     return {"pivot": (cx, cy, TOP), "parts": parts}
 
 
-GROUPS = {"platter": build_platter}
+# ---------------------------------------------------------------- tonearm
+# Plate v3's arm (owner-approved geometry, 16 October 2026) rebuilt: same
+# dimensions and arm geometry (instrument_model: ARM_EFFECTIVE, headshell
+# offset for zero tracking error at NULL_R, CARTRIDGE_H, HEADSHELL_T).
+
+def _arm_heights():
+    rec_z = TOP + PLATTER_H - 1.5
+    groove_z = rec_z + 1.4                       # the groove field's surface
+    shell_z = groove_z + CARTRIDGE_H             # underside of the headshell
+    return groove_z, shell_z, shell_z + HEADSHELL_T / 2
+
+
+def _slab(name, cx, cy, w, d, r, z0, z1, edge, m):
+    """A rounded-rectangle slab with rounded edges, built around (cx, cy)."""
+    e = min(edge, (z1 - z0) / 2.1)
+    return solid(name, rrect(cx, cy, w, d, r), z0, z1, top_r=e, bottom_r=e, mat=m)
+
+
+def build_arm():
+    """The moving arm (origin at the pivot on the plinth top); rotation 0
+    points the arm along +x with the stylus at ARM_EFFECTIVE."""
+    px, py = C(*PIVOT_C)
+    groove_z, shell_z, arm_z = _arm_heights()
+    chrome, machined = mat("chrome", (0.92, 0.92, 0.91), 1.0, 0.06), mat("machined_alu", (0.86, 0.86, 0.85), 1.0, 0.22)
+    anod, dark = mat("anodised", (0.62, 0.62, 0.61), 1.0, 0.30), mat("dark_recess", (0.03, 0.03, 0.03), 0.0, 0.6)
+    rubber, accent = mat("rubber", (0.05, 0.05, 0.05), 0.0, 0.8), mat("accent", (1.0, 0.30, 0.04), 0.0, 0.4)
+    parts = [revolved("bearing_cap", disc_profile(15, arm_z - 7, arm_z + 6, top_r=1.0, bottom_r=1.0), px, py, chrome),
+             revolved("bearing_finial", disc_profile(6, arm_z + 6, arm_z + 9, top_r=0.8), px, py, machined)]
+    beta = headshell_offset()
+    L = ARM_EFFECTIVE
+    stylus = (px + L, py)
+    hx, hy = math.cos(beta), math.sin(beta)
+    SHELL_BACK, SHELL_FRONT = 30.0, 8.0            # headshell extent behind and ahead of the stylus
+    elbow = (stylus[0] - hx * SHELL_BACK, stylus[1] - hy * SHELL_BACK)
+    parts.append(tube("arm_tube", [(px, py), (px + L * 0.55, py), (elbow[0] - hx * 30, elbow[1] - hy * 30), elbow], arm_z, ARM_TUBE_R, chrome))
+    parts.append(tube("arm_stub", [(px + 2, py), (px - 62, py)], arm_z, ARM_TUBE_R * 0.8, chrome))
+    # Counterweight and its grip on the arm's axis, behind the pivot.
+    parts.append(place(revolved("counterweight", disc_profile(15, -10, 10, top_r=1.2, bottom_r=1.2), 0, 0, machined), rot_y=math.pi / 2, at=(px - 46, py, arm_z)))
+    parts.append(place(revolved("counterweight_grip", disc_profile(15.5, -3, 3, top_r=0.4, bottom_r=0.4), 0, 0, rubber), rot_y=math.pi / 2, at=(px - 46, py, arm_z)))
+    # Headshell, cartridge, cantilever, finger lift: built around the stylus
+    # on the headshell axis, then turned by the offset angle.
+    turn = beta - math.pi / 2
+    for name, (cx, cy, w, d, r), z0, z1, m, e in (
+        ("headshell", (0, (SHELL_FRONT - SHELL_BACK) / 2, 18, SHELL_BACK + SHELL_FRONT, 3), shell_z, shell_z + HEADSHELL_T, anod, 0.5),
+        ("cartridge", (0, -6.5, 15, 19, 1.5), groove_z + 3, shell_z, dark, 0.4),
+        ("cantilever", (0, 1.5, 1.2, 5, 0.5), groove_z + 0.6, groove_z + 3.2, chrome, 0.2),
+        ("finger_lift", (15, -4, 14, 4, 2), shell_z + 0.5, shell_z + 2.0, chrome, 0.4),
+    ):
+        parts.append(place(_slab(name, cx, cy, w, d, r, z0, z1, e, m), rot_z=turn, at=(*stylus, 0)))
+    parts.append(revolved("stylus_tip", disc_profile(0.4, groove_z, groove_z + 0.8), *stylus, chrome))
+    # The playhead mark: the one accent, on the headshell over the stylus.
+    parts.append(revolved("playhead_mark", disc_profile(1.2, shell_z + HEADSHELL_T, shell_z + HEADSHELL_T + 0.2), *stylus, accent))
+    return {"pivot": (px, py, TOP), "parts": parts}
+
+
+def build_armbase():
+    """The fixed bearing stack under the arm (origin at the pivot)."""
+    px, py = C(*PIVOT_C)
+    _, _, arm_z = _arm_heights()
+    chrome, machined = mat("chrome", (0.92, 0.92, 0.91), 1.0, 0.06), mat("machined_alu", (0.86, 0.86, 0.85), 1.0, 0.22)
+    anod = mat("anodised", (0.62, 0.62, 0.61), 1.0, 0.30)
+    parts = []
+    for name, d, z0, z1, m, e in (("pivot_plate", 92, TOP, TOP + 2.5, machined, 0.6), ("pivot_step_1", 74, TOP + 2.5, TOP + 5, chrome, 0.6),
+                                  ("pivot_step_2", 58, TOP + 5, TOP + 8, machined, 0.6), ("bearing_base", 46, TOP + 8, TOP + 12, anod, 0.8),
+                                  ("bearing_pillar", 22, TOP + 12, arm_z - 7, chrome, 0.6)):
+        parts.append(revolved(name, disc_profile(d / 2, z0, z1, top_r=e), px, py, m))
+    return {"pivot": (px, py, TOP), "parts": parts}
+
+
+GROUPS = {"platter": build_platter, "arm": build_arm, "armbase": build_armbase}
 
 if __name__ == "__main__" and not globals().get("PLATE_IMPORT"):
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(GROUPS)

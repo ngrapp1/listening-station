@@ -374,3 +374,57 @@ def mesh_quality(o):
     k = len(angles)
     return {"tris": k, "p0.1": round(angles[int(k * 0.001)], 1), "p1": round(angles[int(k * 0.01)], 1),
             "under_10deg_%": round(sum(1 for a in angles if a < 10) / k * 100, 3)}
+
+
+# ------------------------------------------------------------------- tubes
+
+def _catmull(pts, samples_per_mm):
+    """Centripetal-style Catmull-Rom through 2D points; returns dense points."""
+    P = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        n = max(2, math.ceil(math.dist(p1, p2) * samples_per_mm))
+        for k in range(n):
+            t = k / n
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+                                    + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in range(2)))
+    out.append(tuple(pts[-1]))
+    return out
+
+
+def tube(name, pts_mm, z, r, mat=None, uv_box=None):
+    """A round tube of radius r (mm) along a smooth curve through pts_mm at
+    height z, open at both ends (ends meant to sit inside other parts)."""
+    b = Builder()
+    dense = _catmull(pts_mm, 20.0)                  # 20 samples per mm, then even arc-length steps
+    step = ASPECT * CHORD_MM
+    path, acc = [dense[0]], 0.0
+    for a, c in zip(dense, dense[1:]):
+        acc += math.dist(a, c)
+        if acc >= step:
+            path.append(c)
+            acc = 0.0
+    if path[-1] != dense[-1]:
+        path.append(dense[-1])
+    n = n_arc(2 * math.pi * r, 16)
+    rings = []
+    for i, p in enumerate(path):
+        a, c = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+        tx, ty = c[0] - a[0], c[1] - a[1]
+        L = math.hypot(tx, ty) or 1.0
+        nx, ny = -ty / L, tx / L
+        rings.append([b.bm.verts.new(((p[0] + r * math.cos(t) * nx) * MM, (p[1] + r * math.cos(t) * ny) * MM, (z + r * math.sin(t)) * MM))
+                      for t in (2 * math.pi * k / n for k in range(n))])
+    for a, c in zip(rings, rings[1:]):
+        b.bridge(a, c)
+    return b.finish(name, mat, uv_box)
+
+
+def place(o, rot_z=0.0, rot_y=0.0, at=(0.0, 0.0, 0.0)):
+    """Rotate a part built around the origin (about y, then z; radians) and
+    move it to `at` (mm), baking it into the mesh."""
+    from mathutils import Matrix
+    o.data.transform(Matrix.Translation(tuple(v * MM for v in at)) @ Matrix.Rotation(rot_z, 4, "Z") @ Matrix.Rotation(rot_y, 4, "Y"))
+    return o

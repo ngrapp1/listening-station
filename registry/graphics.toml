@@ -1,8 +1,10 @@
+# Graphics tiers for the Unreal face (default: ultra, owner 18 October 2026:
+# start from native ultra quality, step down only when something forces it).
 # Graphics tiers for the Unreal face (owner, 17 October 2026: presets plus
 # advanced levers; default smooth 60 at 4K). Choosing a tier in
 # `render.quality` sets every lever below; moving any lever by hand turns
 # `render.quality` to "custom". Every tier names the same levers, and the
-# registry defaults must equal the "balanced" tier (checked by the engine's
+# registry defaults must equal the default tier ("ultra") (checked by the engine's
 # registry tests).
 #
 # Starting values from the 17 October sweeps (4K output, AMD R9700); each tier
@@ -26,6 +28,8 @@ label = "Efficient"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
+"render.groove_fade" = 0.0
+"render.record_reactive" = 0.0
 
 [tier.balanced]
 label = "Balanced: smooth 60 at 4K"
@@ -43,6 +47,8 @@ label = "Balanced: smooth 60 at 4K"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
+"render.groove_fade" = 0.0
+"render.record_reactive" = 0.0
 
 [tier.high_refresh]
 label = "High refresh: 120"
@@ -60,13 +66,15 @@ label = "High refresh: 120"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
+"render.groove_fade" = 0.0
+"render.record_reactive" = 0.0
 
 [tier.cinematic]
-label = "Cinematic: sharpest at 60"
-"render.max_fps" = 60
+label = "Cinematic: native 4K (stills, slower moments)"
+"render.max_fps" = 45
 "render.idle_fps" = 20
 "render.fsr" = true
-"render.fsr_mode" = 1
+"render.fsr_mode" = 0
 "render.frame_generation" = false
 "render.screen_percentage" = 50.0
 "render.tsr_history" = 200
@@ -77,3 +85,24 @@ label = "Cinematic: sharpest at 60"
 "render.bloom_quality" = 5
 "render.motion_blur_quality" = 4
 "render.key_shadow" = 3
+"render.groove_fade" = 0.0
+"render.record_reactive" = 0.0
+
+[tier.ultra]
+label = "Ultra: FSR 4 Quality to 4K, everything high"
+"render.max_fps" = 60
+"render.idle_fps" = 20
+"render.fsr" = true
+"render.fsr_mode" = 1
+"render.frame_generation" = false
+"render.screen_percentage" = 67.0
+"render.tsr_history" = 200
+"render.reflection_max_roughness" = 0.6
+"render.reflection_hit_lighting" = true
+"render.gi_downsample" = 16
+"render.shadow_samples" = 4
+"render.bloom_quality" = 5
+"render.motion_blur_quality" = 4
+"render.key_shadow" = 3
+"render.groove_fade" = 0.0
+"render.record_reactive" = 0.0

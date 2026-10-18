@@ -222,13 +222,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_are_the_balanced_tier() {
+    fn defaults_are_the_default_tier() {
         let r = Registry::load().expect("registry parses");
         let d = r.defaults();
-        for (id, v) in &r.tiers["balanced"] {
-            assert_eq!(d.get(id), Some(v), "{id}: default differs from the balanced tier");
+        let tier = d[QUALITY].as_str().unwrap().to_string();
+        for (id, v) in &r.tiers[&tier] {
+            assert_eq!(d.get(id), Some(v), "{id}: default differs from the {tier} tier");
         }
-        assert_eq!(d.get(QUALITY), Some(&Value::from("balanced")));
+        assert_eq!(tier, "ultra");
     }
 
     #[test]

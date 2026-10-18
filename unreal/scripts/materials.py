@@ -24,6 +24,10 @@ LIBRARY = {
     "chrome": ((0.95, 0.95, 0.95), 1.0, 0.05, 0.5, 0.0, 0.0, 0.1, None),
     "label_print": ((1.0, 1.0, 1.0), 0.0, 0.55, 0.5, 0.0, 0.0, 0.1, "/Game/Library/T_rd_tt_label"),
     "strobe_dark": ((0.03, 0.03, 0.03), 0.0, 0.6, 0.5, 0.0, 0.0, 0.1, None),
+    "machined_alu": ((0.86, 0.86, 0.85), 1.0, 0.22, 0.5, -0.65, 0.0, 0.1, None),   # turned parts: counterweight, finial, pivot plates
+    "anodised": ((0.62, 0.62, 0.61), 1.0, 0.30, 0.5, 0.0, 0.0, 0.1, None),         # satin anodised aluminium: headshell, bearing base
+    "dark_recess": ((0.03, 0.03, 0.03), 0.0, 0.6, 0.5, 0.0, 0.0, 0.1, None),
+    "accent": ((1.0, 0.30, 0.04), 0.0, 0.4, 0.5, 0.0, 0.0, 0.1, None),             # the one accent (Play, the playhead mark): glows
 }
 
 
@@ -49,6 +53,7 @@ EDITIONS = {
     "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.45),
     "fullgroove": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),   # black, groove walls unfaded (A/B, 18 October)
 }
+EMISSIVE = {"accent": 2.0}  # emissive strength x base colour (Blender's accent_point emission)
 GROOVE_FADE = {}            # per-material override of GrooveFade (default: 0 for grooved vinyl)
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
     LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
@@ -108,6 +113,10 @@ def master():
     L.connect_material_expressions(rainbow3, "", lb, "B")
     L.connect_material_expressions(irid, "", lb, "Alpha")
     L.connect_material_property(lb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    em = expr(m, unreal.MaterialExpressionMultiply, -250, -200)
+    L.connect_material_expressions(lb, "", em, "A")
+    L.connect_material_expressions(sp("EmissiveStrength", 0.0, -500, -150), "", em, "B")
+    L.connect_material_property(em, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     lm = expr(m, unreal.MaterialExpressionLinearInterpolate, -350, 0)
     L.connect_material_expressions(sp("Metallic", 0.0, -500, 0), "", lm, "A")
     L.connect_material_expressions(k(0.85, -500, 40), "", lm, "B")
@@ -219,6 +228,7 @@ def build():
         if tex:
             L.set_material_instance_texture_parameter_value(mi, "BaseTex", EAL.load_asset(tex))
         L.set_material_instance_scalar_parameter_value(mi, "Iridescence", IRIDESCENCE.get(name, 0.0))
+        L.set_material_instance_scalar_parameter_value(mi, "EmissiveStrength", EMISSIVE.get(name, 0.0))
         # grooved vinyl keeps its groove walls (owner, 18 October 2026: option C, the
         # physical bowtie); FADED editions fall back to the sheen fade
         L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 0.0 if name in GROOVES else 1.0))

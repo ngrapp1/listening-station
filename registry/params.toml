@@ -2872,7 +2872,7 @@ type = "float"
 min = 25.0
 max = 100.0
 step = 1.0
-default = 50.0
+default = 67.0
 unit = "%"
 preset = false
 
@@ -2898,7 +2898,7 @@ type = "float"
 min = 0.0
 max = 1.0
 step = 0.05
-default = 0.4
+default = 0.6
 unit = ""
 preset = false
 
@@ -2981,7 +2981,7 @@ type = "int"
 min = 0
 max = 4
 step = 1
-default = 3
+default = 1
 unit = ""
 preset = false
 
@@ -3013,6 +3013,85 @@ label = "Graphics quality (sets the levers below; registry/graphics.toml)"
 group = "render"
 scope = "global"
 type = "enum"
-options = ["efficient", "balanced", "high_refresh", "cinematic", "custom"]
-default = "balanced"
+options = ["ultra", "cinematic", "balanced", "high_refresh", "efficient", "custom"]
+default = "ultra"
+preset = false
+
+# Room light (owner, 18 October 2026: ambient in the unlit state to judge
+# surfaces in both conditions). The room's own glow (the studio dome's
+# emission) seen and bounced by Lumen; the Unreal face reads these.
+
+[[param]]
+id = "light.room_night"
+label = "Room ambient, Night"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.005
+default = 0.06
+unit = ""
+
+[[param]]
+id = "light.room_lit"
+label = "Room ambient, Lit"
+group = "light"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.5
+step = 0.005
+default = 0.012
+unit = ""
+
+[[param]]
+id = "render.groove_fade"
+label = "Record groove detail: 0 full groove walls, 1 blended into sheen below a pixel"
+group = "render"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.05
+default = 0.0
+unit = ""
+preset = false
+
+[[param]]
+id = "render.record_reactive"
+label = "Record: trust each frame over history (FSR reactive mask; 0 off, 1 full)"
+group = "render"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.05
+default = 0.0
+unit = ""
+preset = false
+
+[[param]]
+id = "instrument.camera_distance_cm"
+label = "TV camera distance (framing kept): far = flatter, near = more perspective and better depth for frame history"
+group = "instrument"
+scope = "global"
+type = "float"
+min = 80.0
+max = 1500.0
+step = 10.0
+default = 1000.0
+unit = "cm"
+
+[[param]]
+id = "system.capture_burst"
+label = "Capture burst: change to save the next frames at full resolution (visual debugging)"
+group = "system"
+scope = "global"
+type = "int"
+min = 0
+max = 100000
+step = 1
+default = 0
+unit = ""
 preset = false
