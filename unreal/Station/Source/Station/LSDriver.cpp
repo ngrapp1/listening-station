@@ -157,6 +157,8 @@ void ALSDriver::BeginPlay()
 		for (AActor* G : GelMeshes)
 			if (UStaticMeshComponent* M = MeshOf(G)) M->SetMaterial(0, GelMat);
 	}
+	for (AActor* R : RecordMeshes)
+		if (UMaterialInstanceDynamic* M = Dynamic(R)) RecordMats.Add(M);
 	float Target, Rest, Travel;
 	ArmTargets(Target, Rest, Travel);
 	ArmX = Rest;
@@ -220,6 +222,28 @@ void ALSDriver::ApplyMedia(const TSharedPtr<FJsonObject>& M)
 	Title = M->GetStringField(TEXT("title"));
 	Artist = M->GetStringField(TEXT("artist"));
 	Duration = bAvailable ? M->GetNumberField(TEXT("duration_s")) : 0.f;
+	PressRecord();
+}
+
+// Every song presses its own record (owner, 18 October 2026): the groove's
+// pitch is the cut for this track's length across the groove band (as a
+// lathe would: one track spans the record), and the loudness banding comes
+// from a seed hashed from the title and artist (the same song, the same record).
+void ALSDriver::PressRecord()
+{
+	const FString Key = Title + TEXT("|") + Artist;
+	const FString Pressed = Key + FString::Printf(TEXT("|%d"), FMath::RoundToInt(Duration));   // re-cut once the length arrives
+	if (Pressed == PressedFor || RecordMats.Num() == 0) return;
+	PressedFor = Pressed;
+	const float Seed = (GetTypeHash(Key) % 100003) / 100003.f;
+	const float Revs = Duration * Num(TEXT("motion.platter_rpm"), 33.333f) / 60.f;
+	const float Pitch = Revs > 1.f ? (GrooveOuterCutMm - GrooveInnerCutMm) / Revs : 0.1f;
+	for (UMaterialInstanceDynamic* M : RecordMats)
+	{
+		M->SetScalarParameterValue(TEXT("GrooveSeed"), Seed);
+		M->SetScalarParameterValue(TEXT("GroovePitch"), FMath::Clamp(Pitch, 0.05f, 2.f));
+	}
+	UE_LOG(LogTemp, Log, TEXT("LS record pressed for \"%s\": seed %.4f, pitch %.3f mm"), *Key, Seed, Pitch);
 }
 
 void ALSDriver::OnMessage(const FString& Msg)

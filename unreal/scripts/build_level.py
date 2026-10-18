@@ -238,6 +238,7 @@ if DRIVER:
                  ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
                  ("dome", by["studio_dome"]), ("key_light", by["key"]), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
                  ("ring_lights", [by[n] for n in sorted(by) if n.startswith("glow_ring_")]),
+                 ("record_meshes", [by[n] for n in by if n == "platter__vinyl"]),
                  ("plinth_d_mm", PLINTH_D), ("pivot_mm", unreal.Vector2D(*PIVOT_C)), ("spindle_mm", unreal.Vector2D(*PLATTER_C)),
                  ("gel_core_mm", GEL_CORE), ("gel_model_fill", LEVEL), ("display_w_mm", DISPLAY_W), ("display_d_mm", DISPLAY_D),
                  ("key_cd", V2("key", KEY_SCALE)), ("ring_strength", V2("ring", EMISSIVE_SCALE)), ("dots_strength", V2("dots", EMISSIVE_SCALE)),

@@ -49,7 +49,7 @@ EDITIONS = {
     "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.45),
     "fullgroove": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),   # black, groove walls unfaded (A/B, 18 October)
 }
-GROOVE_FADE = {"vinyl_fullgroove": 0.0}
+GROOVE_FADE = {}            # per-material override of GrooveFade (default: 0 for grooved vinyl)
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
     LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
     LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
@@ -165,8 +165,16 @@ def master():
     sine = lambda a, f, ph: op(unreal.MaterialExpressionSine, op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, a, const(f)), const(ph)), period=6.2831853)
     # irregular bands with crisp edges, like passages of different loudness:
     # several incommensurate waves summed, then sharpened
-    waves = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAdd, sine(r, 0.37, 0.0), sine(r, 0.83, 1.7)),
-               op(unreal.MaterialExpressionAdd, sine(r, 1.91, 4.1), sine(r, 0.153, 2.9)))
+    # GrooveSeed (0..1, set per song by LSDriver): every song presses its own
+    # record; each wave's frequency (x0.75..1.25) and phase come from the seed
+    seed = sp("GrooveSeed", 0.0, -1700, 1380)
+    rnd = lambda k: op(unreal.MaterialExpressionFrac, op(unreal.MaterialExpressionMultiply, seed, const(k)))
+    def ssine(a, f, k1, k2):
+        fr = op(unreal.MaterialExpressionMultiply, const(f), op(unreal.MaterialExpressionAdd, const(0.75), op(unreal.MaterialExpressionMultiply, rnd(k1), const(0.5))))
+        ph = op(unreal.MaterialExpressionMultiply, rnd(k2), const(6.2831853))
+        return op(unreal.MaterialExpressionSine, op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, a, fr), ph), period=6.2831853)
+    waves = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAdd, ssine(r, 0.37, 13.17, 7.31), ssine(r, 0.83, 29.93, 17.77)),
+               op(unreal.MaterialExpressionAdd, ssine(r, 1.91, 53.11, 41.43), ssine(r, 0.153, 71.59, 97.13)))
     sharp = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, waves, const(1.5)), const(0.5)))
     loud = op(unreal.MaterialExpressionAdd, const(0.65), op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, sharp, const(0.5)), const(0.7)))
     inside = op(unreal.MaterialExpressionMultiply,
@@ -211,7 +219,9 @@ def build():
         if tex:
             L.set_material_instance_texture_parameter_value(mi, "BaseTex", EAL.load_asset(tex))
         L.set_material_instance_scalar_parameter_value(mi, "Iridescence", IRIDESCENCE.get(name, 0.0))
-        L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 1.0))
+        # grooved vinyl keeps its groove walls (owner, 18 October 2026: option C, the
+        # physical bowtie); FADED editions fall back to the sheen fade
+        L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 0.0 if name in GROOVES else 1.0))
         gp, gi, go, gt = GROOVES.get(name, (0.0, 0.0, 0.0, 0.0))
         for k, v in (("GroovePitch", gp), ("GrooveRIn", gi), ("GrooveROut", go), ("GrooveTilt", gt)):
             L.set_material_instance_scalar_parameter_value(mi, k, v)

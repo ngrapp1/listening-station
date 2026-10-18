@@ -43,6 +43,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RingLights;
+	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RecordMeshes;   // grooved vinyl (per-song groove)
 
 	// Geometry, plinth millimetres (x right, y away from the viewer).
 	UPROPERTY(EditAnywhere, Category = "Geometry") float PlinthDMm = 384.f;
@@ -58,6 +59,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayWMm = 96.f;
 	UPROPERTY(EditAnywhere, Category = "Geometry") float DisplayDMm = 170.f;
 	UPROPERTY(EditAnywhere, Category = "Geometry") int32 ScreenPxPerDot = 8;
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveInnerCutMm = 62.5f;     // groove band the cut spans (mm radius)
+	UPROPERTY(EditAnywhere, Category = "Geometry") float GrooveOuterCutMm = 146.f;
 
 	// Light states: X = Night, Y = Lit (design/instrument_model.py STATES).
 	UPROPERTY(EditAnywhere, Category = "Light") FVector2D KeyCd = FVector2D(0, 5.5);
@@ -103,6 +106,9 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RingMat;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FrostMat;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GelMat;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RecordMats;
+	FString PressedFor;          // the song the record's groove was last cut for
+	void PressRecord();
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DomeMat;
 	TArray<uint8> Lit;
 	FString LastScreenKey, LastLine;
