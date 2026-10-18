@@ -12,12 +12,30 @@ says what was learned, and when it becomes worth doing.
   neither our material nor Nanite. It blocks the root fix for the groove moire
   (the averaged radial sheen) and brushed metals. Candidate fix: enable
   Substrate, which renders anisotropy natively.
-- **Flickering black ring at the platter edge** (owner, 18 Oct): measured on a
-  still platter, pixels jump 210 <-> 29 frame to frame. Pulling the old
-  frosted ring 0.3 mm off the coincident bezel and recess walls (r 167 and
-  158 mm) did not remove it, so z-fighting is unproven. Next: isolate by burst
-  with VSM shadows, Lumen and FSR each switched off. The saved Plate level
-  still holds that 0.998 ring scale: reset it to 1.
+- **Flickering black ring at the platter edge** (owner, 18 Oct). Measured on a
+  still platter: single pixels on the bright band at r about 167 mm (the old
+  frosted ring and bezel) drop from about 210 to 26-75 for one frame.
+  Flipping pixels in that band, out of 229,632:
+
+  | Run | Flipping pixels |
+  |---|---|
+  | FSR 4 (baseline) | 10,211 |
+  | TSR at the same resolution | 1,261 |
+  | FSR at native resolution | 13,527 |
+  | Shadows off | 16,952 |
+  | Lumen off | 10,751 |
+  | FSR auto reactive mask off | 12,823 |
+  | De-dither off | 13,029 |
+  | Reflection hit lighting off | 13,379 |
+  | Night state | 12,660 |
+  | Stencil reactive mask on the ring | 12,475 |
+  | Ring pulled 0.3 mm off the coincident walls | no fix |
+
+  So the cause lives in FSR 4's handling of that band. TSR is no answer: it
+  flickers 20x more over the whole frame. Remaining suspect: invalid shading
+  values (NaN) from the old plate meshes, which TSR filters and FSR passes
+  through as black. Re-measure after the Substrate switch and after the plate
+  panels are rebuilt.
 - **Groove filtering through anisotropic roughness** (alpha^2 += spread x slope^2)
   is the textbook fix for sub-pixel grooves. It is blocked by the item above.
   For now the grooves are drawn at a pitch the screen can resolve
