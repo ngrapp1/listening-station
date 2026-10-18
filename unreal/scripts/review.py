@@ -116,10 +116,10 @@ def rig_studio():          # the TV scene's single 1.6 m soft key
     rect(at(-125, 45, 110), "key", 160.0, 5.5)
 
 
-def rig_product(turn=0.0):  # two medium softboxes, as the reference photographs
+def rig_product(turn=0.0, elev=35.0):  # two medium softboxes, as the reference photographs
     room(0.02)
-    rect(at(-150 + turn, 35, 80), "soft_l", 40.0, 2.5)
-    rect(at(-30 + turn, 35, 80), "soft_r", 40.0, 2.5)
+    rect(at(-150 + turn, elev, 80), "soft_l", 40.0, 2.5)
+    rect(at(-30 + turn, elev, 80), "soft_r", 40.0, 2.5)
 
 
 def rig_daylight():         # sun through a window, cool sky
@@ -140,7 +140,7 @@ def rig_lamp():             # one warm, small lamp in a dark room
 def rig_club():             # warm narrow spots and haze
     room(0.002, (1.0, 0.7, 0.5))
     for i, az in enumerate((-160, -90, -20)):
-        light(unreal.SpotLight, at(az, 60, 150), f"spot_{i}", intensity_units=unreal.LightUnits.CANDELAS, intensity=30.0,
+        light(unreal.SpotLight, at(az, 60, 150), f"spot_{i}", intensity_units=unreal.LightUnits.CANDELAS, intensity=8.0,
               use_temperature=True, temperature=2400.0, outer_cone_angle=14.0, inner_cone_angle=6.0, source_radius=1.0,
               attenuation_radius=1000.0, volumetric_scattering_intensity=2.0)
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, -50), None, "haze")
@@ -151,7 +151,7 @@ def rig_club():             # warm narrow spots and haze
 
 RIG = G.get("RIG", "studio")
 {"studio": rig_studio, "product": rig_product, "daylight": rig_daylight, "lamp": rig_lamp, "club": rig_club,
- "moving": lambda: rig_product(G.get("TURN", 0.0))}[RIG]()
+ "moving": lambda: rig_product(G.get("TURN", 0.0), G.get("ELEV", 35.0))}[RIG]()
 ppv = spawn(unreal.PostProcessVolume, label="look")
 ppv.set_editor_property("unbound", True)
 pp = ppv.settings

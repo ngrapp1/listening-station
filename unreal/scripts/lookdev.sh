@@ -27,6 +27,9 @@ done
 for turn in 0 45 90; do
   run "RIG='moving'; TURN=$turn; EDITION='black'; CAMS={'top$turn': ((0,0,100), (-90,-90), 100)}" "${GROUP}_moving_black_top$turn"
 done
+for turn in 0 45 90; do   # lights high, near the TV's viewing axis
+  run "RIG='moving'; TURN=$turn; ELEV=70; EDITION='black'; CAMS={'hightop$turn': ((0,0,100), (-90,-90), 100)}" "${GROUP}_moving_black_hightop$turn"
+done
 for ed in black smoke red orange silver iridescent; do
   run "RIG='product'; EDITION='$ed'; CAMS={$HERO}" "${GROUP}_product_${ed}_hero"
 done

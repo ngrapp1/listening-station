@@ -12,11 +12,13 @@ AT = unreal.AssetToolsHelpers.get_asset_tools()
 EAL = unreal.EditorAssetLibrary
 DIR = "/Game/Library"
 
-# name: (base rgb, metallic, roughness, specular, anisotropy (radial), clear coat, clear coat roughness, texture)
+# name: (base rgb, metallic, roughness, specular, anisotropy, clear coat, clear coat roughness, texture)
+# Anisotropy is about the circular tangent: negative stretches highlights
+# across concentric grooves and turning marks (the radial "bowtie").
 # (clear coat is not yet wired: UE 5.8's scripting exposes no coat inputs)
 LIBRARY = {
-    "platter_alu": ((0.86, 0.86, 0.85), 1.0, 0.22, 0.5, 0.65, 0.0, 0.1, None),
-    "vinyl": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.5, 0.8, 0.3, 0.12, None),         # the groove: a crisp streak toward the light
+    "platter_alu": ((0.86, 0.86, 0.85), 1.0, 0.22, 0.5, -0.65, 0.0, 0.1, None),
+    "vinyl": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.5, -0.8, 0.3, 0.12, None),         # the groove: a crisp streak toward the light
     "vinyl_land": ((0.008, 0.008, 0.008), 0.0, 0.08, 0.5, 0.0, 0.3, 0.12, None),    # smooth run-out, label area, bead
     "rubber": ((0.045, 0.045, 0.045), 0.0, 0.82, 0.4, 0.0, 0.0, 0.1, None),
     "chrome": ((0.95, 0.95, 0.95), 1.0, 0.05, 0.5, 0.0, 0.0, 0.1, None),
@@ -42,12 +44,12 @@ EDITIONS = {
     "black": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),
     "smoke": ((0.03, 0.032, 0.04), 0.0, 0.14, 0.07, 0.0),
     "red": ((0.50, 0.025, 0.015), 0.0, 0.16, 0.08, 0.0),
-    "orange": ((0.75, 0.24, 0.03), 0.0, 0.16, 0.08, 0.0),
+    "orange": ((0.45, 0.085, 0.01), 0.0, 0.16, 0.08, 0.0),
     "silver": ((0.72, 0.72, 0.74), 1.0, 0.18, 0.10, 0.0),
-    "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.85),
+    "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.45),
 }
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
-    LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, 0.8, 0.3, 0.12, None)
+    LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
     LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
     GROOVES[f"vinyl_{ed}"] = GROOVES["vinyl"]
 IRIDESCENCE = {f"vinyl{part}_{ed}": e[4] for ed, e in EDITIONS.items() for part in ("", "_land")}
@@ -92,7 +94,7 @@ def master():
         ph = bin2(unreal.MaterialExpressionAdd, hue, k(off + 0.25), -1000, -620 + 60 * i)        # +0.25 turns sin into cos
         sn = expr(m, unreal.MaterialExpressionSine, -900, -620 + 60 * i, period=1.0)
         L.connect_material_expressions(ph, "", sn, "")
-        chans.append(bin2(unreal.MaterialExpressionAdd, k(0.5), bin2(unreal.MaterialExpressionMultiply, sn, k(0.5), -800, -620 + 60 * i), -700, -620 + 60 * i))
+        chans.append(bin2(unreal.MaterialExpressionAdd, k(0.72), bin2(unreal.MaterialExpressionMultiply, sn, k(0.28), -800, -620 + 60 * i), -700, -620 + 60 * i))
     rainbow = expr(m, unreal.MaterialExpressionAppendVector, -600, -600)
     L.connect_material_expressions(chans[0], "", rainbow, "A")
     L.connect_material_expressions(chans[1], "", rainbow, "B")
