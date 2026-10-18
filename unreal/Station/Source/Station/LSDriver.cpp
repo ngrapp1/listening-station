@@ -405,9 +405,11 @@ void ALSDriver::Tick(float Dt)
 	// record (black vinyl barely reflects diffuse light): light.fill_*.
 	if (ULightComponent* F = LightOf(FillLight))
 	{
-		F->SetIntensity(Mix(FillCd) * Num(TEXT("light.fill_gain"), 0.6f)), F->SetVisibility(L > 0.001f);
+		F->SetIntensity(Mix(FillCd) * Num(TEXT("light.fill_gain"), 0.35f)), F->SetVisibility(L > 0.001f);
 		const float Spec = Num(TEXT("light.fill_specular"), 0.f);
 		if (F->SpecularScale != Spec) F->SetSpecularScale(Spec);
+		const bool bShadow = Num(TEXT("light.fill_shadows"), 0.f) > 0.5f;    // its soft shadows cost ~3 ms
+		if (F->CastShadows != bShadow) F->SetCastShadows(bShadow);
 	}
 	if (DomeMat)
 	{
