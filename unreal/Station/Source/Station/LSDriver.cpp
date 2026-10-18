@@ -12,6 +12,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
+#include "IImageWrapper.h"
+#include "IImageWrapperModule.h"
+#include "Modules/ModuleManager.h"
 #include "Async/Async.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -156,6 +159,7 @@ void ALSDriver::BeginPlay()
 	RingMat = Dynamic(RingMesh);
 	FrostMat = Dynamic(FrostMesh);
 	DomeMat = Dynamic(Dome);
+	GroundMat = Dynamic(GroundMesh);
 	if (GelMeshes.Num())
 	{
 		GelMat = Dynamic(GelMeshes[0]);
@@ -228,6 +232,47 @@ void ALSDriver::ApplyMedia(const TSharedPtr<FJsonObject>& M)
 	Artist = M->GetStringField(TEXT("artist"));
 	Duration = bAvailable ? M->GetNumberField(TEXT("duration_s")) : 0.f;
 	PressRecord();
+	ReadArt(M);
+}
+
+// The ground takes its colour from the album art (owner, 18 October 2026): the
+// cover's most present saturated hue, weighted by saturation and brightness,
+// greys ignored. ArtColor holds it as HSV (R < 0: no colour in this cover).
+void ALSDriver::ReadArt(const TSharedPtr<FJsonObject>& M)
+{
+	const TSharedPtr<FJsonObject>* Art = nullptr;
+	if (!M->TryGetObjectField(TEXT("artwork"), Art) || !Art || !(*Art).IsValid())
+	{
+		ArtHash.Reset(), ArtColor = FLinearColor(-1, 0, 0);
+		return;
+	}
+	const FString Hash = (*Art)->GetStringField(TEXT("hash"));
+	if (Hash == ArtHash) return;
+	ArtHash = Hash, ArtColor = FLinearColor(-1, 0, 0);
+	TArray<uint8> Bytes;
+	if (!FBase64::Decode((*Art)->GetStringField(TEXT("b64")), Bytes)) return;
+	IImageWrapperModule& IW = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+	const EImageFormat Fmt = IW.DetectImageFormat(Bytes.GetData(), Bytes.Num());
+	TSharedPtr<IImageWrapper> W = Fmt == EImageFormat::Invalid ? nullptr : IW.CreateImageWrapper(Fmt);
+	TArray<uint8> Raw;
+	if (!W || !W->SetCompressed(Bytes.GetData(), Bytes.Num()) || !W->GetRaw(ERGBFormat::BGRA, 8, Raw)) return;
+	const int32 N = Raw.Num() / 4, Step = FMath::Max(1, N / 4096);       // ~4k samples
+	float Bin[24] = {}, BinS[24] = {}, BinX[24] = {}, BinY[24] = {};
+	for (int32 i = 0; i < N; i += Step)
+	{
+		const FLinearColor Hsv = FLinearColor(Raw[i * 4 + 2] / 255.f, Raw[i * 4 + 1] / 255.f, Raw[i * 4] / 255.f).LinearRGBToHSV();
+		if (Hsv.G < 0.25f || Hsv.B < 0.2f) continue;                        // greys and near-black
+		const float Wt = Hsv.G * Hsv.B;
+		const int32 B = FMath::Clamp((int32)(Hsv.R / 15.f), 0, 23);
+		Bin[B] += Wt, BinS[B] += Hsv.G * Wt;
+		BinX[B] += FMath::Cos(FMath::DegreesToRadians(Hsv.R)) * Wt, BinY[B] += FMath::Sin(FMath::DegreesToRadians(Hsv.R)) * Wt;
+	}
+	int32 Best = 0;
+	for (int32 b = 1; b < 24; ++b) if (Bin[b] > Bin[Best]) Best = b;
+	if (Bin[Best] <= 0.f) return;
+	const float Hue = FMath::Fmod(FMath::RadiansToDegrees(FMath::Atan2(BinY[Best], BinX[Best])) + 360.f, 360.f);
+	ArtColor = FLinearColor(Hue, BinS[Best] / Bin[Best], 1.f);
+	UE_LOG(LogTemp, Log, TEXT("LS art colour: hue %.0f sat %.2f (%s)"), Hue, ArtColor.G, *Title);
 }
 
 // Every song presses its own record (owner, 18 October 2026): the groove's
@@ -410,6 +455,18 @@ void ALSDriver::Tick(float Dt)
 		if (F->SpecularScale != Spec) F->SetSpecularScale(Spec);
 		const bool bShadow = Num(TEXT("light.fill_shadows"), 0.f) > 0.5f;    // its soft shadows cost ~3 ms
 		if (F->CastShadows != bShadow) F->SetCastShadows(bShadow);
+	}
+	// Colour ground: the album art's hue (light.ground_*), eased on track change.
+	if (GroundMat)
+	{
+		const bool bArt = Num(TEXT("light.ground_from_art"), 1.f) > 0.5f && ArtColor.R >= 0.f;
+		const float Hue = bArt ? ArtColor.R : Num(TEXT("light.ground_fallback_hue_deg"), 18.f);
+		const float Sat = FMath::Max(bArt ? ArtColor.G : 1.f, Num(TEXT("light.ground_saturation"), 0.85f));
+		const FLinearColor Srgb = FLinearColor(Hue, FMath::Min(Sat, 1.f), Num(TEXT("light.ground_value"), 0.85f)).HSVToLinearRGB();
+		const FLinearColor GroundWant = FLinearColor::FromSRGBColor(Srgb.ToFColor(false));
+		const float A = GroundNow.R < 0.f ? 1.f : 1.f - FMath::Exp(-Dt / FMath::Max(Num(TEXT("light.ground_transition_s"), 2.f), 0.01f));
+		GroundNow = GroundNow.R < 0.f ? GroundWant : FMath::Lerp(GroundNow, GroundWant, A);
+		GroundMat->SetVectorParameterValue(TEXT("BaseColor"), GroundNow);
 	}
 	if (DomeMat)
 	{

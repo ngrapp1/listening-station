@@ -192,7 +192,7 @@ dome.static_mesh_component.set_cast_shadow(False)
 ground = mesh_actor("/Engine/BasicShapes/Plane", "studio_ground")
 ground.set_actor_location(unreal.Vector(0, 0, -0.1), False, False)
 ground.set_actor_scale3d(unreal.Vector(3, 3, 1))
-ground.static_mesh_component.set_material(0, unreal.EditorAssetLibrary.load_asset(f"{MATS}/dark_recess"))
+ground.static_mesh_component.set_material(0, unreal.EditorAssetLibrary.load_asset("/Game/Library/MI_ground"))   # colour ground (album art)
 sky = spawn(unreal.SkyLight, label="studio_sky")
 sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
 sky.light_component.set_editor_property("real_time_capture", False)
@@ -258,7 +258,7 @@ if DRIVER:
     for k, v in (("camera", by["tv_camera"]), ("framing_half_width_cm", PLINTH_D / SCREEN_H * 16 / 9 / 2 / 10), ("platter_pivot", by["pivot_platter"]), ("arm_pivot", by["pivot_arm"]), ("gel_body_pivot", by["pivot_gel_body"]),
                  ("gel_cap_pivot", by["pivot_gel_cap_r"]), ("gel_meshes", [by[n] for n in by if n.startswith("gel_")]),
                  ("screen_mesh", by["fixed__dot_matrix"]), ("ring_mesh", by["fixed__ring_light"]), ("frost_mesh", by["fixed__frosted_ring"]),
-                 ("dome", by["studio_dome"]), ("key_lights", [by["key_l"], by["key_r"]]), ("key_centre", KEY_CENTRE), ("fill_light", by["fill"]), ("fill_cd", unreal.Vector2D(0.0, FILL_CD)), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
+                 ("dome", by["studio_dome"]), ("key_lights", [by["key_l"], by["key_r"]]), ("key_centre", KEY_CENTRE), ("fill_light", by["fill"]), ("ground_mesh", by["studio_ground"]), ("fill_cd", unreal.Vector2D(0.0, FILL_CD)), ("screen_light", by["glow_screen"]), ("gel_light", by["glow_gel"]),
                  ("ring_lights", [by[n] for n in sorted(by) if n.startswith("glow_ring_")]),
                  ("record_meshes", [by[n] for n in by if n == "platter__vinyl"]),
                  ("plinth_d_mm", PLINTH_D), ("pivot_mm", unreal.Vector2D(*PIVOT_C)), ("spindle_mm", unreal.Vector2D(*PLATTER_C)),

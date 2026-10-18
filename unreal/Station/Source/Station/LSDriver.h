@@ -42,6 +42,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> KeyLights;      // placed round KeyCentre from light.key_*
 	UPROPERTY(EditAnywhere, Category = "Parts") FVector KeyCentre = FVector::ZeroVector;   // the record centre, cm
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> FillLight;              // big soft fill for the plate, diffuse only
+	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GroundMesh;             // the colour ground, tinted from the album art
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> ScreenLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TObjectPtr<AActor> GelLight;
 	UPROPERTY(EditAnywhere, Category = "Parts") TArray<TObjectPtr<AActor>> RingLights;
@@ -114,6 +115,10 @@ private:
 	FString PressedFor;          // the song the record's groove was last cut for
 	void PressRecord();
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DomeMat;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMat;
+	FLinearColor ArtColor = FLinearColor(-1, 0, 0), GroundNow = FLinearColor(-1, 0, 0);   // ArtColor: HSV of the cover (R < 0: none)
+	FString ArtHash;
+	void ReadArt(const TSharedPtr<FJsonObject>& M);
 	TArray<uint8> Lit;
 	FString LastScreenKey, LastLine;
 	float Scroll = 0.f, ScreenClock = 0.f, ScreenLitShare = 0.f;

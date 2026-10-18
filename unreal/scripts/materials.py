@@ -18,6 +18,7 @@ DIR = "/Game/Library"
 # (clear coat is not yet wired: UE 5.8's scripting exposes no coat inputs)
 LIBRARY = {
     "platter_alu": ((0.86, 0.86, 0.85), 1.0, 0.22, 0.5, -0.65, 0.0, 0.1, None),
+    "ground": ((0.81, 0.10, 0.01), 0.0, 0.7, 0.5, 0.0, 0.0, 0.5, None),             # colour ground; the driver tints it from the album art
     "vinyl": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.5, 0.0, 0.3, 0.12, None),          # the bowtie comes from the groove filter
     "vinyl_land": ((0.008, 0.008, 0.008), 0.0, 0.08, 0.5, 0.0, 0.3, 0.12, None),    # smooth run-out, label area, bead
     "rubber": ((0.045, 0.045, 0.045), 0.0, 0.82, 0.4, 0.0, 0.0, 0.1, None),
