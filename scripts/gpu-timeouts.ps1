@@ -1,6 +1,6 @@
-# Which GPU is timing out? (owner, 18 October 2026: GPU engine timeouts,
-# LiveKernelEvent 141, daily since at least 2 October; Unreal crashes with
-# DXGI_ERROR_DEVICE_RESET.) Lists the kernel's watchdog live dumps and, for
+# Which GPU is timing out? (owner, 18 October 2026: Unreal crashes with
+# DXGI_ERROR_DEVICE_RESET; Windows logs GPU engine timeouts, LiveKernelEvent 141.)
+# Lists the kernel's watchdog live dumps and, for
 # each, the folder that holds it: AMD_WATCHDOG / AMD_REPORT_UM are written by
 # AMD's own driver (a timeout on the R9700); a plain WATCHDOG dump alone is
 # Windows' record. Both driver names appear inside every dump (loaded-module

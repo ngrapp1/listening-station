@@ -91,6 +91,7 @@ class Builder:
 
     def __init__(self):
         self.bm = bmesh.new()
+        self.mi = 0                     # material slot for faces created next
 
     def ring(self, pts, z):
         return [self.bm.verts.new((x * MM, y * MM, z * MM)) for x, y in pts]
@@ -102,7 +103,7 @@ class Builder:
             if (a[i].co - b[i].co).length < 1e-9 and (a[j].co - b[j].co).length < 1e-9:
                 continue
             try:
-                self.bm.faces.new((a[i], a[j], b[j], b[i]))
+                self.bm.faces.new((a[i], a[j], b[j], b[i])).material_index = self.mi
             except ValueError:
                 pass
 
@@ -183,7 +184,7 @@ class Builder:
             if any(_inside(h, c) for h in inner):
                 continue
             try:
-                bm.faces.new(vs if up else vs[::-1])
+                bm.faces.new(vs if up else vs[::-1]).material_index = self.mi
             except ValueError:
                 pass
 
@@ -206,8 +207,8 @@ class Builder:
         me.set_sharp_from_angle(angle=math.radians(SMOOTH_DEG))
         o = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(o)
-        if mat:
-            o.data.materials.append(mat)
+        for m in (mat if isinstance(mat, (list, tuple)) else [mat] if mat else []):
+            o.data.materials.append(m)
         return o
 
 
@@ -287,7 +288,13 @@ def revolved(name, profile, cx, cy, mat=None, terrace_mm=3.0, terrace_slope=0.35
     fills lifted to the profile's height, so nothing degenerates toward the
     axis. A profile point at r = 0 closes the solid there."""
     b = Builder()
-    pts = [p for k, p in enumerate(profile) if k == 0 or p != profile[k - 1]]
+    profile = [p if len(p) == 3 else (p[0], p[1], 0) for p in profile]
+    slot = []
+    pts = []
+    for p in profile:
+        if not pts or p[:2] != pts[-1]:
+            pts.append(p[:2])
+            slot.append(p[2])
     segs = list(zip(pts, pts[1:]))
     # gentle runs that are wide, or that reach the axis, are terraces
     is_terrace = [abs(z1 - z0) < terrace_slope * abs(r1 - r0) and (abs(r1 - r0) > terrace_mm or min(r0, r1) <= 1e-6)
@@ -311,10 +318,11 @@ def revolved(name, profile, cx, cy, mat=None, terrace_mm=3.0, terrace_slope=0.35
             j += 1
         run = pts[k:j + 1]
         n = n_arc(2 * math.pi * max(r for r, _ in run), 16)
-        fine = [run[0]]
-        for (r0, z0), (r1, z1) in zip(run, run[1:]):
+        fine, fslot = [run[0]], []
+        for si, ((r0, z0), (r1, z1)) in enumerate(zip(run, run[1:])):
             m = max(1, math.ceil(math.hypot(r1 - r0, z1 - z0) / (ASPECT * CHORD_MM)))
             fine += [(r0 + (r1 - r0) * t / m, z0 + (z1 - z0) * t / m) for t in range(1, m + 1)]
+            fslot += [slot[k + si]] * m
         rs = []
         for i, (r, z) in enumerate(fine):
             if i == 0 and k in rings and rings[k] is not None and len(rings[k]) == n:
@@ -325,8 +333,9 @@ def revolved(name, profile, cx, cy, mat=None, terrace_mm=3.0, terrace_slope=0.35
                 rs.append(b.ring(circle(cx, cy, r, n)(0), z))
         rings.setdefault(k, rs[0])
         rings[j] = rs[-1]
-        for a, c in zip(rs, rs[1:]):
+        for si, (a, c) in enumerate(zip(rs, rs[1:])):
             if a is not None and c is not None:
+                b.mi = fslot[si]
                 b.bridge(a, c)
         k = j
     # terraces: graded fills between their end rings, lifted to the profile
@@ -340,6 +349,7 @@ def revolved(name, profile, cx, cy, mat=None, terrace_mm=3.0, terrace_slope=0.35
         ro, ri = max(r0, r1), min(r0, r1)
         zo, zi = (z0, z1) if r0 > r1 else (z1, z0)
         up = (r1 < r0)          # walking inward across a terrace means it faces up (outside of a CCW section)
+        b.mi = slot[k]
         h = lambda x, y, ro=ro, ri=ri, zo=zo, zi=zi: zo + (zi - zo) * (ro - math.hypot(x - cx, y - cy)) / (ro - ri) if ro > ri else zo
         b.cap(outer, circle(cx, cy, ro), zo, up=up, holes=[inner] if inner else [],
               hole_paths=[circle(cx, cy, ri)] if inner else [], height=h)
