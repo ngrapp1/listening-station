@@ -47,7 +47,9 @@ EDITIONS = {
     "orange": ((0.45, 0.085, 0.01), 0.0, 0.16, 0.08, 0.0),
     "silver": ((0.72, 0.72, 0.74), 1.0, 0.18, 0.10, 0.0),
     "iridescent": ((0.55, 0.55, 0.6), 0.0, 0.12, 0.06, 0.45),
+    "fullgroove": ((0.008, 0.008, 0.008), 0.0, 0.16, 0.08, 0.0),   # black, groove walls unfaded (A/B, 18 October)
 }
+GROOVE_FADE = {"vinyl_fullgroove": 0.0}
 for ed, (rgb, metal, rg, rl, ir) in EDITIONS.items():
     LIBRARY[f"vinyl_{ed}"] = (rgb, metal, rg, 0.5, -0.8, 0.3, 0.12, None)
     LIBRARY[f"vinyl_land_{ed}"] = (rgb, metal, rl, 0.5, 0.0, 0.3, 0.12, None)
@@ -154,7 +156,12 @@ def master():
     wall = op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionRound, t), const(2.0)))
     fw = op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDX, r)),
             op(unreal.MaterialExpressionAbs, op(unreal.MaterialExpressionDDY, r)))
-    aa = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionDivide, fw, p_safe)))
+    aa0 = op(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionDivide, fw, p_safe)))
+    # GrooveFade 1: grooves below a pixel fade into roughness (no shimmer);
+    # 0: groove walls stay at full strength and the renderer averages them
+    # (the physical way the bowtie forms; needs many samples per pixel)
+    fade = sp("GrooveFade", 1.0, -1700, 1300)
+    aa = op(unreal.MaterialExpressionSubtract, const(1.0), op(unreal.MaterialExpressionMultiply, fade, op(unreal.MaterialExpressionSubtract, const(1.0), aa0)))
     sine = lambda a, f, ph: op(unreal.MaterialExpressionSine, op(unreal.MaterialExpressionAdd, op(unreal.MaterialExpressionMultiply, a, const(f)), const(ph)), period=6.2831853)
     # irregular bands with crisp edges, like passages of different loudness:
     # several incommensurate waves summed, then sharpened
@@ -204,6 +211,7 @@ def build():
         if tex:
             L.set_material_instance_texture_parameter_value(mi, "BaseTex", EAL.load_asset(tex))
         L.set_material_instance_scalar_parameter_value(mi, "Iridescence", IRIDESCENCE.get(name, 0.0))
+        L.set_material_instance_scalar_parameter_value(mi, "GrooveFade", GROOVE_FADE.get(name, 1.0))
         gp, gi, go, gt = GROOVES.get(name, (0.0, 0.0, 0.0, 0.0))
         for k, v in (("GroovePitch", gp), ("GrooveRIn", gi), ("GrooveROut", go), ("GrooveTilt", gt)):
             L.set_material_instance_scalar_parameter_value(mi, k, v)

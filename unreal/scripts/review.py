@@ -122,6 +122,13 @@ def rig_product(turn=0.0, elev=35.0):  # two medium softboxes, as the reference 
     rect(at(-30 + turn, elev, 80), "soft_r", 40.0, 2.5)
 
 
+def rig_product_points():   # the product rig with soft point lights (A/B: do rect lights drop anisotropy?)
+    room(0.02)
+    for name, az in (("soft_l", -150), ("soft_r", -30)):
+        light(unreal.PointLight, at(az, 35, 80), name, intensity_units=unreal.LightUnits.CANDELAS, intensity=2.5,
+              source_radius=20.0, attenuation_radius=1000.0, allow_mega_lights=False)
+
+
 def rig_daylight():         # sun through a window, cool sky
     room(0.05, (0.75, 0.85, 1.0))
     sun = spawn(unreal.DirectionalLight, None, unreal.Rotator(0, -30, 140), "sun")
@@ -150,7 +157,7 @@ def rig_club():             # warm narrow spots and haze
 
 
 RIG = G.get("RIG", "studio")
-{"studio": rig_studio, "product": rig_product, "daylight": rig_daylight, "lamp": rig_lamp, "club": rig_club,
+{"studio": rig_studio, "product": rig_product, "product_points": rig_product_points, "daylight": rig_daylight, "lamp": rig_lamp, "club": rig_club,
  "moving": lambda: rig_product(G.get("TURN", 0.0), G.get("ELEV", 35.0))}[RIG]()
 ppv = spawn(unreal.PostProcessVolume, label="look")
 ppv.set_editor_property("unbound", True)
