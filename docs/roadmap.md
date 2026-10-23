@@ -65,3 +65,15 @@ Ideas from noticing less obvious connections, to explore as concept cards
   weak). Don't just raise the ambient: treat it as a chance for lighting
   effects true to a dark room. Explore as concept cards with the arm-head
   light idea above.
+
+## Body form and staging (parked 18 October 2026)
+
+- **The white body reads flat:** measured, a plain panel stays at 220-244 with
+  a std of 1-2 under six very different lightings. Flat panels facing a
+  top-down camera, 1 mm edges, white high in the tone curve.
+- **Body form sprint** (design/body_sprint.py: chamfers, soft volume, terraces,
+  floating plate as relief previews). The owner judged it the wrong direction
+  for now; don't resume without the owner's steer. The camera question
+  (strict top-down vs slight perspective) is open.
+- **Colour ground from the album art:** owner-approved staging; coded in the
+  driver (compiles), not yet packaged or verified on the TV.
