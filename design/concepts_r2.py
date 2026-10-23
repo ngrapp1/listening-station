@@ -403,4 +403,5 @@ def render(cams):
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{WHICH}.blend")
 
 
-render({"capsule": capsule, "kissa": kissa, "machine": machine}[WHICH]())
+if not globals().get("LIBRARY_ONLY"):            # readers_r1.py execs this file for its helpers
+    render({"capsule": capsule, "kissa": kissa, "machine": machine}[WHICH]())
