@@ -1,0 +1,323 @@
+# Renderer bake-off, Godot 4 (PLAN.md 1a): the shared scene (../scene.json), driven by the
+# engine's stream like the Unreal driver, reporting the same stats and bursts.
+extends Node3D
+
+const ROOT := "C:/dev/listening-station/"
+const URL := "ws://127.0.0.1:47800/ws?frames=1"
+
+var S: Dictionary
+var ws := WebSocketPeer.new()
+var platter: Node3D
+var arm: Node3D
+var cams := {}
+var keys: Array[Light3D] = []
+var fill: Light3D
+var ring_lights: Array[Light3D] = []
+var ring_mats: Array[BaseMaterial3D] = []
+var playing := false
+var position_s := 0.0
+var duration_s := 0.0
+var angle := 0.0
+var arm_deg := -98.0
+var night := false
+var burst_id := -1
+var burst_left := 0
+var burst_index := 0
+var frame_ms: Array[float] = []
+var gpu_ms: Array[float] = []
+var frames := 0
+var stat_t := 0.0
+
+const RADIAL := """
+shader_type spatial;
+uniform vec3 albedo = vec3(0.01);
+uniform float metallic_v = 0.0;
+uniform float roughness_v = 0.2;
+uniform float aniso = 0.8;      // stretches the highlight radially (the bowtie)
+void vertex() {
+	vec2 d = normalize(VERTEX.xz + vec2(1e-6));
+	TANGENT = normalize(vec3(-d.y, 0.0, d.x));   // the circle about the part's pivot
+	BINORMAL = normalize(vec3(d.x, 0.0, d.y));
+}
+void fragment() {
+	ALBEDO = albedo;
+	METALLIC = metallic_v;
+	ROUGHNESS = roughness_v;
+	ANISOTROPY = aniso;
+	ANISOTROPY_FLOW = vec2(0.0, 1.0);
+}
+"""
+
+
+func _ready() -> void:
+	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "bakeoff/scene.json"))
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	Engine.max_fps = 0
+	_environment()
+	var plate := _load(S["plate"])
+	add_child(plate)
+	_hide_old(plate)
+	_style(plate)
+	for p in S["parts"]:
+		var pivot := Node3D.new()
+		pivot.position = _v(p["pivot"])
+		add_child(pivot)
+		var part := _load(p["file"])
+		pivot.add_child(part)
+		_style(part)
+		if p.get("spin", false):
+			platter = pivot
+		if p.get("arm", false):
+			arm = pivot
+	_lights()
+	_cameras()
+	ws.inbound_buffer_size = 16 << 20      # the hello carries the whole registry
+	ws.outbound_buffer_size = 64 << 20     # a 4K PNG frame for bursts
+	ws.connect_to_url(URL)
+
+
+func _v(a) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func _load(rel: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	var err := doc.append_from_file(ROOT + rel, st)
+	assert(err == OK, "could not load " + rel)
+	return doc.generate_scene(st)
+
+
+func _hide_old(n: Node) -> void:
+	for c in n.get_children():
+		for pre in S["hide_prefixes"]:
+			if c.name.begins_with(pre):
+				c.visible = false
+		_hide_old(c)
+
+
+func _style(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			var key := m.resource_name if m else ""
+			var t = S["materials"].get(key)
+			if t == null:
+				continue
+			if absf(t[5]) > 0.01:
+				var sm := ShaderMaterial.new()
+				var sh := Shader.new()
+				sh.code = RADIAL
+				sm.shader = sh
+				sm.set_shader_parameter("albedo", Vector3(t[0], t[1], t[2]))
+				sm.set_shader_parameter("metallic_v", t[3])
+				sm.set_shader_parameter("roughness_v", t[4])
+				sm.set_shader_parameter("aniso", absf(t[5]))
+				mi.set_surface_override_material(i, sm)
+			else:
+				var bm := (m.duplicate() if m is BaseMaterial3D else StandardMaterial3D.new()) as BaseMaterial3D
+				bm.albedo_color = Color(t[0], t[1], t[2])
+				bm.metallic = t[3]
+				bm.roughness = t[4]
+				if t[6] > 0.0:
+					bm.emission_enabled = true
+					bm.emission = Color(t[0], t[1], t[2])
+					bm.emission_energy_multiplier = t[6]
+					if bm.albedo_texture:          # a printed emitter (the dot matrix): dark ground, the print glows
+						bm.emission_texture = bm.albedo_texture
+						bm.emission = Color(1, 1, 1)
+						bm.albedo_color = Color(0.02, 0.02, 0.02)
+					ring_mats.append(bm)
+				mi.set_surface_override_material(i, bm)
+	for c in n.get_children():
+		_style(c)
+
+
+func _environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.12, 0.12, 0.12)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.12, 0.12, 0.12)
+	env.ambient_light_energy = 0.08
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 0.8
+	env.sdfgi_enabled = true
+	env.ssr_enabled = true
+	env.ssao_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.12
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(3, 3)
+	ground.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.03, 0.03, 0.03)
+	gm.roughness = 0.6
+	ground.material_override = gm
+	ground.position.y = -0.001
+	add_child(ground)
+
+
+func _dir(az_deg: float, el_deg: float) -> Vector3:
+	# Unreal's azimuth in its xy plane; its y is glTF z
+	var a := deg_to_rad(az_deg)
+	var e := deg_to_rad(el_deg)
+	return Vector3(cos(e) * cos(a), sin(e), cos(e) * sin(a))
+
+
+func _lights() -> void:
+	var L = S["lights"]
+	var c := _v(S["record_centre"])
+	for az in L["keys"]["azimuth_deg"]:
+		var k := OmniLight3D.new()
+		k.position = c + _dir(az, L["keys"]["elevation_deg"]) * L["keys"]["distance_m"]
+		k.light_color = Color(L["keys"]["rgb"][0], L["keys"]["rgb"][1], L["keys"]["rgb"][2])
+		k.light_energy = 0.9
+		k.light_size = L["keys"]["radius_m"]
+		k.omni_range = 4.0
+		k.shadow_enabled = true
+		add_child(k)
+		keys.append(k)
+	var f := OmniLight3D.new()
+	f.position = _dir(L["fill"]["azimuth_deg"], L["fill"]["elevation_deg"]) * L["fill"]["distance_m"]
+	f.light_energy = 0.6
+	f.light_size = L["fill"]["size_m"] / 2.0
+	f.light_specular = L["fill"]["specular"]
+	f.omni_range = 6.0
+	add_child(f)
+	fill = f
+	var rc := _v(L["ring"]["centre"])
+	for i in int(L["ring"]["count"]) / 4:
+		var t: float = TAU * i / (L["ring"]["count"] / 4)
+		var r := OmniLight3D.new()
+		r.position = rc + Vector3(cos(t) * L["ring"]["radius_m"], 0.004, sin(t) * L["ring"]["radius_m"])
+		r.light_color = Color(1.0, 0.6, 0.3)
+		r.light_energy = 0.0
+		r.omni_range = 0.25
+		add_child(r)
+		ring_lights.append(r)
+
+
+func _cameras() -> void:
+	for name in S["cameras"]:
+		var c = S["cameras"][name]
+		var cam := Camera3D.new()
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.fov = c["fov_h_deg"]
+		cam.near = 0.05
+		cam.far = 50.0
+		add_child(cam)
+		cam.look_at_from_position(_v(c["position"]), _v(c["look_at"]), _v(c["up"]))
+		cams[name] = cam
+	cams["top"].current = true
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_V:
+			var to_hero: bool = cams["top"].current
+			cams["hero" if to_hero else "top"].current = true
+		elif e.keycode == KEY_F:
+			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+
+func _on_message(msg: Dictionary) -> void:
+	var t: String = msg.get("type", "")
+	if t == "hello":
+		_media(msg["bootstrap"].get("media", {}))
+		_params(msg["bootstrap"].get("values", {}), true)
+	elif t == "frame":
+		playing = msg.get("playing", false)
+		position_s = msg.get("position_s", 0.0)
+	elif t == "media":
+		_media(msg.get("media", {}))
+	elif t == "params":
+		_params(msg.get("values", {}), false)
+
+
+func _media(m: Dictionary) -> void:
+	duration_s = m.get("duration_s", 0.0) if m.get("available", false) else 0.0
+
+
+func _params(v: Dictionary, first: bool) -> void:
+	if v.has("light.state"):
+		night = v["light.state"] == "night"
+		for k in keys:
+			k.visible = not night
+		fill.visible = not night
+		for r in ring_lights:
+			r.light_energy = 0.6 if night else 0.0
+		for m in ring_mats:
+			m.emission_energy_multiplier = 4.0 if night else 1.0
+	if v.has("system.capture_burst"):
+		var b := int(v["system.capture_burst"])
+		if first:
+			burst_id = b
+		elif b != burst_id:
+			burst_id = b
+			burst_left = int(S["measure"]["burst_frames"])
+			burst_index = 0
+
+
+func _process(dt: float) -> void:
+	ws.poll()
+	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		while ws.get_available_packet_count() > 0:
+			var d = JSON.parse_string(ws.get_packet().get_string_from_utf8())
+			if d is Dictionary:
+				_on_message(d)
+	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		ws.connect_to_url(URL)
+	# motion: platter at 33 1/3, arm across the side with position / duration
+	if playing:
+		angle += dt * TAU * S["rpm"] / 60.0
+	platter.rotation.y = -angle
+	var D = S["arm_deg"]
+	var want: float = D["rest"]
+	if duration_s > 0.0 and (playing or position_s > 0.0):
+		want = lerpf(D["start"], D["end"], clampf(position_s / duration_s, 0.0, 1.0))
+	arm_deg = lerpf(arm_deg, want, 1.0 - exp(-dt * 3.0))
+	arm.rotation.y = deg_to_rad(arm_deg)
+	# stats, the same shape the Unreal driver sends
+	frames += 1
+	frame_ms.append(dt * 1000.0)
+	gpu_ms.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
+	stat_t += dt
+	if stat_t >= 1.0:
+		_send_stats()
+		stat_t = 0.0
+	if burst_left > 0:
+		_capture()
+
+
+func _pct(a: Array[float], p: float) -> float:
+	var s := a.duplicate()
+	s.sort()
+	return s[clampi(int(s.size() * p), 0, s.size() - 1)] if s.size() else 0.0
+
+
+func _send_stats() -> void:
+	var sz := get_viewport().get_visible_rect().size
+	var msg := {"cmd": "stats", "fps": frame_ms.size() / maxf(stat_t, 0.001), "p50": _pct(frame_ms, 0.5), "p999": _pct(frame_ms, 0.999),
+		"frames": frames, "dropped": 0, "renderer": "godot", "output": "native 100%", "width": int(sz.x), "height": int(sz.y),
+		"gpu_p50": _pct(gpu_ms, 0.5), "gpu_max": _pct(gpu_ms, 1.0)}
+	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		ws.send_text(JSON.stringify(msg))
+	frame_ms.clear()
+	gpu_ms.clear()
+
+
+func _capture() -> void:
+	# one frame per drawn frame; written straight to the engine's frames folder
+	# (a 4K PNG is too big to send per frame without stalling the socket)
+	burst_left -= 1
+	var idx := burst_index
+	burst_index += 1
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ROOT + "ls-data/frames/bake_godot_%02d.png" % idx)

@@ -1,0 +1,40 @@
+{
+  "_about": "Renderer bake-off (PLAN.md 1a): the one scene every candidate builds. glTF axes: metres, +y up; x = (mm - 320)/1000, z = -(mm - 192)/1000 from the plinth's top-down millimetres. Unreal's world is the same with z(up) and y = z(glTF).",
+  "plate": "unreal/plate.glb",
+  "hide_prefixes": ["platter__", "arm__"],
+  "parts": [
+    {"file": "unreal/parts/platter.glb", "pivot": [-0.130, 0.046, -0.002], "spin": true},
+    {"file": "unreal/parts/arm.glb", "pivot": [0.100, 0.046, -0.126], "arm": true}
+  ],
+  "arm_deg": {"rest": -98.0, "start": -117.0, "end": -150.0, "_note": "counter-clockwise from +x seen from above; playing sweeps start -> end with position/duration"},
+  "rpm": 33.333,
+  "materials": {
+    "_format": "name: [r, g, b, metallic, roughness, anisotropy(radial; negative stretches radially), emission strength]",
+    "platter_alu": [0.86, 0.86, 0.85, 1.0, 0.22, -0.65, 0.0],
+    "vinyl": [0.008, 0.008, 0.008, 0.0, 0.16, -0.85, 0.0],
+    "vinyl_land": [0.008, 0.008, 0.008, 0.0, 0.08, 0.0, 0.0],
+    "rubber": [0.045, 0.045, 0.045, 0.0, 0.82, 0.0, 0.0],
+    "chrome": [0.95, 0.95, 0.95, 1.0, 0.05, 0.0, 0.0],
+    "strobe_dark": [0.03, 0.03, 0.03, 0.0, 0.6, 0.0, 0.0],
+    "machined_alu": [0.86, 0.86, 0.85, 1.0, 0.22, -0.65, 0.0],
+    "anodised": [0.62, 0.62, 0.61, 1.0, 0.30, 0.0, 0.0],
+    "dark_recess": [0.03, 0.03, 0.03, 0.0, 0.6, 0.0, 0.0],
+    "accent": [1.0, 0.30, 0.04, 0.0, 0.4, 0.0, 2.0],
+    "ring_light": [1.0, 0.97, 0.92, 0.0, 0.5, 0.0, 3.0],
+    "frosted_ring": [0.9, 0.9, 0.9, 0.0, 0.5, 0.0, 0.75],
+    "dot_matrix": [1.0, 1.0, 1.0, 0.0, 0.08, 0.0, 0.4]
+  },
+  "record_centre": [-0.130, 0.060, -0.002],
+  "lights": {
+    "keys": {"azimuth_deg": [-150.0, -30.0], "elevation_deg": 35.0, "distance_m": 0.80, "radius_m": 0.20, "rgb": [1.0, 0.86, 0.70],
+             "_note": "azimuth in the Unreal xy plane (x right, y = glTF z); 2.5 cd each in Unreal"},
+    "fill": {"azimuth_deg": -125.0, "elevation_deg": 45.0, "distance_m": 1.10, "size_m": 1.60, "specular": 0.0, "share": 0.35,
+             "_note": "the big soft fill, diffuse only (light.fill_gain 0.35 of 5.5 cd)"},
+    "ring": {"centre": [-0.130, 0.046, -0.002], "radius_m": 0.1625, "count": 48, "rgb": [1.0, 0.97, 0.92]}
+  },
+  "cameras": {
+    "top": {"position": [0.0, 10.0, 0.0], "look_at": [0.0, 0.0, 0.0], "up": [0.0, 0.0, -1.0], "fov_h_deg": 4.546},
+    "hero": {"position": [0.18, 0.62, 0.95], "look_at": [0.0, 0.04, -0.02], "up": [0.0, 1.0, 0.0], "fov_h_deg": 38.0}
+  },
+  "measure": {"resolution": [3840, 2160], "burst_frames": 12, "warmup_s": 8, "sample_s": 10}
+}
