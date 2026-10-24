@@ -14,6 +14,8 @@ var keys: Array[Light3D] = []
 var fill: Light3D
 var ring_lights: Array[Light3D] = []
 var ring_mats: Array[BaseMaterial3D] = []
+var record_mat: ShaderMaterial
+var pressed_for := ""
 var playing := false
 var position_s := 0.0
 var duration_s := 0.0
@@ -36,8 +38,8 @@ uniform float roughness_v = 0.2;
 uniform float aniso = 0.8;      // stretches the highlight radially (the bowtie)
 void vertex() {
 	vec2 d = normalize(VERTEX.xz + vec2(1e-6));
-	TANGENT = normalize(vec3(-d.y, 0.0, d.x));   // the circle about the part's pivot
-	BINORMAL = normalize(vec3(d.x, 0.0, d.y));
+	TANGENT = normalize(vec3(d.x, 0.0, d.y));    // radial: Godot stretches highlights along the tangent
+	BINORMAL = normalize(vec3(-d.y, 0.0, d.x));
 }
 void fragment() {
 	ALBEDO = albedo;
@@ -105,7 +107,13 @@ func _style(n: Node) -> void:
 			var t = S["materials"].get(key)
 			if t == null:
 				continue
-			if absf(t[5]) > 0.01:
+			if key == "vinyl":                     # the grooved band: the ported groove material
+				record_mat = ShaderMaterial.new()
+				record_mat.shader = load("res://record.gdshader")
+				record_mat.set_shader_parameter("albedo", Vector3(t[0], t[1], t[2]))
+				record_mat.set_shader_parameter("base_roughness", t[4])
+				mi.set_surface_override_material(i, record_mat)
+			elif absf(t[5]) > 0.01:
 				var sm := ShaderMaterial.new()
 				var sh := Shader.new()
 				sh.code = RADIAL
@@ -137,10 +145,10 @@ func _style(n: Node) -> void:
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.12, 0.12, 0.12)
+	env.background_color = Color(0.05, 0.05, 0.05)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.12, 0.12, 0.12)
-	env.ambient_light_energy = 0.08
+	env.ambient_light_energy = 0.0          # Unreal's dark studio dome gives almost nothing
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 0.8
 	env.sdfgi_enabled = true
@@ -156,7 +164,7 @@ func _environment() -> void:
 	pm.size = Vector2(3, 3)
 	ground.mesh = pm
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.03, 0.03, 0.03)
+	gm.albedo_color = Color(0.022, 0.022, 0.022)
 	gm.roughness = 0.6
 	ground.material_override = gm
 	ground.position.y = -0.001
@@ -177,7 +185,7 @@ func _lights() -> void:
 		var k := OmniLight3D.new()
 		k.position = c + _dir(az, L["keys"]["elevation_deg"]) * L["keys"]["distance_m"]
 		k.light_color = Color(L["keys"]["rgb"][0], L["keys"]["rgb"][1], L["keys"]["rgb"][2])
-		k.light_energy = 0.9
+		k.light_energy = 0.94
 		k.light_size = L["keys"]["radius_m"]
 		k.omni_range = 4.0
 		k.shadow_enabled = true
@@ -243,6 +251,22 @@ func _on_message(msg: Dictionary) -> void:
 
 func _media(m: Dictionary) -> void:
 	duration_s = m.get("duration_s", 0.0) if m.get("available", false) else 0.0
+	_press(str(m.get("title", "")), str(m.get("artist", "")))
+
+
+# Every song presses its own record (as LSDriver::PressRecord): groove pitch cut for the
+# track's length across the band, banding seeded from the title and artist.
+func _press(title: String, artist: String) -> void:
+	var key := "%s|%s|%d" % [title, artist, roundi(duration_s)]
+	if record_mat == null or key == pressed_for:
+		return
+	pressed_for = key
+	var seed := float(posmod((title + "|" + artist).hash(), 100003)) / 100003.0
+	var pitch := 0.1
+	if duration_s > 0.0:
+		pitch = clampf((146.0 - 62.5) / (duration_s * S["rpm"] / 60.0), 0.05, 2.0)
+	record_mat.set_shader_parameter("seed", seed)
+	record_mat.set_shader_parameter("pitch_mm", pitch)
 
 
 func _params(v: Dictionary, first: bool) -> void:

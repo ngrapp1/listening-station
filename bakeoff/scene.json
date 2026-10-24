@@ -26,7 +26,7 @@
   },
   "record_centre": [-0.130, 0.060, -0.002],
   "lights": {
-    "keys": {"azimuth_deg": [-150.0, -30.0], "elevation_deg": 35.0, "distance_m": 0.80, "radius_m": 0.20, "rgb": [1.0, 0.86, 0.70],
+    "keys": {"azimuth_deg": [-150.0, -30.0], "elevation_deg": 35.0, "distance_m": 0.80, "radius_m": 0.20, "rgb": [1.0, 1.0, 1.0],
              "_note": "azimuth in the Unreal xy plane (x right, y = glTF z); 2.5 cd each in Unreal"},
     "fill": {"azimuth_deg": -125.0, "elevation_deg": 45.0, "distance_m": 1.10, "size_m": 1.60, "specular": 0.0, "share": 0.35,
              "_note": "the big soft fill, diffuse only (light.fill_gain 0.35 of 5.5 cd)"},
