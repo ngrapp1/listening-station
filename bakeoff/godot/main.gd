@@ -2,6 +2,8 @@
 # engine's stream like the Unreal driver, reporting the same stats and bursts.
 extends Node3D
 
+const Station := preload("res://station.gd")
+
 const ROOT := "C:/dev/listening-station/"
 const URL := "ws://127.0.0.1:47800/ws?frames=1"
 
@@ -13,15 +15,15 @@ var cams := {}
 var keys: Array[Light3D] = []
 var fill: Light3D
 var ring_lights: Array[Light3D] = []
-var ring_mats: Array[BaseMaterial3D] = []
+var glow_mats := []                 # [material, scene key, table emission]
+var dot_mat: BaseMaterial3D
+var gel_body: Node3D
+var gel_cap: Node3D
+var gel_cap_base := Vector3.ZERO
+var arm_base := Vector3.ZERO
 var record_mat: ShaderMaterial
 var pressed_for := ""
-var playing := false
-var position_s := 0.0
-var duration_s := 0.0
-var angle := 0.0
-var arm_deg := -98.0
-var night := false
+var st := Station.new()
 var burst_id := -1
 var burst_left := 0
 var burst_index := 0
@@ -71,6 +73,10 @@ func _ready() -> void:
 			platter = pivot
 		if p.get("arm", false):
 			arm = pivot
+	gel_body = plate.find_child("gel_body__gel", true, false)
+	gel_cap = plate.find_child("gel_cap_r__gel", true, false)
+	gel_cap_base = gel_cap.position
+	arm_base = arm.position
 	_lights()
 	_cameras()
 	ws.inbound_buffer_size = 16 << 20      # the hello carries the whole registry
@@ -136,7 +142,12 @@ func _style(n: Node) -> void:
 						bm.emission_texture = bm.albedo_texture
 						bm.emission = Color(1, 1, 1)
 						bm.albedo_color = Color(0.02, 0.02, 0.02)
-					ring_mats.append(bm)
+					if key == "dot_matrix":            # the live screen (Station.draw_screen) is its print
+						dot_mat = bm
+						bm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY    # the default (add) washes the screen white
+						bm.emission = Color(1, 1, 1)
+						bm.albedo_color = Color(0.02, 0.02, 0.02)
+					glow_mats.append([bm, key, t[6]])
 				mi.set_surface_override_material(i, bm)
 	for c in n.get_children():
 		_style(c)
@@ -238,11 +249,10 @@ func _input(e: InputEvent) -> void:
 func _on_message(msg: Dictionary) -> void:
 	var t: String = msg.get("type", "")
 	if t == "hello":
-		_media(msg["bootstrap"].get("media", {}))
 		_params(msg["bootstrap"].get("values", {}), true)
+		_media(msg["bootstrap"].get("media", {}))
 	elif t == "frame":
-		playing = msg.get("playing", false)
-		position_s = msg.get("position_s", 0.0)
+		st.on_frame(msg)
 	elif t == "media":
 		_media(msg.get("media", {}))
 	elif t == "params":
@@ -250,13 +260,14 @@ func _on_message(msg: Dictionary) -> void:
 
 
 func _media(m: Dictionary) -> void:
-	duration_s = m.get("duration_s", 0.0) if m.get("available", false) else 0.0
+	st.on_media(m)
 	_press(str(m.get("title", "")), str(m.get("artist", "")))
 
 
 # Every song presses its own record (as LSDriver::PressRecord): groove pitch cut for the
 # track's length across the band, banding seeded from the title and artist.
 func _press(title: String, artist: String) -> void:
+	var duration_s := st.duration
 	var key := "%s|%s|%d" % [title, artist, roundi(duration_s)]
 	if record_mat == null or key == pressed_for:
 		return
@@ -270,15 +281,9 @@ func _press(title: String, artist: String) -> void:
 
 
 func _params(v: Dictionary, first: bool) -> void:
-	if v.has("light.state"):
-		night = v["light.state"] == "night"
-		for k in keys:
-			k.visible = not night
-		fill.visible = not night
-		for r in ring_lights:
-			r.light_energy = 0.6 if night else 0.0
-		for m in ring_mats:
-			m.emission_energy_multiplier = 4.0 if night else 1.0
+	st.on_values(v)
+	if first:
+		st.light_x = 1.0 if st.light_state == "lit" else 0.0
 	if v.has("system.capture_burst"):
 		var b := int(v["system.capture_burst"])
 		if first:
@@ -298,16 +303,7 @@ func _process(dt: float) -> void:
 				_on_message(d)
 	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		ws.connect_to_url(URL)
-	# motion: platter at 33 1/3, arm across the side with position / duration
-	if playing:
-		angle += dt * TAU * S["rpm"] / 60.0
-	platter.rotation.y = -angle
-	var D = S["arm_deg"]
-	var want: float = D["rest"]
-	if duration_s > 0.0 and (playing or position_s > 0.0):
-		want = lerpf(D["start"], D["end"], clampf(position_s / duration_s, 0.0, 1.0))
-	arm_deg = lerpf(arm_deg, want, 1.0 - exp(-dt * 3.0))
-	arm.rotation.y = deg_to_rad(arm_deg)
+	_drive(dt)
 	# stats, the same shape the Unreal driver sends
 	frames += 1
 	frame_ms.append(dt * 1000.0)
@@ -318,6 +314,52 @@ func _process(dt: float) -> void:
 		stat_t = 0.0
 	if burst_left > 0:
 		_capture()
+
+
+# The driver's Tick, applied: Unreal yaw is Godot -rotation.y, its z (cm) is y (m).
+# Night .. Lit strengths are the driver's (LSDriver.h), scaled to this scene's Lit
+# calibration: Lit keeps the table emissions and the calibrated key and fill energies.
+const KEY_LIT := 0.94
+const FILL_LIT := 0.6
+const RING := Vector2(14, 3)
+const DOTS := Vector2(4, 2)
+const GEL := Vector2(3, 0.3)
+const RING_LIGHT_NIGHT := 0.15        # ponytail: guessed; calibrate against an Unreal Night burst
+const RING_NIGHT_RGB := Color(1, 0.42, 0.12)
+const RING_LIT_RGB := Color(1, 0.97, 0.92)
+
+func _drive(dt: float) -> void:
+	var l := st.step(dt)
+	platter.rotation.y = -st.platter_angle
+	arm.position = arm_base + Vector3(0, Station.CUE_MM / 1000.0 * st.lift, 0)
+	arm.rotation.y = -st.arm_x
+	var fill_v := maxf(st.meter, 0.002)
+	gel_body.scale.x = fill_v / Station.GEL_MODEL_FILL
+	gel_cap.position = gel_cap_base + Vector3(Station.GEL_CORE_MM * (fill_v - Station.GEL_MODEL_FILL) / 1000.0, 0, 0)
+	var ring := lerpf(RING.x, RING.y, l)
+	var rgb := RING_NIGHT_RGB.lerp(RING_LIT_RGB, l)
+	for k in keys:
+		k.light_energy = KEY_LIT * l
+		k.visible = l > 0.001
+	fill.light_energy = FILL_LIT * l * st.num("light.fill_gain", 0.35) / 0.35
+	fill.visible = l > 0.001
+	for r in ring_lights:
+		r.light_energy = RING_LIGHT_NIGHT * ring / RING.x
+		r.light_color = rgb
+	for g in glow_mats:
+		var m: BaseMaterial3D = g[0]
+		match g[1]:
+			"dot_matrix":
+				m.emission_energy_multiplier = g[2] * lerpf(DOTS.x, DOTS.y, l) / DOTS.y
+			"gel":
+				m.emission_energy_multiplier = lerpf(GEL.x, GEL.y, l)
+			_:
+				m.emission_energy_multiplier = g[2] * ring / RING.y
+				m.emission = rgb
+	if dot_mat:
+		var tex := st.draw_screen(dt)
+		dot_mat.emission_texture = tex
+		dot_mat.albedo_texture = tex
 
 
 func _pct(a: Array[float], p: float) -> float:
@@ -331,6 +373,7 @@ func _send_stats() -> void:
 	var msg := {"cmd": "stats", "fps": frame_ms.size() / maxf(stat_t, 0.001), "p50": _pct(frame_ms, 0.5), "p999": _pct(frame_ms, 0.999),
 		"frames": frames, "dropped": 0, "renderer": "godot", "output": "native 100%", "width": int(sz.x), "height": int(sz.y),
 		"gpu_p50": _pct(gpu_ms, 0.5), "gpu_max": _pct(gpu_ms, 1.0)}
+	print("motion pos %.1f/%.1f rms %.1f meter %.2f lift %.2f arm %.1f light %.2f" % [st.position, st.duration, st.rms_db, st.meter, st.lift, rad_to_deg(-st.arm_x), st.light_x])
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		ws.send_text(JSON.stringify(msg))
 	frame_ms.clear()

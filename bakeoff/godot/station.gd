@@ -1,0 +1,286 @@
+# The Unreal driver's behaviour, ported for the bake-off (unreal/Station/Source/Station/LSDriver.cpp):
+# track clock, platter spin-up and coast, the arm solved on the groove and moved on a damped
+# spring with its cue lift, the gel level meter, the Lit/Night blend, and the dot-matrix display.
+# Every tunable reads the registry values the engine sends (same ids, same defaults).
+extends RefCounted
+
+const PLINTH_D := 384.0
+const PIVOT := Vector2(420.0, 318.0)
+const SPINDLE := Vector2(190.0, 194.0)
+const ARM_LEN := 268.0
+const GROOVE_OUTER := 146.0
+const GROOVE_INNER := 60.0
+const REST_DEG := -98.0
+const CUE_MM := 6.0
+const GEL_CORE_MM := 90.0
+const GEL_MODEL_FILL := 0.62
+const DISPLAY_W := 96.0
+const DISPLAY_D := 170.0
+const PX_PER_DOT := 8
+const POSITION_JUMP_S := 0.5
+
+# 5 x 7 glyphs, row-major, '1' lit (the driver's table)
+const GLYPHS := {
+	" ": "00000000000000000000000000000000000",
+	"A": "01110100011000111111100011000110001", "B": "11110100011000111110100011000111110", "C": "01110100011000010000100001000101110",
+	"D": "11110100011000110001100011000111110", "E": "11111100001000011110100001000011111", "F": "11111100001000011110100001000010000",
+	"G": "01110100011000010111100011000101111", "H": "10001100011000111111100011000110001", "I": "01110001000010000100001000010001110",
+	"J": "00111000100001000010000101001001100", "K": "10001100101010011000101001001010001", "L": "10000100001000010000100001000011111",
+	"M": "10001110111010110101100011000110001", "N": "10001100011100110101100111000110001", "O": "01110100011000110001100011000101110",
+	"P": "11110100011000111110100001000010000", "Q": "01110100011000110001101011001001101", "R": "11110100011000111110101001001010001",
+	"S": "01111100001000001110000010000111110", "T": "11111001000010000100001000010000100", "U": "10001100011000110001100011000101110",
+	"V": "10001100011000110001100010101000100", "W": "10001100011000110101101011010101010", "X": "10001100010101000100010101000110001",
+	"Y": "10001100010101000100001000010000100", "Z": "11111000010001000100010001000011111",
+	"0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111",
+	"3": "11111000100010000010000011000101110", "4": "00010001100101010010111110001000010", "5": "11111100001111000001000011000101110",
+	"6": "00110010001000011110100011000101110", "7": "11111000010001000100010000100001000", "8": "01110100011000101110100011000101110",
+	"9": "01110100011000101111000010001001100", ":": "00000011000110000000011000110000000", "-": "00000000000000011111000000000000000",
+	".": "00000000000000000000000000110001100", "'": "00100001000100000000000000000000000", "&": "01100100101010001000101011001001101",
+	"/": "00000000010001000100010001000000000", "!": "00100001000010000100001000000000100", "?": "01110100010000100010001000000000100",
+}
+const ADV := 6
+
+var P := {}                   # registry values from the engine
+var playing := false
+var available := false
+var title := ""
+var artist := ""
+var duration := 0.0
+var position := 0.0
+var engine_position := 0.0
+var rms_db := -120.0
+var light_state := "lit"
+
+var platter_angle := 0.0
+var omega := 0.0
+var arm_x := deg_to_rad(-REST_DEG)
+var arm_v := 0.0
+var lift := 0.0
+var sim_acc := 0.0
+var light_x := 1.0
+var light_v := 0.0
+var meter := 0.0
+
+var cols := 26
+var rows := 0
+var lit := PackedByteArray()
+var scroll := 0.0
+var screen_clock := 0.0
+var last_line := ""
+var last_key := ""
+var screen_image: Image
+var screen_tex: ImageTexture
+
+
+func num(id: String, d: float) -> float:
+	var v = P.get(id)
+	if v is bool:
+		return 1.0 if v else 0.0
+	return float(v) if v is float or v is int else d
+
+
+func on_values(v: Dictionary) -> void:
+	for k in v:
+		P[k] = v[k]
+	if v.has("light.state"):
+		light_state = str(v["light.state"])
+
+
+func on_media(m: Dictionary) -> void:
+	available = m.get("available", false)
+	title = str(m.get("title", ""))
+	artist = str(m.get("artist", ""))
+	duration = float(m.get("duration_s", 0.0)) if available else 0.0
+
+
+func on_frame(f: Dictionary) -> void:
+	playing = f.get("playing", false)
+	engine_position = float(f.get("position_s", 0.0))
+	if absf(engine_position - position) > POSITION_JUMP_S:
+		position = engine_position
+	var lv = f.get("level", {})
+	if lv is Dictionary:
+		rms_db = -120.0
+		for x in lv.get("rms_dbfs", []):
+			if x is float or x is int:
+				rms_db = maxf(rms_db, float(x))
+
+
+# The stylus of a pivoted arm on the groove of radius r (arm.ts), screen units (y down).
+static func stylus_at(p: Vector2, s: Vector2, length: float, r: float) -> Variant:
+	var d := s - p
+	var dl := d.length()
+	if dl == 0.0:
+		return null
+	var a := (length * length - r * r + dl * dl) / (2.0 * dl)
+	var h2 := length * length - a * a
+	if h2 < 0.0:
+		return null
+	var h := sqrt(h2)
+	return Vector2(p.x + (a * d.x + h * d.y) / dl, p.y + (a * d.y - h * d.x) / dl)
+
+
+func arm_target() -> Array:
+	var p := Vector2(PIVOT.x / PLINTH_D, (PLINTH_D - PIVOT.y) / PLINTH_D)
+	var s := Vector2(SPINDLE.x / PLINTH_D, (PLINTH_D - SPINDLE.y) / PLINTH_D)
+	var length := ARM_LEN / PLINTH_D
+	var rest := -deg_to_rad(REST_DEG)
+	var target := rest
+	if available:
+		var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+		var r := (GROOVE_OUTER - frac * (GROOVE_OUTER - GROOVE_INNER)) / PLINTH_D
+		var t = stylus_at(p, s, length, r)
+		if t != null:
+			target = atan2(t.y - p.y, t.x - p.x)
+	return [target, rest, length]
+
+
+# Advances the motion; returns the light mix (0 Night .. 1 Lit).
+func step(dt: float) -> float:
+	if playing:
+		position += dt
+	position += (engine_position - position) * (1.0 - exp(-dt / num("motion.clock_lock_s", 2.0)))
+	var rate := num("motion.platter_rpm", 33.333) * TAU / 60.0
+	var want := rate if playing else 0.0
+	var acc := rate / (num("motion.spinup_s", 0.8) if want > omega else num("motion.coast_s", 3.0))
+	omega = minf(want, omega + acc * dt) if want > omega else maxf(want, omega - acc * dt)
+	platter_angle = fmod(platter_angle + omega * dt, TAU)
+	var at := arm_target()
+	var target: float = at[0]
+	var travel: float = at[2]
+	var want_lift := (not playing) if available else false
+	var sim_dt := 1.0 / num("motion.sim_rate_hz", 480.0)
+	var arm_w := TAU * num("motion.arm_freq_hz", 0.6)
+	var arm_z := num("motion.arm_damping", 1.0)
+	var light_w := 4.74 / num("light.transition_s", 4.0)
+	var light_want := 1.0 if light_state == "lit" else 0.0
+	sim_acc += dt
+	while sim_acc >= sim_dt:
+		sim_acc -= sim_dt
+		var far := absf(target - arm_x) * travel > num("motion.arm_seek", 0.012)
+		var goal := 1.0 if want_lift or far else 0.0
+		var tau := num("motion.arm_raise_s", 0.35) if goal > lift else num("motion.arm_lower_s", 1.6)
+		lift += (goal - lift) * (1.0 - exp(-sim_dt / tau))
+		if not far or lift >= num("motion.arm_swing_lift", 0.85):
+			arm_v += (arm_w * arm_w * (target - arm_x) - 2.0 * arm_z * arm_w * arm_v) * sim_dt
+			arm_x += arm_v * sim_dt
+		else:
+			arm_v = 0.0
+		light_v += (light_w * light_w * (light_want - light_x) - 2.0 * light_w * light_v) * sim_dt
+		light_x += light_v * sim_dt
+	var floor_db := num("motion.meter_floor_db", -42.0)
+	var meter_want := clampf((rms_db - floor_db) / (num("motion.meter_ceiling_db", -8.0) - floor_db), 0.0, 1.0) if playing else 0.0
+	var mtau := num("motion.meter_attack_s", 0.08) if meter_want > meter else num("motion.meter_release_s", 0.7)
+	meter += (meter_want - meter) * (1.0 - exp(-dt / mtau))
+	return clampf(light_x, 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- display
+
+func _dot(c: int, r: int) -> void:
+	if c >= 0 and c < cols and r >= 0 and r < rows:
+		lit[r * cols + c] = 1
+
+
+static func text_cols(s: String) -> int:
+	var w := 0
+	for ch in s:
+		w += 3 if ch == ":" else ADV
+	return w
+
+
+func _stamp(s: String, c0: int, r0: int) -> void:
+	var c := c0
+	for ch in s:
+		var g: String = GLYPHS.get(ch, GLYPHS[" "])
+		var narrow := ch == ":"
+		for r in 7:
+			for k in 5:
+				if g[r * 5 + k] == "1":
+					_dot(c + k - (1 if narrow else 0), r0 + r)
+		c += 3 if narrow else ADV
+
+
+func _centred(s: String, r0: int) -> void:
+	_stamp(s, roundi((cols - text_cols(s) + 1) / 2.0), r0)
+
+
+static func fmt_time(s: float) -> String:
+	var t := maxi(0, roundi(s))
+	return "%d:%02d" % [t / 60, t % 60]
+
+
+# Draws the screen texture when the lit pattern changed; returns it.
+func draw_screen(dt: float) -> ImageTexture:
+	cols = maxi(8, roundi(num("display.dot_cols", 26)))
+	var w := cols * PX_PER_DOT
+	var h := roundi(DISPLAY_D / DISPLAY_W * w)
+	rows = h / PX_PER_DOT
+	lit = PackedByteArray()
+	lit.resize(cols * rows)
+	var rad := cols / 2.0
+	var top := roundi(rad)
+	var bottom := rows - roundi(rad)
+	screen_clock += dt
+	var mr := roundi(rad / 2.0) - 3
+	var mc := roundi(cols / 2.0) - 3
+	if playing:
+		for r in 7:
+			for k in mini(r, 6 - r) + 1:
+				_dot(mc + k + 1, mr + r)
+	else:
+		for r in 7:
+			for k in [1, 2, 4, 5]:
+				_dot(mc + k, mr + r)
+	var line := title
+	if artist != "":
+		line = artist if line == "" else line + " - " + artist
+	line = line.to_upper() if available else ""
+	if line != last_line:
+		last_line = line
+		scroll = 0.0
+	var span := text_cols(line)
+	if span <= cols:
+		_centred(line, top)
+	else:
+		var gap := ADV * 3
+		scroll = fmod(scroll + dt * num("display.marquee_cols_per_s", 5.0), float(span + gap))
+		var x := -floori(scroll)
+		_stamp(line, x, top)
+		_stamp(line, x + span + gap, top)
+	var blink := num("display.blink_s", 1.0)
+	if (playing or fmod(screen_clock, blink) < blink / 2.0) and (duration > 0.0 or playing):
+		_centred(fmt_time(position), top + 9)
+	var frac := minf(1.0, position / duration) if duration > 0.0 else 0.0
+	for k in roundi((cols - 4) * frac):
+		_dot(2 + k, top + 18)
+	_centred(str(floori(num("motion.platter_rpm", 33.333))), bottom + 2)
+	var fill_r := num("display.dot_fill", 0.68)
+	var off := num("display.dot_off_luma", 0.08)
+	var key := "%d:%d:%.3f:%.3f:%s" % [w, h, fill_r, off, lit.hex_encode()]
+	if key == last_key and screen_tex != null:
+		return screen_tex
+	last_key = key
+	if screen_image == null or screen_image.get_width() != w or screen_image.get_height() != h:
+		screen_image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	screen_image.fill(Color.BLACK)
+	var dot_r := PX_PER_DOT * fill_r / 2.0
+	var cap_r := w / 2.0
+	var off_c := Color(off, off, off)
+	for r in rows:
+		var y := (r + 0.5) * PX_PER_DOT + (h - rows * PX_PER_DOT) / 2.0
+		for k in cols:
+			var x := (k + 0.5) * PX_PER_DOT
+			var cy := clampf(y, cap_r, h - cap_r)
+			if sqrt((x - cap_r) ** 2 + (y - cy) ** 2) > cap_r - PX_PER_DOT * 0.5:
+				continue
+			var c := Color.WHITE if lit[r * cols + k] == 1 else off_c
+			for py in range(floori(y - dot_r), ceili(y + dot_r) + 1):
+				for px in range(floori(x - dot_r), ceili(x + dot_r) + 1):
+					if py >= 0 and py < h and px >= 0 and px < w and (px + 0.5 - x) ** 2 + (py + 0.5 - y) ** 2 <= dot_r * dot_r:
+						screen_image.set_pixel(px, py, c)
+	if screen_tex == null:
+		screen_tex = ImageTexture.create_from_image(screen_image)
+	else:
+		screen_tex.update(screen_image)
+	return screen_tex
