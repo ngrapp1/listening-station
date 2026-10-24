@@ -86,3 +86,8 @@ holds round 1 (colour ground, hi-fi bar, walnut body), round 2 (capsule,
 kissa, machine) and four readers (movement, fold, fresnel, glass stack),
 with the scripts design/concepts_r2.py and design/readers_r1.py. Resume
 them after the base functionality passes its finish line (PLAN.md §1a).
+
+## Bake-off parity, Godot (parked 24 October 2026)
+
+- **Screen renders a static white shape over the dots.** The live dot texture is correct and applied (saved from Godot), yet the frame never changes with it, so Godot is not drawing the material being edited. Ruled out: emission add vs multiply, clearcoat, SSR, other meshes or children using `dot_matrix`. Present since round 1. Likely fix: hide `fixed__dot_matrix` and draw the screen on a quad Godot builds itself.
+- **Engine loopback reads -150 dBFS while Spotify plays** (24 Oct), so the gel meter shows empty in every renderer. Check the Windows output device.

@@ -145,6 +145,7 @@ func _style(n: Node) -> void:
 					if key == "dot_matrix":            # the live screen (Station.draw_screen) is its print
 						dot_mat = bm
 						bm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY    # the default (add) washes the screen white
+						bm.clearcoat_enabled = false
 						bm.emission = Color(1, 1, 1)
 						bm.albedo_color = Color(0.02, 0.02, 0.02)
 					glow_mats.append([bm, key, t[6]])
