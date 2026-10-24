@@ -18,3 +18,23 @@ The same turntable (unreal/parts + plate.glb), the same light layout and cameras
 Caveats: Unreal is the tuned build (live display, tuned materials, groove filter);
 the other two are one-day ports (static display, approximate materials, no grooves,
 looks not matched). Power draw and start-up time were not measured.
+
+## Round 2: Godot at parity (24 October 2026)
+
+Godot now runs Unreal's own logic and materials: the groove material (M_LS_Surface port,
+per-song pressing), the driver's motion (track clock, platter spin-up and coast, arm on
+the groove with spring and cue, gel meter), the Lit/Night blend with the driver's
+strengths, and the live dot-matrix display (`bakeoff/godot/station.gd`, self-check in
+`test_station.gd`). Night calibrated against an Unreal Night burst; Lit plate within 10
+levels. Same script for both (`bakeoff/measure.sh`), same engine stream, 4K output.
+
+| | Unreal 5.8 | Godot 4.7 |
+|---|---|---|
+| Internal resolution | 67% (FSR 4 Quality) | 100% native |
+| Playing: fps / frame p50 / p99.9 | 57-60 / 16.7 ms / 25-31 ms | 107-110 / 9.1 ms / 9.1-11.4 ms |
+| GPU time | 15.5 ms | 8.7 ms |
+| Flicker, paused (pixels > 60 of 255, display column excluded) | 22,552 | 140 (scattered single pixels) |
+| Open visual gaps | | Lit screen shows a key-light reflection; Night ring more orange, less bloom; record bowtie stronger; background darker |
+
+Side by side on the TV: `bakeoff/switch.sh unreal` / `bakeoff/switch.sh godot`.
+Comparison images: `parity_day1.jpg`, `parity_day1_lights.jpg`.

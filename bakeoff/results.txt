@@ -1,0 +1,17 @@
+babylon playing 107.0 7.0 14.5 True
+godot playing 110.0 9.09090909090909 9.09090909090909 gpu 8.81 True
+godot paused 114.8 8.7 9.09090909090909 gpu 8.42
+unreal playing 56.7 17.647 26.383 gpu 15.4 FSR 4 67% True
+unreal paused 20.0 50.0 50.0 gpu 16.43
+godot playing 110.0 9.09 9.09 gpu 8.67 native 100%
+godot playing 107.3 9.09 11.41 gpu 8.67 native 100%
+godot playing 109.9 9.26 9.52 gpu 8.69 native 100%
+godot playing 109.5 9.09 9.26 gpu 8.69 native 100%
+godot playing 108.6 9.26 9.36 gpu 8.68 native 100%
+godot paused flicker pixels >60: 140 frames 12
+unreal playing 60.0 16.67 27.9 gpu 15.5 FSR 4 67%
+unreal playing 60.0 16.67 27.84 gpu 15.51 FSR 4 67%
+unreal playing 57.1 17.52 31.24 gpu 15.52 FSR 4 67%
+unreal playing 60.0 16.67 27.52 gpu 15.48 FSR 4 67%
+unreal playing 60.0 16.67 25.17 gpu 15.55 FSR 4 67%
+unreal paused flicker pixels >60: 22552 frames 12
