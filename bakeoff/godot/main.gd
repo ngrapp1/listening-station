@@ -157,7 +157,7 @@ func _style(n: Node) -> void:
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.05, 0.05)
+	env.background_color = Color(0, 0, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.12, 0.12, 0.12)
 	env.ambient_light_energy = 0.0          # Unreal's dark studio dome gives almost nothing
@@ -325,7 +325,7 @@ const FILL_LIT := 0.6
 const RING := Vector2(14, 3)
 const DOTS := Vector2(4, 2)
 const GEL := Vector2(3, 0.3)
-const RING_LIGHT_NIGHT := 0.15        # ponytail: guessed; calibrate against an Unreal Night burst
+const RING_LIGHT_NIGHT := 0.02       # calibrated 24 Oct against an Unreal Night burst (plate spill beside the ring)
 const RING_NIGHT_RGB := Color(1, 0.42, 0.12)
 const RING_LIT_RGB := Color(1, 0.97, 0.92)
 
