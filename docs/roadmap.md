@@ -77,3 +77,12 @@ Ideas from noticing less obvious connections, to explore as concept cards
   (strict top-down vs slight perspective) is open.
 - **Colour ground from the album art:** owner-approved staging; coded in the
   driver (compiles), not yet packaged or verified on the TV.
+
+## Parked for the platform phase (owner, 24 October 2026)
+
+The look rounds and reader concepts are parked, not dropped: the Listening
+Station Direction Board (https://claude.ai/artifact/BqfSnYGvbEwfaXWZkKveuR)
+holds round 1 (colour ground, hi-fi bar, walnut body), round 2 (capsule,
+kissa, machine) and four readers (movement, fold, fresnel, glass stack),
+with the scripts design/concepts_r2.py and design/readers_r1.py. Resume
+them after the base functionality passes its finish line (PLAN.md §1a).

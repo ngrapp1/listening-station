@@ -9,6 +9,42 @@ A full-screen, always-ready hi-fi display for a 50" 4K mini-LED TV, viewed from 
 - **Controller:** Microsoft Surface Dial. A separate "Conductor" service and a local voice assistant ("Amni") exist and will become clients later.
 - **Non-negotiable:** always ready. Starts with Windows, no prompts, no logins, no window focus requirements.
 
+## 1a. Platform plan (owner, 24 October 2026; supersedes §2 Frontend and the §5 phase order)
+
+**Direction.** Aesthetics, staging and new devices are parked (docs/roadmap.md; the Listening Station Direction Board holds the look rounds). First the base functionality is mastered and wired as a platform that takes any number of readers, including invented functional devices that represent no real medium, and new features later. Then the looks and devices are built on top.
+
+**Change to §1.** "Starts with Windows" is relaxed: the station starts on demand and must be robust while running (owner, 24 October 2026). Everything else in §1 stands.
+
+### The finish line (the base is done when every item passes, demonstrated on the TV in one session)
+1. **Sources.** Anything Windows media sessions report (Spotify, Tidal, browsers, players) plus system audio capture; local music files with full tags and artwork; direct streaming APIs (Spotify first) for queue and richer data. Switching sources mid-session updates within 1 s.
+2. **Controls.** Surface Dial (rotate, press, press-and-rotate), keyboard letter keys (never function keys), and a phone/tablet remote grown from the tuning panel. Every command works with the station unfocused. Voice (Amni) and Conductor are clients of the same endpoint later; nothing else is needed for them.
+3. **Robust while running.** Survives source changes, device format changes, sleep/wake of the TV, a disconnected and reconnected renderer, and a source app restarting, without touching it. A crash of a reader never takes down the station.
+4. **Shared signals, computed once in the engine for every reader:** levels and loudness (EBU R128 momentary/short-term/integrated/range, true peak, VU ballistics), spectrum and spectrogram (constant-Q), onsets, beat and tempo, key and harmony, stereo width and correlation, dynamics (crest factor), section changes, silence and gaps. Each has an accuracy check (§5 Phase 2 checks apply).
+5. **Metadata.** Title, artist, album, artwork, length, position; plus the local listening history (plays, skips, completions). Credits and lyrics plug in later.
+6. **Readers.** At least two very different readers run on one contract: the Turntable and one invented functional device (the owner names it), plus a third built quickly from the template to prove it. Switching readers by dial/remote/voice, cross-faded, each loaded on demand. Mood or time-of-day switching plugs in later.
+7. **Screen modes.** Now playing and Meters on every reader. Other modes are plug-ins.
+8. **Light.** Lit and Night with a smooth transition. Day cycle, room light sensing and the Atmosphere layer are wired for (see Extension points) but not built.
+9. **Quality gates, automated, on every reader:** frame time at 4K native refresh (120-144 fps) in the everyday view, 60 fps allowed only for heavy tiers or Atmosphere; flicker, moiré and trail measured from frame bursts; start-up state; memory. A reader that fails cannot be selected.
+10. **Tuning.** Every reader's values live in the registry (its own file), editable live in the panel; presets per reader.
+
+### The reader contract
+- A **reader** is a folder: `readers/<id>/` with a manifest, its parameters (`params.toml`), its model and its behaviour. Adding a reader adds a folder; the engine and runtime are not edited.
+- The **manifest** declares: id, name, kind (`medium` or `device`), the signals and metadata it uses, its screen modes, its controls (what the dial does in it), its light states, and its quality-gate budget.
+- The engine lists readers from their manifests (`reader <id>`, `reader next`); the runtime loads one at a time on demand and cross-fades.
+- **Authoring:** Claude builds readers in code from a template; the owner assembles and edits them in a visual editor that reads and writes the same folder. Visual editing for the owner is a selection criterion in the renderer bake-off.
+
+### The runtime (render side), shared by every reader
+Connection and protocol to the engine; quality tiers; camera views (top-down TV view, perspective hero view, switchable); staging and light (Lit/Night); the screen system; captures and measurement (bursts, flicker maps, frame time); the quality gates. A reader brings only its object and its behaviour. Today's single Unreal actor (`LSDriver`) is split along this line, whichever renderer wins.
+
+### Extension points (wired now, built later)
+Playlists and queue; voice (Amni) and Conductor; room light sensing (webcam, `docs/ambient-light-scope.md`); the Atmosphere layer (camera drift, dust, smoke, daylight shifts, as switchable options in an Atmosphere category); credits and lyrics; mood/time-of-day reader choice; day cycle. Each is a module that publishes into the engine's signal stream or the command endpoint; readers opt in through their manifest.
+
+### The renderer bake-off (decides the runtime's engine; time box one day, rough)
+- **Candidates:** Unreal Engine 5.8 (current), Godot 4, Babylon.js on WebGPU (inside the Tauri WebView).
+- **Held identical:** the Turntable as built for Unreal (platter, arm, record with grooves; `unreal/parts/*.glb`), its materials, both camera views at 4K, live motion and data from the same engine stream (platter, arm, meter, screen), and the same measurements. Lighting: the same light layout (positions, sizes, colours), each engine using its best technology.
+- **Measured:** frame time at 4K native refresh, flicker/moiré/trail from bursts, power draw, start-up time; then viewed on the TV.
+- **Decision rule:** a candidate must pass the artifact gates and reach native refresh in the everyday view; among those, the best visual fidelity on the TV wins; then iteration speed and the owner's visual editing.
+
 ## 2. Architecture
 
 One Tauri app (Rust backend, WebView2 frontend), shipped as a single executable.
