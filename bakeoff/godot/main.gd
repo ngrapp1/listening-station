@@ -325,7 +325,7 @@ func _process(dt: float) -> void:
 # Night .. Lit strengths are the driver's (LSDriver.h), scaled to this scene's Lit
 # calibration: Lit keeps the table emissions and the calibrated key and fill energies.
 const KEY_LIT := 0.94
-const ROOM_LIT := 0.05
+const ROOM_LIT := 0.03        # Lit only; compromise: arm base wants more, knob less (Unreal 92 / 57)
 # Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal
 # Night burst (core > 200 of 255: 2.8 % of pixels, halo 30-200: 2.9 %).
 const RING_EMISSION_NIGHT := 2.5
