@@ -24,6 +24,7 @@ var arm_base := Vector3.ZERO
 var record_mat: ShaderMaterial
 var pressed_for := ""
 var st := Station.new()
+var env: Environment
 var burst_id := -1
 var burst_left := 0
 var burst_index := 0
@@ -155,7 +156,7 @@ func _style(n: Node) -> void:
 
 
 func _environment() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0, 0, 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -167,7 +168,7 @@ func _environment() -> void:
 	env.ssr_enabled = true
 	env.ssao_enabled = true
 	env.glow_enabled = true
-	env.glow_intensity = 0.12
+	env.glow_intensity = GLOW
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -198,7 +199,10 @@ func _lights() -> void:
 		k.position = c + _dir(az, L["keys"]["elevation_deg"]) * L["keys"]["distance_m"]
 		k.light_color = Color(L["keys"]["rgb"][0], L["keys"]["rgb"][1], L["keys"]["rgb"][2])
 		k.light_energy = 0.94
-		k.light_size = L["keys"]["radius_m"]
+		# Godot's light size also widens the specular lobe far past Unreal's source radius (it
+		# washed the screen, bezel and chrome white): point keys, shadows softened by blur instead.
+		k.light_size = KEY_SIZE_M
+		k.shadow_blur = KEY_SHADOW_BLUR
 		k.omni_range = 4.0
 		k.shadow_enabled = true
 		add_child(k)
@@ -321,16 +325,26 @@ func _process(dt: float) -> void:
 # Night .. Lit strengths are the driver's (LSDriver.h), scaled to this scene's Lit
 # calibration: Lit keeps the table emissions and the calibrated key and fill energies.
 const KEY_LIT := 0.94
+const ROOM_LIT := 0.05
+# Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal
+# Night burst (core > 200 of 255: 2.8 % of pixels, halo 30-200: 2.9 %).
+const RING_EMISSION_NIGHT := 2.5
+const GLOW := 0.06
+const KEY_SIZE_M := 0.05            # Godot widens specular by light size far more than Unreal; 20 cm washed the screen white
+const KEY_SHADOW_BLUR := 3.0        # stands in for Unreal's 20 cm source radius in the shadows
 const FILL_LIT := 0.6
 const RING := Vector2(14, 3)
 const DOTS := Vector2(4, 2)
 const GEL := Vector2(3, 0.3)
-const RING_LIGHT_NIGHT := 0.02       # calibrated 24 Oct against an Unreal Night burst (plate spill beside the ring)
+const RING_LIGHT_NIGHT := 0.007      # calibrated 25 Oct against an Unreal Night burst (halo 30-200: 2.9 % of pixels)
 const RING_NIGHT_RGB := Color(1, 0.42, 0.12)
 const RING_LIT_RGB := Color(1, 0.97, 0.92)
 
 func _drive(dt: float) -> void:
 	var l := st.step(dt)
+	var room := Color.WHITE * ROOM_LIT * l     # Unreal's studio dome: what the chrome reflects; dark at Night
+	if not room.is_equal_approx(env.background_color):     # only on change: an environment write is not free
+		env.background_color = room
 	platter.rotation.y = -st.platter_angle
 	arm.position = arm_base + Vector3(0, Station.CUE_MM / 1000.0 * st.lift, 0)
 	arm.rotation.y = -st.arm_x
@@ -355,7 +369,7 @@ func _drive(dt: float) -> void:
 			"gel":
 				m.emission_energy_multiplier = lerpf(GEL.x, GEL.y, l)
 			_:
-				m.emission_energy_multiplier = g[2] * ring / RING.y
+				m.emission_energy_multiplier = g[2] * ring / RING.y * lerpf(RING_EMISSION_NIGHT, 1.0, l)
 				m.emission = rgb
 	if dot_mat:
 		var tex := st.draw_screen(dt)

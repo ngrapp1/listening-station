@@ -91,4 +91,5 @@ them after the base functionality passes its finish line (PLAN.md §1a).
 
 - **Screen renders a static white shape over the dots.** The live dot texture is correct and applied (saved from Godot), yet the frame never changes with it, so Godot is not drawing the material being edited. Ruled out: emission add vs multiply, clearcoat, SSR, other meshes or children using `dot_matrix`. Present since round 1. Update: in Night the screen renders correctly, so the shape appears only with the keys on: most likely a key light reflected in the glossy screen (roughness 0.08, 20 cm light size), not the material.
 - **Engine loopback reads -150 dBFS while Spotify plays** (24 Oct), so the gel meter shows empty in every renderer. Check the Windows output device.
-- **Godot Lit background is darker than Unreal** (median 59 vs 84) after the environment background went black for Night parity. Raise the ground albedo if it matters.
+- **Godot Lit background is darker than Unreal** (median 43 vs 84). Tripling the ground albedo moved it only 41 -> 46, so the ground is not the cause; unexplained.
+- **Godot knob too light (94 vs 57) and platter outer rim dark** where Unreal's is bright; record bowtie stronger than Unreal's.
