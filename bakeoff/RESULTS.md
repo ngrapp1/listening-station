@@ -48,3 +48,10 @@ Measured against Unreal's Lit frame and Night burst (`parity_day2_gaps.jpg`):
 - **Night ring:** emissive units differ between engines; ring emission gain 2.5 and ring lights 0.007 match Unreal's core (2.6 % vs 2.8 % of pixels above 200, same cream) and halo (2.8 % vs 2.9 %).
 - **Cost:** Godot now 97-103 fps, GPU 9.4-9.5 ms (was 110 fps / 8.7 ms), most likely the soft key shadows. Flicker 257 pixels.
 - **Still open:** knob too light (94 vs 57); platter outer rim dark where Unreal's is bright; record bowtie stronger; background darker (43 vs 84; ground albedo is not the cause).
+
+### TV verdict (owner, 25 October 2026)
+
+- **Lit:** Unreal has the better material and lighting fidelity (reflections, platter rim, the record's uneven bowtie and range).
+- **Night:** Godot creates the nicer atmospheric ambience: the ring's light reaches across the whole object.
+- **Motion:** Godot felt smoother. **Unreal's platter-edge flicker was visible** from the armchair.
+- No renderer chosen yet.
