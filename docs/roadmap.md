@@ -96,3 +96,11 @@ them after the base functionality passes its finish line (PLAN.md §1a).
 - **Godot platter rim dark** where Unreal's aluminium wall is bright with visible strobe dots. Not the room level, not a reflection probe (once or per frame), not the radial anisotropy. Most likely Lumen reflecting the white plinth in the wall, which Godot cannot do from straight above: an engine capability gap.
 - **Record:** Unreal's reads grey (49) from reflecting the room; Godot's is darker (22) with a stronger bowtie. Owner, 25 Oct: Unreal's is right in kind: an uneven bowtie, one lobe brighter than the other, a wide range of highlight and shading ("heartbeat"); see the hi-fi bar reference. Godot's equal keys give a symmetric bowtie. After the TV session.
 - **Godot chrome reads near-black** (27 Oct) once screen-space reflections are off (they smeared and ghosted it). A reflection probe, a reflections-only studio sky and a pale lower sky barely change it (pillar 31.6 -> 36.3 at 5x sky): most likely SDFGI supplies the reflections. A Godot reflection gap for the bake-off verdict; Unreal's Lumen handles it.
+
+## New turntable from scratch (owner, 27 October 2026)
+
+The fidelity push on the Plate stopped: "we're finicking with a lot of little things". The owner is not sure this turntable is the design they will accept. What stays: the record (its groove material, uneven bowtie, per-song pressing) and the freedom for everything else to change dramatically. Next: design the turntable we really want with the idea-pass method, nuanced and detail-oriented.
+
+Carry into the new design brief:
+- **Night ring light must be continuous**: individual point lights read as "amateur and poor level of craft" (owner). Use an emissive surface lighting the object (GI or a light shaped like the ring), never visible discrete sources.
+- Lessons from the Plate in Godot: screen-space reflections smear chrome; chrome needs something to reflect; Godot's light size over-widens highlights; HDR works on D3D12; the lamp tinted by the cover's colour; ribbed glass.

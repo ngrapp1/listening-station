@@ -199,7 +199,7 @@ void sky() {
 }
 """
 const FLOOR_Y := -0.0067
-const FLOOR_REFL := 0.3
+const FLOOR_REFL := 0.0
 const FLOOR = """
 shader_type spatial;
 uniform float rough = 0.22;
@@ -315,6 +315,8 @@ func _environment() -> void:
 	add_child(ground)
 	# Idea 13: a planar reflection. A second camera, mirrored in the floor, renders the scene at
 	# half resolution; the floor shows it softly. Light stays correct (it is the real scene).
+	if opt("floor_refl", FLOOR_REFL) <= 0.0:              # off by default: subtle here, ~17 fps
+		return
 	refl_vp = SubViewport.new()
 	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(refl_vp)
@@ -483,7 +485,8 @@ func _process(dt: float) -> void:
 	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		ws.connect_to_url(URL)
 	_drive(dt)
-	_mirror()
+	if refl_vp:
+		_mirror()
 	# stats, the same shape the Unreal driver sends
 	frames += 1
 	frame_ms.append(dt * 1000.0)
@@ -515,7 +518,7 @@ const FILL_LIT := 0.6
 const RING := Vector2(14, 3)
 const DOTS := Vector2(4, 2)
 const GEL := Vector2(3, 0.3)
-const RING_LIGHT_NIGHT := 0.007      # calibrated 25 Oct against an Unreal Night burst (halo 30-200: 2.9 % of pixels)
+const RING_LIGHT_NIGHT := 0.08       # owner, 27 Oct: the object glows out of the dark (Unreal parity was 0.007)
 const RING_NIGHT_RGB := Color(1, 0.42, 0.12)
 const RING_LIT_RGB := Color(1, 0.97, 0.92)
 
