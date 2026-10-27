@@ -43,3 +43,10 @@ stamped number tag, 67 micro regulatory type; machining 69 greyscale gauge strip
 window, 71 knurled knob over an engraved tick scale; hardware 72 hex screws in counterbores, 73 screws in a pattern,
 75 machined feet with a fine step; transitions 76 frosted edge meets colour, 78 turned spindle and lead-in ring.
 Not chosen: 68, 74, 77, 79.
+
+## Concept round 1 (27 October 2026)
+
+Board: https://claude.ai/artifact/Lz54aNJBFawTbroWfZqGNW (source `concepts_r1.html`; verdicts in its db, collection
+`verdicts`, doc per concept). A Bridge (linear carriage on a full-diameter bridge, OLED line under it), B Lid (arm in a
+smoked lid as on the SL-10, sheet metal on a frame, lit cutaway), C Light Rail (ribbed light-pipe rail that glows at
+the stylus).
