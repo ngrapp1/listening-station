@@ -59,3 +59,11 @@ slab), G Tray (one machined plate: record pocket, carriage track and parking poc
 Round 3, screen and controls: H Session Strip (one long OLED waveform strip, numbers at the ends), I Tile Grid (3 x 2
 dot-matrix tiles, slider, knob), J On the Arm (OLED on the carriage, no body screen), K Instrument Panel (seven-segment
 numerals with ghosts, two-channel meter, fader, knurled knob over a tick scale, engraved grid).
+
+## Concept rounds 4-6: parts, close up (27 October 2026, same board)
+
+Round 4, the carriage: L Machined Block (two rods, flush OLED), M Turned Bullet (one rod, LED bar in a cut window),
+N Glass Carriage (frosted acrylic lamp with glowing digits), O Straddle Gantry (flat beam, one LED per minute).
+Round 5, screens: P Pill refined (time at 3x the title), Q Flush Slot (150 x 26 mm session readout), R Smoked Window
+(VFD-style segments behind smoked glass, ghosts visible), S Three under Glass (time, level, speed).
+Round 6, controls: T Studio Fader, U Knurled Knob (detents 33/45/78), V Role-coloured Keys, W Touch Strip.
