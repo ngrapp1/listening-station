@@ -52,7 +52,12 @@ DIAL_D = 58.0
 
 # Plate (owner, 15 October 2026): a precise white plate, and a frosted
 # acrylic ring set into it around the platter, lit from below (the Night ring).
-RING_GAP, RING_W = 2.0, 9.0          # gap from the platter's edge; ring width
+RING_GAP, RING_W = 2.0, 9.0
+# Fidelity pass (owner, 27 October 2026; design/fidelity/README.md).
+FOOT_IN, FOOT_D, FOOT_H = 46.0, 30.0, 6.0     # machined feet: inset from the corners, diameter, height
+PANEL_CHAMFER = 1.2                           # flat chamfer on the panels' top edges
+ANTISKATE_C = (380.4, 357.6)                  # the anti-skate dial beside the pivot plate
+RIDGES, RIDGE_PITCH = 4, 1.3                  # turned ridges round the display bezel          # gap from the platter's edge; ring width
 RING_RGB = (1.0, 0.42, 0.12)         # stands in for the album colour
 ACCENT_RGB = (1.0, 0.30, 0.04)       # the one fixed accent (Play)
 TEXTURES = r"C:/dev/listening-station/design/media/textures"
@@ -192,7 +197,7 @@ def bevel(obj, width_mm, segments=4, angle=30.0):
     return obj
 
 
-def rounded_box(name, x0, y0, x1, y1, z0, z1, r, mat, edge=0.8):
+def rounded_box(name, x0, y0, x1, y1, z0, z1, r, mat, edge=0.8, segs=3):
     """Rounded rectangle slab, plinth millimetres, with a small edge bevel."""
     bm = bmesh.new()
     r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
@@ -216,7 +221,7 @@ def rounded_box(name, x0, y0, x1, y1, z0, z1, r, mat, edge=0.8):
     link(obj, mat)
     for p in me.polygons:          # the curved side walls shade smooth; top and bottom stay flat
         p.use_smooth = abs(p.normal.z) < 0.5
-    bevel(obj, edge, segments=3)
+    bevel(obj, edge, segments=segs)
     return obj
 
 
@@ -370,6 +375,15 @@ def jewel(name, c, d, dome_mat, panel, bezel_mat, floor_mat):
         poly.use_smooth = True
 
 
+def speed_dial(name, c, d, panel, dial_mat, floor_mat):
+    """Idea 9 (owner 27 Oct): a recessed dial with a screw-slot centre."""
+    top = PLINTH_H
+    pocket(panel, name + "_pocket", cylinder(name + "_cut", c, d + 6, top - 3, top + 1, floor_mat, edge=0))
+    cylinder(name + "_floor", c, d + 6, top - 3.2, top - 2.8, floor_mat, edge=0)
+    cylinder(name, c, d, top - 2.8, top - 0.4, dial_mat, edge=0.6, verts=128)
+    rounded_box(name + "_slot", c[0] - d * 0.3, c[1] - 0.45, c[0] + d * 0.3, c[1] + 0.45, top - 0.7, top - 0.38, 0.4, floor_mat, edge=0)
+
+
 def gel_capsule(top, panel, glass_mat, gel_mat, floor_mat, bezel_mat):
     """A clear glass capsule lying in a pocket, filled to LEVEL with gel in
     the album colour (cartridge player)."""
@@ -444,10 +458,10 @@ def dot_speaker(top, plate_mat, floor_mat):
     grille.modifiers.move(grille.modifiers.find("holes"), 0)
 
 
-def track_scale(top, mat):
+def track_scale(top, mat, lead_out_only=False):
     """Engraved ticks around the arm pivot at the arm angles where each track
     begins, numbered; a longer tick at the lead-out."""
-    for i, r in enumerate(TRACK_STARTS + (GROOVE_INNER_R,)):
+    for i, r in enumerate((() if lead_out_only else TRACK_STARTS) + (GROOVE_INNER_R,)):
         a = arm_angle(r)                     # under the arm: the arm reads as the hand on its scale
         lead_out = r == GROOVE_INNER_R
         r0, r1 = 50.0, 58.0 if lead_out else 55.0
@@ -552,12 +566,18 @@ def build():
     parts = {"machined": machined, "dark": dark, "satin": satin, "glass": glass, "lens_ring": lens_ring, "lens_glass": lens_glass, "red": red}
 
     # Base tray and modular top panels with hairline gaps.
-    rounded_box("base", 0, 0, PLINTH_W, PLINTH_D, 0, PLINTH_H - 4, PLINTH_R, tray, edge=1.5)
+    # The body (idea 5, owner 27 Oct): a satin aluminium wall with real thickness on machined feet.
+    wall = material("body_wall", (0.80, 0.80, 0.79), metallic=1.0, rough=0.32)
+    rounded_box("base", 0, 0, PLINTH_W, PLINTH_D, 0, PLINTH_H - 4, PLINTH_R, wall, edge=1.2, segs=1)
+    for fx, fy in ((FOOT_IN, FOOT_IN), (PLINTH_W - FOOT_IN, FOOT_IN), (FOOT_IN, PLINTH_D - FOOT_IN), (PLINTH_W - FOOT_IN, PLINTH_D - FOOT_IN)):
+        cylinder("foot", (fx, fy), FOOT_D, -FOOT_H, 0, machined, edge=0.8, verts=96)
+        cylinder("foot_pad", (fx, fy), FOOT_D - 6, -FOOT_H - 0.6, -FOOT_H, rubber, edge=0.3, verts=96)
     g = PANEL_GAP / 2
-    rounded_box("deck", g, STRIP_Y + g, COLUMN_X - g, PLINTH_D - g, PLINTH_H - 4, PLINTH_H, 6, body)
-    rounded_box("strip", g, g, COLUMN_X - g, STRIP_Y - g, PLINTH_H - 4, PLINTH_H, 6, body)
-    rounded_box("column_top", COLUMN_X + g, STRIP_Y + g, PLINTH_W - g, PLINTH_D - g, PLINTH_H - 4, PLINTH_H, 6, body)
-    rounded_box("column_low", COLUMN_X + g, g, PLINTH_W - g, STRIP_Y - g, PLINTH_H - 4, PLINTH_H, 6, body)
+    # Panels: a flat chamfer on every top edge catches a line of light (idea 14).
+    rounded_box("deck", g, STRIP_Y + g, COLUMN_X - g, PLINTH_D - g, PLINTH_H - 4, PLINTH_H, 6, body, edge=PANEL_CHAMFER, segs=1)
+    rounded_box("strip", g, g, COLUMN_X - g, STRIP_Y - g, PLINTH_H - 4, PLINTH_H, 6, body, edge=PANEL_CHAMFER, segs=1)
+    rounded_box("column_top", COLUMN_X + g, STRIP_Y + g, PLINTH_W - g, PLINTH_D - g, PLINTH_H - 4, PLINTH_H, 6, body, edge=PANEL_CHAMFER, segs=1)
+    rounded_box("column_low", COLUMN_X + g, g, PLINTH_W - g, STRIP_Y - g, PLINTH_H - 4, PLINTH_H, 6, body, edge=PANEL_CHAMFER, segs=1)
 
     top = PLINTH_H
     # Fasteners in the panel corners.
@@ -605,7 +625,20 @@ def build():
     cylinder("pivot_step_1", PIVOT_C, 74, top + 2.5, top + 5, polished, edge=0.6)
     cylinder("pivot_step_2", PIVOT_C, 58, top + 5, top + 8, machined, edge=0.6)
     cylinder("bearing_base", PIVOT_C, 46, top + 8, top + 12, anod, edge=0.8)
-    track_scale(top, engraved)
+    # Idea 1: the anti-skate arc slot in the pivot plate, and its dial with a red index.
+    arc = [(PIVOT_C[0] + 41 * math.cos(math.radians(a)), PIVOT_C[1] + 41 * math.sin(math.radians(a))) for a in range(200, 256, 11)]
+    tube_curve("antiskate_slot", arc, top + 2.1, 0.9, dark)
+    cylinder("antiskate_dial", ANTISKATE_C, 14, top, top + 3.2, machined, edge=0.6, verts=96)
+    cylinder("antiskate_index", (ANTISKATE_C[0], ANTISKATE_C[1] + 5.0), 1.4, top + 3.2, top + 3.35, red, edge=0, verts=24)
+    # Idea 2: a clear acrylic collar round the pillar, under the bearing housing.
+    collar = material("acrylic_clear", (1.0, 1.0, 1.0), rough=0.03, coat=1.0)
+    next(n for n in collar.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Alpha"].default_value = 0.22
+    if hasattr(collar, "surface_render_method"):
+        collar.surface_render_method = "BLENDED"
+    cylinder("pivot_collar", PIVOT_C, 40, top + 12, top + 16.5, collar, edge=0.8)
+    # Removed (owner 27 Oct: add and remove parts): the six track numbers and ticks.
+    # One track per record (owner, 17 Oct), so only the lead-out tick stays.
+    track_scale(top, engraved, lead_out_only=True)
     groove_z = rec_z + 1.4                       # the groove field's surface
     shell_z = groove_z + CARTRIDGE_H               # underside of the headshell
     arm_z = shell_z + HEADSHELL_T / 2              # tube axis, level from pivot to headshell
@@ -668,8 +701,12 @@ def build():
     arm_rot["plinth"] = [PLINTH_W, PLINTH_D, PLINTH_H]
     # Arm rest under the parked arm, at 62 % of its length.
     rest = (PIVOT_C[0] + math.cos(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE, PIVOT_C[1] + math.sin(math.radians(REST_DEG)) * 0.62 * ARM_EFFECTIVE)
-    cylinder("arm_rest_post", rest, 9, top, arm_z - ARM_TUBE_R - 2, polished, edge=0.8, verts=64)
-    cylinder("arm_rest_cup", rest, 14, arm_z - ARM_TUBE_R - 2, arm_z - 1, rubber, edge=0.6, verts=64)
+    # Idea 10: a polished post with a small window slot, a machined cup.
+    post_top = arm_z - ARM_TUBE_R - 2
+    cylinder("arm_rest_post", rest, 9, top, post_top, polished, edge=0.8, verts=64)
+    rounded_box("arm_rest_window", rest[0] - 1.4, rest[1] - 4.62, rest[0] + 1.4, rest[1] - 4.2, post_top - 12, post_top - 5, 1.2, dark, edge=0)
+    cylinder("arm_rest_cup", rest, 14, post_top, arm_z - 1, machined, edge=0.6, verts=64)
+    cylinder("arm_rest_pad", rest, 10, arm_z - 1.4, arm_z - 0.9, rubber, edge=0, verts=64)
     cue = (PIVOT_C[0] + 46, PIVOT_C[1] - 34)
     cylinder("cue_boss", cue, 14, top, top + 6, machined, edge=0.6, verts=96)
     tube_curve("cue_lever", [(cue[0], cue[1]), (cue[0] + 18, cue[1] - 10)], top + 8, 1.8, polished)
@@ -679,13 +716,29 @@ def build():
     x0, x1 = DISPLAY_C[0] - DISPLAY_W / 2, DISPLAY_C[0] + DISPLAY_W / 2
     y0, y1 = DISPLAY_C[1] - DISPLAY_D / 2, DISPLAY_C[1] + DISPLAY_D / 2
     rounded_ring("display_bezel", x0 - 7, y0 - 7, x1 + 7, y1 + 7, 7, top, top + 2.0, DISPLAY_W / 2 + 7, machined, edge=0.8)
+    # Idea 7: fine turned ridges round the display bezel.
+    for i in range(RIDGES):
+        o = 7.8 + i * RIDGE_PITCH
+        rounded_ring(f"display_ridge_{i}", x0 - o - 0.5, y0 - o - 0.5, x1 + o + 0.5, y1 + o + 0.5, 0.5, top, top + 0.22, DISPLAY_W / 2 + o + 0.5, machined, edge=0.1)
     rounded_box("display_well", x0, y0, x1, y1, top - 3, top - 2, DISPLAY_W / 2, dark, edge=0)
     rounded_box("display_glass", x0, y0, x1, y1, top + 0.4, top + 1.2, DISPLAY_W / 2, dots, edge=0.4)
-    cylinder("dial_skirt", DIAL_C, DIAL_D + 10, top, top + 1.5, dark, edge=0.3)
-    cylinder("dial", DIAL_C, DIAL_D, top + 1.5, top + 14, machined, edge=1.4)
-    for i in range(120):
-        a = 2 * math.pi * i / 120
-        cylinder("knurl", (DIAL_C[0] + DIAL_D / 2 * math.cos(a), DIAL_C[1] + DIAL_D / 2 * math.sin(a)), 1.1, top + 3, top + 12.5, dark, edge=0, verts=8)
+    # Idea 7: a turned, ridged skirt round the knob.
+    R = DIAL_D / 2
+    skirt = [(R + 0.5, 0.0), (R + 0.5, 1.5)]
+    for i in range(10):
+        skirt += [(R + 1.0 + i * 0.45, 1.5 if i % 2 == 0 else 1.25)]
+    skirt += [(R + 5.0, 1.5), (R + 5.0, 0.0), (R + 0.5, 0.0)]
+    lathe("dial_skirt", skirt, DIAL_C, top, machined)
+    # Idea 8: the knob's wall turned in fine ridges under a smooth engraved band.
+    prof = [(0.0, 0.0), (R - 0.6, 0.0), (R, 0.6)]
+    z = 1.2
+    while z < 8.6:
+        prof += [(R, z), (R - 0.35, z + 0.2), (R, z + 0.4)]
+        z += 0.6
+    prof += [(R, 11.0), (R - 0.4, 12.2), (R - 1.4, 12.5), (0.0, 12.5)]
+    lathe("dial", prof, DIAL_C, top + 1.5, machined)
+    band = text("dial_band", "LISTENING STATION  01", (DIAL_C[0], DIAL_C[1] - R - 0.02), top + 1.5 + 9.8, 1.5, engraved)
+    band.rotation_euler.x = math.radians(90)
     cylinder("dial_mark", (DIAL_C[0], DIAL_C[1] + DIAL_D * 0.36), 2.2, top + 14, top + 14.2, engraved, edge=0, verts=24)
 
     # Controls as jewellery in recessed pockets (orange player, cartridge
@@ -693,7 +746,7 @@ def build():
     strip = bpy.data.objects["strip"]
     jewel("play", PLAY_C, 24, jewel_orange, strip, polished, dark)
     for name, c in (("speed_33", SPEED_C[0]), ("speed_45", SPEED_C[1])):
-        jewel(name, c, 14, glass, strip, polished, dark)
+        speed_dial(name, c, 16, strip, machined, dark)
     text("play_label", "PLAY", (PLAY_C[0], PLAY_C[1] - 24), top + 0.05, 3.6, engraved)
     text("speed_33_label", "33", (SPEED_C[0][0] - 17, SPEED_C[0][1]), top + 0.05, 3.6, engraved)
     text("speed_45_label", "45", (SPEED_C[1][0] - 17, SPEED_C[1][1]), top + 0.05, 3.6, engraved)

@@ -26,7 +26,7 @@ def C(x, y):
     return x - PLINTH_W / 2, y - PLINTH_D / 2
 
 
-def mat(name, rgb=(0.5, 0.5, 0.5), metallic=0.0, rough=0.5, image=None):
+def mat(name, rgb=(0.5, 0.5, 0.5), metallic=0.0, rough=0.5, image=None, alpha=1.0):
     """A stand-in Blender material; Unreal replaces it by name with the
     library material of the same name."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -35,6 +35,10 @@ def mat(name, rgb=(0.5, 0.5, 0.5), metallic=0.0, rough=0.5, image=None):
     b.inputs["Base Color"].default_value = (*rgb, 1.0)
     b.inputs["Metallic"].default_value = metallic
     b.inputs["Roughness"].default_value = rough
+    if alpha < 1.0:                       # clear parts: blended alpha (glTF BLEND)
+        b.inputs["Alpha"].default_value = alpha
+        if hasattr(m, "surface_render_method"):
+            m.surface_render_method = "BLENDED"
     if image:
         t = m.node_tree.nodes.new("ShaderNodeTexImage")
         t.image = bpy.data.images.load(f"{TEXTURES}/{image}", check_existing=True)
@@ -60,7 +64,8 @@ def disc_profile(r, z0, z1, top_r=0.0, bottom_r=0.0):
 
 # ---------------------------------------------------------------- record
 
-RUN_OUT_W = 2.5          # smooth run-out band inside the groove (mm); one track per record (owner, 17 October 2026)
+RUN_OUT_W = 7.0          # smooth, glossy run-out ring before the label (mm; idea 15, owner 27 Oct); one track per record
+LEAD_IN_W = 3.0          # smooth lead-in band inside the edge bead (idea 15)
 GROOVED, SMOOTH = 0, 1   # record material slots: vinyl (the groove, its detail in the material), vinyl_land
 
 
@@ -73,6 +78,7 @@ def record_profile():
     zf = lambda r: z_in + (z_out - z_in) * (r - r_in) / (r_out - r_in)
     pts = [(r, z, SMOOTH) for r, z in RECORD_PROFILE[:6]]                   # hole, label area, slope to the field
     pts.append((r_in + RUN_OUT_W, zf(r_in + RUN_OUT_W), GROOVED))
+    pts.append((r_out - LEAD_IN_W, zf(r_out - LEAD_IN_W), SMOOTH))
     pts += [(r, z, SMOOTH) for r, z in RECORD_PROFILE[6:]]                  # lead-in edge, bead, bottom
     pts.append((RECORD_PROFILE[0][0], RECORD_PROFILE[0][1], SMOOTH))
     return pts
@@ -150,9 +156,15 @@ def build_arm():
     # Headshell, cartridge, cantilever, finger lift: built around the stylus
     # on the headshell axis, then turned by the offset angle.
     turn = beta - math.pi / 2
+    # Idea 3 (owner 27 Oct): a white headshell; a clear cartridge body with the copper coil inside.
+    shell_white = mat("headshell_white", (0.86, 0.86, 0.84), 0.0, 0.3)
+    clear = mat("cartridge_clear", (0.95, 0.97, 1.0), 0.0, 0.04, alpha=0.18)
+    copper = mat("copper", (0.95, 0.55, 0.35), 1.0, 0.28)
     for name, (cx, cy, w, d, r), z0, z1, m, e in (
-        ("headshell", (0, (SHELL_FRONT - SHELL_BACK) / 2, 18, SHELL_BACK + SHELL_FRONT, 3), shell_z, shell_z + HEADSHELL_T, anod, 0.5),
-        ("cartridge", (0, -6.5, 15, 19, 1.5), groove_z + 3, shell_z, dark, 0.4),
+        ("headshell", (0, (SHELL_FRONT - SHELL_BACK) / 2, 18, SHELL_BACK + SHELL_FRONT, 3), shell_z, shell_z + HEADSHELL_T, shell_white, 0.5),
+        ("cartridge", (0, -6.5, 15, 19, 1.5), groove_z + 3, shell_z, clear, 0.4),
+        ("coil", (0, -8.0, 6, 7, 1.0), groove_z + 5, shell_z - 2.5, copper, 0.3),
+        ("generator", (0, -1.5, 8, 4, 0.8), groove_z + 3.6, shell_z - 1.0, dark, 0.3),
         ("cantilever", (0, 1.5, 1.2, 5, 0.5), groove_z + 0.6, groove_z + 3.2, chrome, 0.2),
         ("finger_lift", (15, -4, 14, 4, 2), shell_z + 0.5, shell_z + 2.0, chrome, 0.4),
     ):

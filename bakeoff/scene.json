@@ -1,10 +1,10 @@
 {
   "_about": "Renderer bake-off (PLAN.md 1a): the one scene every candidate builds. glTF axes: metres, +y up; x = (mm - 320)/1000, z = -(mm - 192)/1000 from the plinth's top-down millimetres. Unreal's world is the same with z(up) and y = z(glTF).",
-  "plate": "unreal/plate.glb",
+  "plate": "bakeoff/models/plate.glb",
   "hide_prefixes": ["platter__", "arm__"],
   "parts": [
-    {"file": "unreal/parts/platter.glb", "pivot": [-0.130, 0.046, -0.002], "spin": true},
-    {"file": "unreal/parts/arm.glb", "pivot": [0.100, 0.046, -0.126], "arm": true}
+    {"file": "bakeoff/models/platter.glb", "pivot": [-0.130, 0.046, -0.002], "spin": true},
+    {"file": "bakeoff/models/arm.glb", "pivot": [0.100, 0.046, -0.126], "arm": true}
   ],
   "arm_deg": {"rest": -98.0, "start": -117.0, "end": -150.0, "_note": "counter-clockwise from +x seen from above; playing sweeps start -> end with position/duration"},
   "rpm": 33.333,
@@ -22,7 +22,8 @@
     "accent": [1.0, 0.30, 0.04, 0.0, 0.4, 0.0, 2.0],
     "ring_light": [1.0, 0.97, 0.92, 0.0, 0.5, 0.0, 3.0],
     "frosted_ring": [0.9, 0.9, 0.9, 0.0, 0.5, 0.0, 0.75],
-    "dot_matrix": [1.0, 1.0, 1.0, 0.0, 0.08, 0.0, 0.4],
+    "dot_matrix": [1.0, 1.0, 1.0, 0.0, 0.08, 0.0, 0.8],
+    "body_wall": [0.80, 0.80, 0.79, 0.35, 0.45, 0.0, 0.0],
     "gel": [1.0, 0.42, 0.12, 0.0, 0.15, 0.0, 0.3]
   },
   "record_centre": [-0.130, 0.060, -0.002],

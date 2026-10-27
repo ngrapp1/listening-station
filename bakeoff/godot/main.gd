@@ -124,6 +124,7 @@ func _style(n: Node) -> void:
 			var key := m.resource_name if m else ""
 			var t = S["materials"].get(key)
 			if t == null:
+				_finish(mi, i, m, key)
 				continue
 			if key == "vinyl":                     # the grooved band: the ported groove material
 				record_mat = ShaderMaterial.new()
@@ -157,13 +158,77 @@ func _style(n: Node) -> void:
 					if key == "dot_matrix":            # the live screen (Station.draw_screen) is its print
 						dot_mat = bm
 						bm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY    # the default (add) washes the screen white
-						bm.clearcoat_enabled = false
+						bm.clearcoat_enabled = true      # idea 11: the dots under clear glass, a real reflection on it
+						bm.clearcoat = 1.0
+						bm.clearcoat_roughness = 0.03
 						bm.emission = Color(1, 1, 1)
 						bm.albedo_color = Color(0.02, 0.02, 0.02)
 					glow_mats.append([bm, key, t[6]])
 				mi.set_surface_override_material(i, bm)
 	for c in n.get_children():
 		_style(c)
+
+
+# Fidelity pass (owner, 27 Oct; design/fidelity/README.md): finishes on the model's own materials.
+const FLOOR = """
+shader_type spatial;
+uniform float rough = 0.22;
+void fragment() {
+	ALBEDO = vec3(0.022);
+	ROUGHNESS = rough;
+	SPECULAR = 0.5;
+}
+void light() {
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+}
+"""
+const FLOOR_ROUGH := 0.22
+const TOP_GLOSS := 0.6           # idea 12: clear coat on the white plate, so the Night ring reflects in it
+const METER_GLASS := {           # ideas 16/17: the level meter's glass (-- meter=frosted|ribbed|clear)
+	"frosted": [0.55, 0.6],      # alpha, roughness
+	"clear": [0.14, 0.02],
+}
+const RIBBED := """
+shader_type spatial;
+render_mode blend_mix, cull_back;
+uniform float pitch_mm = 0.8;
+void fragment() {
+	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float k = 6.2831853 * w.x * 1000.0 / pitch_mm;          // ribs across the capsule's length (world x)
+	vec3 n_world = normalize(vec3(sin(k) * 0.35, 0.0, 0.0));
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+	ALBEDO = vec3(1.0);
+	ALPHA = 0.32;
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.7;
+	CLEARCOAT = 1.0;
+}
+"""
+
+
+func _finish(mi: MeshInstance3D, i: int, m: Material, key: String) -> void:
+	if not m is BaseMaterial3D:
+		return
+	if key == "white_plate":
+		var bm := m.duplicate() as BaseMaterial3D
+		bm.clearcoat_enabled = true
+		bm.clearcoat = opt("gloss", TOP_GLOSS)
+		bm.clearcoat_roughness = 0.08
+		mi.set_surface_override_material(i, bm)
+	elif key == "capsule_glass":
+		var kind := str(opts.get("meter", "frosted"))
+		if kind == "ribbed":
+			var sm := ShaderMaterial.new()
+			var sh := Shader.new()
+			sh.code = RIBBED
+			sm.shader = sh
+			mi.set_surface_override_material(i, sm)
+		elif METER_GLASS.has(kind):
+			var bm := m.duplicate() as BaseMaterial3D
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bm.albedo_color = Color(1, 1, 1, METER_GLASS[kind][0])
+			bm.roughness = METER_GLASS[kind][1]
+			mi.set_surface_override_material(i, bm)
 
 
 func _environment() -> void:
@@ -187,11 +252,15 @@ func _environment() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(3, 3)
 	ground.mesh = pm
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.022, 0.022, 0.022)
-	gm.roughness = 0.6
-	ground.material_override = gm
-	ground.position.y = -0.001
+	# Idea 13: a floor that softly reflects the object and the room, without the lamps'
+	# highlights (they pooled into white blobs): diffuse-only direct light, reflections kept.
+	var fm := ShaderMaterial.new()
+	var fs := Shader.new()
+	fs.code = FLOOR
+	fm.shader = fs
+	fm.set_shader_parameter("rough", opt("floor_rough", FLOOR_ROUGH))
+	ground.material_override = fm
+	ground.position.y = -0.0067                           # the plinth stands on its feet (FOOT_H 6 mm + pads)
 	add_child(ground)
 
 
