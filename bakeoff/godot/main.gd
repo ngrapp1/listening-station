@@ -239,7 +239,7 @@ func _lights() -> void:
 	# across the record makes one bowtie lobe brighter than the other (owner: the "heartbeat").
 	lamp = OmniLight3D.new()
 	lamp.position = c + Vector3(-0.30, 0.45, 0.22)
-	lamp.light_color = Color.WHITE.lerp(LAMP_WARM, opt("lamp_warm", 0.0))
+	lamp.light_color = LAMP_WARM
 	lamp.light_size = opt("lamp_size", 0.05)
 	lamp.shadow_enabled = true
 	lamp.shadow_blur = KEY_SHADOW_BLUR
@@ -346,6 +346,8 @@ func _process(dt: float) -> void:
 # calibration: Lit keeps the table emissions and the calibrated key and fill energies.
 const KEY_LIT := 0.94
 const LAMP_WARM := Color(1.0, 0.74, 0.48)     # ~2700 K, as look_board.py
+const LAMP := 0.6                  # owner chose the warm lamp (variant C), 27 Oct
+const LAMP_SAT := 0.6              # a tint, not a gel: the cover's saturation is capped
 const ROOM_LIT := 0.03        # Lit only; compromise: arm base wants more, knob less (Unreal 92 / 57)
 # Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal
 # Night burst (core > 200 of 255: 2.8 % of pixels, halo 30-200: 2.9 %).
@@ -381,7 +383,14 @@ func _drive(dt: float) -> void:
 		k.visible = l > 0.001
 	fill.light_energy = FILL_LIT * l * st.num("light.fill_gain", 0.35) / 0.35
 	fill.visible = l > 0.001
-	lamp.light_energy = opt("lamp", 0.0) * l
+	lamp.light_energy = opt("lamp", LAMP) * l
+	# the lamp takes on the ambient colour (owner, 27 Oct): the cover's hue, warm 2700 K without one
+	var want := LAMP_WARM
+	if st.art_hsv.x >= 0.0 and opt("lamp_art", 1.0) > 0.5:
+		want = Color.from_hsv(st.art_hsv.x / 360.0, minf(st.art_hsv.y, LAMP_SAT), 1.0)
+	if opts.has("lamp_hue"):          # preview a cover colour: -- lamp_hue=210
+		want = Color.from_hsv(opt("lamp_hue", 0.0) / 360.0, LAMP_SAT, 1.0)
+	lamp.light_color = lamp.light_color.lerp(want, 1.0 - exp(-dt / st.num("light.ground_transition_s", 2.0)))
 	lamp.visible = lamp.light_energy > 0.0
 	for r in ring_lights:
 		r.light_energy = RING_LIGHT_NIGHT * ring / RING.x

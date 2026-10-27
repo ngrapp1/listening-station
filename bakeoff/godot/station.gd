@@ -50,6 +50,8 @@ var position := 0.0
 var engine_position := 0.0
 var rms_db := -120.0
 var light_state := "lit"
+var art_hash := ""
+var art_hsv := Vector3(-1, 0, 0)    # the cover's dominant colour (hue deg, sat, 1); x < 0: none
 
 var platter_angle := 0.0
 var omega := 0.0
@@ -91,6 +93,51 @@ func on_media(m: Dictionary) -> void:
 	title = str(m.get("title", ""))
 	artist = str(m.get("artist", ""))
 	duration = float(m.get("duration_s", 0.0)) if available else 0.0
+	_read_art(m.get("artwork"))
+
+
+# The cover's dominant saturated hue (LSDriver::ReadArt): 24 hue bins weighted by
+# saturation x value over ~4k samples, greys and near-black ignored.
+func _read_art(art) -> void:
+	if not art is Dictionary:
+		art_hash = ""
+		art_hsv = Vector3(-1, 0, 0)
+		return
+	var h := str(art.get("hash", ""))
+	if h == art_hash:
+		return
+	art_hash = h
+	art_hsv = Vector3(-1, 0, 0)
+	var bytes := Marshalls.base64_to_raw(str(art.get("b64", "")))
+	var img := Image.new()
+	if img.load_jpg_from_buffer(bytes) != OK and img.load_png_from_buffer(bytes) != OK and img.load_webp_from_buffer(bytes) != OK:
+		return
+	var w := img.get_width()
+	var n := w * img.get_height()
+	var step := maxi(1, n / 4096)
+	var bin := PackedFloat32Array(); bin.resize(24)
+	var bin_s := PackedFloat32Array(); bin_s.resize(24)
+	var bin_x := PackedFloat32Array(); bin_x.resize(24)
+	var bin_y := PackedFloat32Array(); bin_y.resize(24)
+	for i in range(0, n, step):
+		var c := img.get_pixel(i % w, i / w)
+		if c.s < 0.25 or c.v < 0.2:
+			continue
+		var wt := c.s * c.v
+		var hue := c.h * 360.0
+		var b := clampi(int(hue / 15.0), 0, 23)
+		bin[b] += wt
+		bin_s[b] += c.s * wt
+		bin_x[b] += cos(deg_to_rad(hue)) * wt
+		bin_y[b] += sin(deg_to_rad(hue)) * wt
+	var best := 0
+	for b in range(1, 24):
+		if bin[b] > bin[best]:
+			best = b
+	if bin[best] <= 0.0:
+		return
+	art_hsv = Vector3(fposmod(rad_to_deg(atan2(bin_y[best], bin_x[best])), 360.0), bin_s[best] / bin[best], 1.0)
+	print("art colour: hue %.0f sat %.2f (%s)" % [art_hsv.x, art_hsv.y, title])
 
 
 func on_frame(f: Dictionary) -> void:

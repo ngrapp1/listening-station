@@ -55,3 +55,8 @@ Measured against Unreal's Lit frame and Night burst (`parity_day2_gaps.jpg`):
 - **Night:** Godot creates the nicer atmospheric ambience: the ring's light reaches across the whole object.
 - **Motion:** Godot felt smoother. **Unreal's platter-edge flicker was visible** from the armchair.
 - No renderer chosen yet.
+
+### Godot Lit sprint (27 October 2026)
+
+- **Heartbeat bowtie:** a soft lamp close above-left of the record (look_board.py's Akari) makes one lobe bright and the other dim. Owner chose the warm variant (C, `lit_sprint_r1*.jpg`) and asked that it take on the ambient colour: the lamp is tinted by the cover's dominant hue (LSDriver::ReadArt ported to `station.gd`), saturation capped at 0.6, eased between songs, warm 2700 K without a colour (`lit_sprint_r2_lamp_colour.jpg`).
+- Options on the command line: `-- lamp=0.6 lamp_art=1 lamp_hue=210 balance=0.3`.
