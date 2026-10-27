@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector
 
 PLATE_IMPORT = True                       # build parts here, not plate_model's own report
 exec(open(r"C:/dev/listening-station/design/plate_model.py", encoding="utf-8").read())
-OUT = r"C:/dev/listening-station/unreal/parts"
+OUT = os.environ.get("LS_PARTS_OUT", r"C:/dev/listening-station/unreal/parts")
 os.makedirs(OUT, exist_ok=True)
 
 groups = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(GROUPS)

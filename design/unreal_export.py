@@ -8,7 +8,8 @@ from mathutils import Vector
 
 CHORD_MM = 0.2        # no curve segment longer than about one 4K pixel at the TV framing
 exec(open(r"C:/dev/listening-station/design/instrument_model.py", encoding="utf-8").read())
-OUT = r"C:/dev/listening-station/unreal/plate.glb"
+import os
+OUT = os.environ.get("LS_PLATE_OUT", r"C:/dev/listening-station/unreal/plate.glb")
 # Moving parts: group -> pivot object (origin) and members.
 DIAL_PARTS = ("dial", "dial_mark")
 GENERATED = ("dot_matrix", "label_art")      # materials mapped by Generated coordinates
