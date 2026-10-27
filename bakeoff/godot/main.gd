@@ -64,6 +64,8 @@ func _ready() -> void:
 			opts[kv[0]] = kv[1]
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
+	if opt("hdr", 0.0) > 0.5:                # HDR output to the TV (Windows HDR must be on)
+		get_window().hdr_output_requested = true
 	_environment()
 	var plate := _load(S["plate"])
 	add_child(plate)
@@ -241,6 +243,7 @@ func _lights() -> void:
 	lamp.position = c + Vector3(-0.30, 0.45, 0.22)
 	lamp.light_color = LAMP_WARM
 	lamp.light_size = opt("lamp_size", 0.05)
+	lamp.light_specular = opt("lamp_spec", LAMP_SPEC)      # the bowtie peak, without lifting the diffuse
 	lamp.shadow_enabled = true
 	lamp.shadow_blur = KEY_SHADOW_BLUR
 	lamp.omni_range = 4.0
@@ -258,7 +261,7 @@ func _cameras() -> void:
 		add_child(cam)
 		cam.look_at_from_position(_v(c["position"]), _v(c["look_at"]), _v(c["up"]))
 		cams[name] = cam
-	cams["top"].current = true
+	cams[str(opts.get("cam", "top"))].current = true
 
 
 func _input(e: InputEvent) -> void:
@@ -347,6 +350,7 @@ func _process(dt: float) -> void:
 const KEY_LIT := 0.94
 const LAMP_WARM := Color(1.0, 0.74, 0.48)     # ~2700 K, as look_board.py
 const LAMP := 0.6                  # owner chose the warm lamp (variant C), 27 Oct
+const LAMP_SPEC := 1.0
 const LAMP_SAT := 0.6              # a tint, not a gel: the cover's saturation is capped
 const ROOM_LIT := 0.03        # Lit only; compromise: arm base wants more, knob less (Unreal 92 / 57)
 # Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal
@@ -418,6 +422,8 @@ func _pct(a: Array[float], p: float) -> float:
 
 
 func _send_stats() -> void:
+	if frames < 1000:
+		print("hdr supported %s requested %s enabled %s max %.0f ref %.0f nits" % [DisplayServer.window_is_hdr_output_supported(), DisplayServer.window_is_hdr_output_requested(), DisplayServer.window_is_hdr_output_enabled(), DisplayServer.window_get_hdr_output_current_max_luminance(), DisplayServer.window_get_hdr_output_current_reference_luminance()])
 	var sz := get_viewport().get_visible_rect().size
 	var msg := {"cmd": "stats", "fps": frame_ms.size() / maxf(stat_t, 0.001), "p50": _pct(frame_ms, 0.5), "p999": _pct(frame_ms, 0.999),
 		"frames": frames, "dropped": 0, "renderer": "godot", "output": "native 100%", "width": int(sz.x), "height": int(sz.y),

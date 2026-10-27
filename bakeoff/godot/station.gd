@@ -110,7 +110,14 @@ func _read_art(art) -> void:
 	art_hsv = Vector3(-1, 0, 0)
 	var bytes := Marshalls.base64_to_raw(str(art.get("b64", "")))
 	var img := Image.new()
-	if img.load_jpg_from_buffer(bytes) != OK and img.load_png_from_buffer(bytes) != OK and img.load_webp_from_buffer(bytes) != OK:
+	var err := ERR_FILE_UNRECOGNIZED
+	if bytes.size() > 12 and bytes[0] == 0xFF and bytes[1] == 0xD8:
+		err = img.load_jpg_from_buffer(bytes)
+	elif bytes.size() > 12 and bytes[0] == 0x89 and bytes[1] == 0x50:
+		err = img.load_png_from_buffer(bytes)
+	elif bytes.size() > 12 and bytes[8] == 0x57 and bytes[9] == 0x45:      # RIFF....WEBP
+		err = img.load_webp_from_buffer(bytes)
+	if err != OK:
 		return
 	var w := img.get_width()
 	var n := w * img.get_height()
