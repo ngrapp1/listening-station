@@ -25,6 +25,8 @@ var record_mat: ShaderMaterial
 var pressed_for := ""
 var st := Station.new()
 var env: Environment
+var lamp: OmniLight3D
+var opts := {}          # look options from the command line: -- lamp=0.6 lamp_warm=1 balance=0.3
 var burst_id := -1
 var burst_left := 0
 var burst_index := 0
@@ -56,6 +58,10 @@ void fragment() {
 
 func _ready() -> void:
 	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "bakeoff/scene.json"))
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=")
+		if kv.size() == 2:
+			opts[kv[0]] = kv[1]
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
 	_environment()
@@ -83,6 +89,10 @@ func _ready() -> void:
 	ws.inbound_buffer_size = 16 << 20      # the hello carries the whole registry
 	ws.outbound_buffer_size = 64 << 20     # a 4K PNG frame for bursts
 	ws.connect_to_url(URL)
+
+
+func opt(k: String, d: float) -> float:
+	return float(opts[k]) if opts.has(k) else d
 
 
 func _v(a) -> Vector3:
@@ -225,6 +235,16 @@ func _lights() -> void:
 		r.omni_range = 0.25
 		add_child(r)
 		ring_lights.append(r)
+	# The lamp (look_board.py's Akari): a soft light close above-left of the record. Its falloff
+	# across the record makes one bowtie lobe brighter than the other (owner: the "heartbeat").
+	lamp = OmniLight3D.new()
+	lamp.position = c + Vector3(-0.30, 0.45, 0.22)
+	lamp.light_color = Color.WHITE.lerp(LAMP_WARM, opt("lamp_warm", 0.0))
+	lamp.light_size = opt("lamp_size", 0.05)
+	lamp.shadow_enabled = true
+	lamp.shadow_blur = KEY_SHADOW_BLUR
+	lamp.omni_range = 4.0
+	add_child(lamp)
 
 
 func _cameras() -> void:
@@ -325,6 +345,7 @@ func _process(dt: float) -> void:
 # Night .. Lit strengths are the driver's (LSDriver.h), scaled to this scene's Lit
 # calibration: Lit keeps the table emissions and the calibrated key and fill energies.
 const KEY_LIT := 0.94
+const LAMP_WARM := Color(1.0, 0.74, 0.48)     # ~2700 K, as look_board.py
 const ROOM_LIT := 0.03        # Lit only; compromise: arm base wants more, knob less (Unreal 92 / 57)
 # Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal
 # Night burst (core > 200 of 255: 2.8 % of pixels, halo 30-200: 2.9 %).
@@ -353,11 +374,15 @@ func _drive(dt: float) -> void:
 	gel_cap.position = gel_cap_base + Vector3(Station.GEL_CORE_MM * (fill_v - Station.GEL_MODEL_FILL) / 1000.0, 0, 0)
 	var ring := lerpf(RING.x, RING.y, l)
 	var rgb := RING_NIGHT_RGB.lerp(RING_LIT_RGB, l)
-	for k in keys:
-		k.light_energy = KEY_LIT * l
+	var bal := opt("balance", 0.0)          # uneven keys: the first brighter, the second dimmer
+	for i in keys.size():
+		var k := keys[i]
+		k.light_energy = KEY_LIT * l * (1.0 + bal if i == 0 else 1.0 - bal)
 		k.visible = l > 0.001
 	fill.light_energy = FILL_LIT * l * st.num("light.fill_gain", 0.35) / 0.35
 	fill.visible = l > 0.001
+	lamp.light_energy = opt("lamp", 0.0) * l
+	lamp.visible = lamp.light_energy > 0.0
 	for r in ring_lights:
 		r.light_energy = RING_LIGHT_NIGHT * ring / RING.x
 		r.light_color = rgb
