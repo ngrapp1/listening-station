@@ -36,6 +36,8 @@ details.ideas summary:focus-visible { outline: 2px solid var(--amber); outline-o
 .sheets img { display: block; width: 100%; }
 .picked { font: 13px/1.6 var(--mono); color: var(--muted); max-width: 100ch; margin-top: 10px; }
 
+.round { display: grid; gap: 8px; padding-block: 44px 6px; }
+.rh { font: 700 clamp(24px, 3vw, 32px)/1.1 var(--display); margin: 0; }
 .concept { display: grid; gap: 22px; padding-block: 34px; border-top: 1px solid var(--rule); }
 .head { display: grid; gap: 6px; }
 .head .n { font: 500 12px/1 var(--mono); letter-spacing: .14em; color: var(--amber); text-transform: uppercase; }
@@ -75,8 +77,8 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept round 1</div>
-    <h1>Three ways to build the turntable you picked</h1>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–3</div>
+    <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
   </header>
@@ -339,6 +341,335 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s;
       },
     },
+    // ============================================================ round 2: architectures
+    {
+      round: 2, id: "cantilever", n: "D", name: "Cantilever",
+      hook: "Bridge without the bar across the record. One machined tower stands outside the record and a boom reaches in along a radius, carrying the stylus from the edge to the label. Half the record stays open.",
+      thesis: "Bridge’s risk was the full-diameter bar cutting through the bowtie in the top view. A linear tracker only ever needs one radius, so a jib on a single tower is enough: honest mechanically, and the record keeps its whole bright half. The tower becomes the one vertical gesture, a precise object you can read in perspective.",
+      hero: "The boom swings in from its parked angle beside the tower, locks onto the record’s radius, and the carriage starts its slow walk inward. An LED line on the boom’s underside lights from the edge to the stylus.",
+      builds: "21 24 25 30 34 40 43+44 46 48 49 50 51 54 64 67 69 70 72 73 75 78 · LED line on the boom",
+      full: [
+        ["From the chair", "A bead-blasted machined-grey slab; a black record with nothing over its left half; one polished tower at the right with a short boom over the record; a column of readouts down the right side."],
+        ["Motion per state", "Lit: the boom is parked at an angle beside the tower when idle and swings onto the radius to play; the carriage walks inward; the LED line grows. Night: the ring, the boom’s line and a small window in the tower glow."],
+        ["Screen", "A tall readout column at the right (40, 39): big elapsed numerals, a two-channel waveform, title tiles stacked, a slider at the bottom. Fine screws in a line beside it (73)."],
+        ["Editions", "Machined grey with amber light; Graphite with white; Cobalt with orange."],
+        ["Per album", "Boom line, ring and lamp in the cover’s colour."],
+        ["Materials and light", "Bead-blasted aluminium slab, chamfer line, stepped tray (48, 49, 50). A turned tower with a cut window (70), a machined boom with an LED line underneath. Smoked lid over the record only (25). Hex screws in counterbores (72), greyscale gauge strip on the tower base (69)."],
+        ["Risks", "A single tower can read like a desk lamp. The boom must be stiff and slim, and its swing must look engineered, not toy-like."],
+        ["Test that settles it", "Perspective blockout: does the tower and boom read as precision instrument or as a lamp?"],
+      ],
+      hue: "#ffae42", body: "#9aa0a6", chamfer: "#e4e7ea", nightBody: "#111214", nightEdge: "#2a2c30", side: "#7f858c",
+      feet: 14, height: 34, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 14, night ? "#0f1012" : this.body, night ? "#26282c" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        const [tx, ty] = P(REC.x + 182, REC.y);
+        const [bx] = P(REC.x + 56, REC.y);
+        s += `<rect x="${bx}" y="${ty - 6}" width="${tx - bx}" height="12" rx="6" fill="${night ? "#1a1b1e" : "#e6e9ec"}" stroke="${night ? "#2c2d31" : "#80868d"}"/>`;
+        const [cx] = P(REC.x + 104, REC.y), [ox] = P(REC.x + REC.r - 4, REC.y);
+        s += `<line x1="${cx}" y1="${ty}" x2="${ox}" y2="${ty}" stroke="${hue}" stroke-width="${night ? 3.4 : 2.4}" ${night ? `filter="url(#soft${id})"` : ""}/><line x1="${cx}" y1="${ty}" x2="${ox}" y2="${ty}" stroke="#fff3e0" stroke-width=".9"/>`;
+        s += `<rect x="${cx - 11}" y="${ty - 11}" width="22" height="22" rx="4" fill="${night ? "#202024" : "#f4f5f6"}" stroke="${night ? "#3a3a40" : "#6d7279"}"/><circle cx="${cx}" cy="${ty}" r="2.4" fill="${hue}"/>`;
+        s += `<circle cx="${tx}" cy="${ty}" r="19" fill="${night ? "#18191c" : "#eef0f2"}" stroke="${night ? "#333" : "#7a8088"}"/><circle cx="${tx}" cy="${ty}" r="12" fill="none" stroke="${night ? "#2a2a2e" : "#b9bec5"}"/><rect x="${tx - 3}" y="${ty - 7}" width="6" height="14" rx="2" fill="${night ? hue : "#2f3136"}" opacity="${night ? .8 : 1}"/>`;
+        // the parked angle, dashed
+        const pa = -0.55, L = tx - bx;
+        s += `<line x1="${tx}" y1="${ty}" x2="${tx - L * Math.cos(pa)}" y2="${ty - L * Math.sin(pa)}" stroke="${night ? "#2a2a2e" : "#6c7178"}" stroke-dasharray="4 5" stroke-width="1.2"/>`;
+        s += oledTiles(470, 270, 150, 58, night, hue, "2:14 −1:52");
+        for (let i = 0; i < 3; i++) { const [a, b] = P(470, 240 - i * 34); s += `<rect x="${a}" y="${b}" width="150" height="26" rx="4" fill="${night ? "#0a0a0c" : "#121316"}"/><text x="${a + 8}" y="${b + 17}" fill="${night ? "#8a857c" : "#d8d4cc"}" font-family="IBM Plex Mono, monospace" font-size="11">${["TELEMETRY", "THE LUNAR CHOIR", "SIDE A · 33⅓"][i]}</text>`; }
+        s += slider(474, 50, 140, night, hue);
+        s += screws([[452, 30], [452, 90], [452, 150], [452, 210], [452, 270], [452, 330]], night);
+        s += legend(474, 20, "VOL", night);
+        return s;
+      },
+      elev(y, night) {
+        const hue = this.hue;
+        let s = `<rect x="${OX + 205 + 182 - 9}" y="${y(14 + 34 + 34)}" width="18" height="${34 * 0.9}" fill="${night ? "#18191c" : "#e3e6e9"}"/>`;
+        s += `<rect x="${OX + 205 + 56}" y="${y(14 + 34 + 30)}" width="${182 - 56}" height="6" rx="3" fill="${night ? "#1a1b1e" : "#e6e9ec"}"/>`;
+        s += `<rect x="${OX + 205 + 104 - 9}" y="${y(14 + 34 + 30) + 5}" width="18" height="12" rx="2" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        s += `<rect x="${OX + 205 - 172}" y="${y(14 + 34 + 26)}" width="330" height="${26 * 0.9}" rx="5" fill="#000" fill-opacity="${night ? 0 : .16}" stroke="${night ? hue : "#000"}" stroke-opacity="${night ? .6 : .3}"/>`;
+        return s;
+      },
+    },
+    {
+      round: 2, id: "window", n: "E", name: "Reading Window",
+      hook: "A dark smoked lid covers the whole record, except one clear strip along the radius the stylus travels. You read the song through that window: the carriage, its light, the grooves passing under it.",
+      thesis: "Lid’s risk was the smoke dimming the record everywhere. Reading Window turns that into the idea: smoke as calm, with one precise opening where the information is. It is the most reduced of all six: a slab, a dark lens, one lit slot. The bowtie still shows through the smoke in HDR, softer, like looking into a dark glass.",
+      hero: "In the dark the slot’s edges glow in the cover’s colour, and through it you see the carriage’s light sliding inward over moving grooves.",
+      builds: "18 21 25 30 34 37 39 40 43+44 46 48 49 51 61 63 64 65 72 75 · light on the carriage",
+      full: [
+        ["From the chair", "A graphite slab, a square of dark glass, a thin lit slot across it, a small bright plateau of readouts."],
+        ["Motion per state", "Lit: the record turns softly behind the smoke; the slot is clear and shows the carriage moving. Night: only the slot edges, the carriage light and the ring through the smoke glow."],
+        ["Screen", "A raised plateau (51) with a bright OLED (63): big numerals, waveform (40), title tiles and a slider (39)."],
+        ["Editions", "Graphite and orange light; Pearl and smoke-grey glass; Cobalt and amber."],
+        ["Per album", "Slot edge, ring and lamp in the cover’s colour; the glass can be tinted per edition."],
+        ["Materials and light", "Bead-blasted graphite slab with a chamfer line (48, 49). A thick smoked-glass lid with an edge-lit clear slot (25, 37). Polished carriage with a small light. Fine printed legends (65)."],
+        ["Risks", "The record, the hero, is behind glass all the time. If HDR can’t carry the bowtie through the smoke, the record loses. The slot must be optically clean: no seams, no glare."],
+        ["Test that settles it", "Lit in HDR: is the record behind smoke more beautiful, or just darker?"],
+      ],
+      hue: "#ff8a3d", body: "#2b2d31", chamfer: "#5a5e66", nightBody: "#0b0b0c", nightEdge: "#1f2023", side: "#202226",
+      feet: 10, height: 30, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 14, night ? "#0b0b0c" : this.body, night ? "#1f2023" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        const [lx, ly] = P(REC.x - 178, REC.y + 178);
+        s += `<rect x="${lx}" y="${ly}" width="356" height="356" rx="16" fill="#050506" fill-opacity="${night ? .55 : .62}" stroke="${night ? "#1b1b1e" : "#4a4d53"}"/>`;
+        const [sx0, sy] = P(REC.x + 22, REC.y), [sx1] = P(REC.x + 170, REC.y);
+        s += `<rect x="${sx0}" y="${sy - 14}" width="${sx1 - sx0}" height="28" rx="6" fill="#0b0b0c" fill-opacity="${night ? .6 : .0}" stroke="${night ? hue : "#e9e6df"}" stroke-width="${night ? 2.2 : 1}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        if (night) s += `<rect x="${sx0}" y="${sy - 14}" width="${sx1 - sx0}" height="28" rx="6" fill="none" stroke="#ffe6c8" stroke-width=".8"/>`;
+        const [cx] = P(REC.x + 104, REC.y);
+        s += `<rect x="${cx - 9}" y="${sy - 9}" width="18" height="18" rx="3" fill="${night ? "#1c1c1f" : "#eceef0"}" stroke="#6d7279"/><circle cx="${cx}" cy="${sy}" r="${night ? 6 : 2.5}" fill="${hue}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        const [px, py] = P(436, 168);
+        s += `<rect x="${px}" y="${py}" width="186" height="146" rx="14" fill="${night ? "#0e0e10" : "#36393f"}" stroke="${night ? "#1d1d20" : "#5d6168"}"/>`;
+        s += oledTiles(450, 92, 158, 58, night, hue, "2:14 −1:52");
+        s += slider(452, 60, 156, night, hue);
+        s += legend(22, 12, "LISTENING STATION  ·  01", night, 8);
+        return s;
+      },
+      elev(y, night) {
+        const hue = this.hue;
+        let s = `<rect x="${OX + 205 - 178}" y="${y(10 + 30 + 18)}" width="356" height="${18 * 0.9}" rx="5" fill="#050506" fill-opacity="${night ? .8 : .85}" stroke="${night ? hue : "#4a4d53"}" stroke-opacity="${night ? .5 : 1}"/>`;
+        s += `<rect x="${OX + 436}" y="${y(10 + 30 + 5)}" width="186" height="${5 * 0.9}" fill="${night ? "#0e0e10" : "#36393f"}"/>`;
+        return s;
+      },
+    },
+    {
+      round: 2, id: "layers", n: "F", name: "Layered Slab",
+      hook: "The slab is three layers: a graphite base, a frosted coloured layer of light, and a cream machined top. At Night the middle layer glows all the way round, so the object never disappears.",
+      thesis: "Every Night so far lost the object: either it vanished, or point lights pocked it. Layered Slab builds Night presence into the body. The coloured frosted layer (31, 76) is lit from inside along its whole length, so the glow is continuous by construction, and in Lit it reads as a fine coloured line between two precise layers (51). The arm is a cantilever from the back, so the top view stays open.",
+      hero: "Dusk: the Lit light fades, the line of colour between the layers brightens until it is the outline of the whole instrument, floating, with the record’s ring inside it.",
+      builds: "21 24 25 30 31 34 37 40 43+44 46 48 49 51 54 61 64 66 72 75 76 · LED line on the boom",
+      full: [
+        ["From the chair", "A cream slab with a thin glowing coloured line along its edge, floating on a shadow. A black record, a short boom reaching in from the back, a dark readout at front right."],
+        ["Motion per state", "Lit: the coloured layer reads as a precise frosted line; Night: it glows evenly round the whole slab, in the cover’s colour, with the ring; the boom line shows progress."],
+        ["Screen", "A dark readout set into the top layer at front right (40, 39), engraved legends beside it (64), a stamped 01 tag (66)."],
+        ["Editions", "Cream over orange over graphite; Graphite over cobalt over graphite; Pearl over pink over silver."],
+        ["Per album", "The middle layer takes the cover’s colour; this is the cover’s light around the whole object."],
+        ["Materials and light", "Graphite anodised base, a frosted acrylic middle layer lit from inside (31, 34, 37), a cream bead-blasted top with chamfered edges (48, 49), hex screws through all three layers in counterbores (72, 54), stepped feet (75)."],
+        ["Risks", "A glowing edge can read as gamer RGB if the colour is too saturated or too bright. It must stay low and even, more like paper lamp light than a strip."],
+        ["Test that settles it", "Night in HDR: does the glowing outline feel like the hi-fi bar mood, or like a gaming peripheral?"],
+      ],
+      hue: "#ff9a5a", body: "#ebe6dc", chamfer: "#ffffff", nightBody: "#0d0d0e", nightEdge: "#272727", side: "#d7d1c5",
+      feet: 12, height: 36, erad: 4,
+      plan(id, night, hue) {
+        const [a, b] = P(0, PH);
+        let s = `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="${night ? hue : hue}" opacity="${night ? .9 : .85}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        if (night) s += `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="none" stroke="${hue}" stroke-width="10" filter="url(#glow${id})" opacity=".6"/>`;
+        s += slab(0, 0, 640, PH, 16, night ? "#0e0e0f" : this.body, night ? "#262626" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        const [tx, ty] = P(REC.x, REC.y + 182), [, by] = P(REC.x, REC.y + 56);
+        s += `<rect x="${tx - 6}" y="${ty}" width="12" height="${by - ty}" rx="6" fill="${night ? "#1a1a1c" : "#e6e9ec"}" stroke="${night ? "#2c2c30" : "#80868d"}"/>`;
+        const [, cy] = P(REC.x, REC.y + 104), [, oy] = P(REC.x, REC.y + REC.r - 4);
+        s += `<line x1="${tx}" y1="${cy}" x2="${tx}" y2="${oy}" stroke="${hue}" stroke-width="${night ? 3.2 : 2.2}"/><rect x="${tx - 11}" y="${cy - 11}" width="22" height="22" rx="4" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        s += `<circle cx="${tx}" cy="${ty}" r="17" fill="${night ? "#18191c" : "#eef0f2"}" stroke="${night ? "#333" : "#7a8088"}"/>`;
+        s += oledTiles(450, 40, 160, 58, night, hue, "2:14 −1:52");
+        s += legend(450, 118, "01", night, 22) + legend(486, 112, "TELEMETRY · SIDE A", night, 8);
+        s += screws([[14, 14], [626, 14], [14, 370], [626, 370]], night);
+        return s;
+      },
+      elev(y, night) {
+        const hue = this.hue;
+        let s = `<rect x="${OX}" y="${y(12 + 12)}" width="640" height="${12 * 0.9}" fill="${night ? "#111" : "#3a3c41"}"/>`;
+        s += `<rect x="${OX}" y="${y(12 + 20)}" width="640" height="${8 * 0.9}" fill="${hue}" opacity="${night ? 1 : .85}" ${night ? `filter="url(#soft${this.id + "n"})"` : ""}/>`;
+        s += `<rect x="${OX + 205 - 9}" y="${y(12 + 36 + 34)}" width="18" height="${34 * 0.9}" fill="${night ? "#18191c" : "#e3e6e9"}"/>`;
+        return s;
+      },
+    },
+    {
+      round: 2, id: "tray", n: "G", name: "Tray",
+      hook: "One big machined tray holds everything: the record well, a milled track where the carriage runs and parks, and the controls as pockets. The slab is just the frame for one precise piece of machining.",
+      thesis: "Your strongest construction picks were the stepped tray edge (50) and the platter sunk in a tray (46). Tray makes that the whole idea: one milled aluminium plate set into a coloured slab, every function a pocket in it, the way a watch movement sits in its case. The carriage parks in its own pocket beside the record when idle, so the record is completely clear between songs.",
+      hero: "Between songs the carriage sits in its parking pocket, the record clear. Press play: it slides out of the pocket along its milled track and settles on the lead-in.",
+      builds: "21 24 25 28 30 34 39 40 43+44 46 48 50 51 54 63 64 67 69 71 72 73 75 78",
+      full: [
+        ["From the chair", "A saturated orange slab framing a silver machined plate; the record in a round pocket; a straight track running out of it to the right; small pockets of controls below."],
+        ["Motion per state", "Lit: the carriage leaves its pocket, runs its track, walks the record; it returns home at the end. Night: the ring, a thin light along the track, and the readout."],
+        ["Screen", "Pockets: a session readout (40), a slider slot (39), a knurled speed knob over a tick scale (71), a greyscale gauge strip (69)."],
+        ["Editions", "Orange frame with silver plate; Graphite frame with silver; Cream frame with champagne."],
+        ["Per album", "Ring, track light and lamp in the cover’s colour."],
+        ["Materials and light", "Anodised slab frame (30) holding a milled aluminium plate with stepped pocket edges (50), black screws in a pattern round the plate (72, 73). The carriage on a short gantry over the track. Turned spindle (78), micro legends engraved (67)."],
+        ["Risks", "A plate full of pockets can turn into a tool tray and lose the calm three-gesture read. Every pocket has to earn its place."],
+        ["Test that settles it", "Top view at TV distance: does it read as one jewel-like plate, or as a busy tray?"],
+      ],
+      hue: "#ffb347", body: "#e8692b", chamfer: "#ffb58a", nightBody: "#120d0b", nightEdge: "#3a2418", side: "#c95a24",
+      feet: 14, height: 34, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 16, night ? "#120d0b" : this.body, night ? "#3a2418" : this.chamfer);
+        const [px, py] = P(18, 366);
+        s += `<rect x="${px}" y="${py}" width="604" height="348" rx="12" fill="${night ? "#121214" : "#c8ccd1"}" stroke="${night ? "#1e1e22" : "#f2f4f6"}" stroke-width="1.5"/>`;
+        s += `<rect x="${px + 5}" y="${py + 5}" width="594" height="338" rx="9" fill="none" stroke="${night ? "#1a1a1d" : "#9ea4ab"}" stroke-width="1"/>`;
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        const [tx0, ty] = P(REC.x + 30, REC.y), [tx1] = P(REC.x + 262, REC.y);
+        s += `<rect x="${tx0}" y="${ty - 9}" width="${tx1 - tx0}" height="18" rx="9" fill="${night ? "#0a0a0b" : "#8e949b"}"/>`;
+        s += `<line x1="${tx0 + 6}" y1="${ty}" x2="${tx1 - 6}" y2="${ty}" stroke="${night ? hue : "#5d6269"}" stroke-width="${night ? 1.6 : 1}" opacity="${night ? .7 : 1}"/>`;
+        const [hx, hy] = P(REC.x + 236, REC.y);
+        s += `<rect x="${hx - 22}" y="${hy - 22}" width="44" height="44" rx="10" fill="${night ? "#0a0a0b" : "#8e949b"}"/>`;
+        const [cx] = P(REC.x + 104, REC.y);
+        s += `<rect x="${cx - 11}" y="${ty - 11}" width="22" height="22" rx="4" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/><circle cx="${cx}" cy="${ty}" r="2.4" fill="${hue}"/>`;
+        s += oledTiles(400, 40, 150, 58, night, hue, "2:14 −1:52");
+        const [kx, ky] = P(588, 70);
+        s += `<circle cx="${kx}" cy="${ky}" r="18" fill="${night ? "#1d1d20" : "#eceef0"}" stroke="${night ? "#333" : "#7f8288"}"/>` + tick(588, 70, 18, 8, night ? "#3a3a3a" : "#3a3c41");
+        s += `<line x1="${kx}" y1="${ky}" x2="${kx}" y2="${ky - 13}" stroke="${night ? "#555" : "#55575c"}" stroke-width="2"/>`;
+        s += slider(404, 124, 140, night, hue) + legend(560, 34, "33 · 45", night, 8);
+        s += screws([[10, 10], [630, 10], [10, 374], [630, 374], [160, 6], [320, 6], [480, 6], [160, 378], [320, 378], [480, 378]], night);
+        return s;
+      },
+      elev(y, night) {
+        let s = `<rect x="${OX + 18}" y="${y(14 + 34 + 1)}" width="604" height="2" fill="${night ? "#1a1a1d" : "#c8ccd1"}"/>`;
+        s += `<rect x="${OX + 205 + 80}" y="${y(14 + 34 + 16)}" width="120" height="4" rx="2" fill="${night ? "#1a1a1c" : "#e6e9ec"}"/>`;
+        s += `<rect x="${OX + 205 + 104 - 9}" y="${y(14 + 34 + 16) + 3}" width="18" height="10" rx="2" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        return s;
+      },
+    },
+    // ============================================================ round 3: screen and controls
+    {
+      round: 3, id: "p-strip", n: "H", name: "Session Strip",
+      panelOnly: true,
+      hook: "One long OLED strip along the front edge does everything: elapsed time at the left, the song’s two-channel waveform across the middle with the playhead, remaining time at the right. Touch the strip to seek or set volume.",
+      thesis: "The old screen was a small pill crowded with a marquee, a time and a bar: naive because everything had the same weight and nothing read from the chair. The strip gives the song’s whole shape one line, the most useful picture of a track, and puts the two numbers you actually look at in the corners at full size. The waveform is also the progress bar, so nothing is duplicated.",
+      hero: "The waveform of the whole song, already drawn, with the part that has played lit in the cover’s colour and the rest in grey; the playhead a single bright hairline.",
+      builds: "40 39 37 63 64 65 · OLED like 54/59",
+      full: [
+        ["From the chair", "Two big numbers at either end of a long, thin line of light; the line is the song, lit up to where you are."],
+        ["Data it needs", "A waveform for the whole track before it plays. Spotify gives no audio file, so it would come from recording the loopback the first time a song plays (cached for next time) or from Spotify’s audio analysis if available; the live two-channel level comes from the engine today."],
+        ["Controls", "The strip is touch: tap to seek, slide at the right end for volume. No separate slider."],
+        ["Type", "Big tabular numerals in a precise grotesque; title and artist in small caps above the strip, engraved, not on the screen (64, 65)."],
+        ["Risks", "Seeking by touch on a turntable fights the mechanism (the carriage must travel). And the full-song waveform is not available on the first play."],
+        ["Test that settles it", "From the armchair: can you read time left and see how far into the song you are in one glance?"],
+      ],
+      hue: "#ff8a3d",
+      panel(id, night, hue) {
+        const bg = night ? "#060607" : "#d7d3cb";
+        let s = `<rect width="${W}" height="610" fill="${bg}"/>`;
+        s += `<rect x="30" y="250" width="700" height="150" rx="18" fill="${night ? "#0e0e10" : "#2b2d31"}"/>`;
+        s += `<text x="58" y="234" fill="${night ? "#4a4a4f" : "#5b5d63"}" font-family="IBM Plex Mono, monospace" font-size="15" letter-spacing="2">TELEMETRY  ·  THE LUNAR CHOIR  ·  SIDE A</text>`;
+        s += `<rect x="48" y="282" width="664" height="86" rx="8" fill="#050506"/>`;
+        s += `<text x="62" y="342" fill="${night ? "#efe6da" : "#f4f1ea"}" font-family="IBM Plex Mono, monospace" font-size="40" font-weight="500">2:14</text>`;
+        s += `<text x="604" y="342" fill="${night ? "#8b857c" : "#bdb8ae"}" font-family="IBM Plex Mono, monospace" font-size="40" font-weight="500">−1:52</text>`;
+        for (let i = 0; i < 90; i++) {
+          const x = 168 + i * 4.6, v = 4 + 22 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.13) + 0.25 * Math.sin(i * 1.7));
+          const played = i < 50;
+          s += `<rect x="${x}" y="${325 - v}" width="2.6" height="${v}" fill="${played ? hue : "#5b5c60"}" opacity="${played ? .95 : .7}"/><rect x="${x}" y="327" width="2.6" height="${v * 0.8}" fill="${played ? hue : "#5b5c60"}" opacity="${played ? .55 : .45}"/>`;
+        }
+        s += `<line x1="${168 + 50 * 4.6}" y1="290" x2="${168 + 50 * 4.6}" y2="360" stroke="#ffffff" stroke-width="1.4"/>`;
+        s += `<text x="58" y="392" fill="${night ? "#3a3a3f" : "#8d8f95"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">TOUCH TO SEEK                                                          VOLUME ▸</text>`;
+        if (night) s += `<rect x="30" y="250" width="700" height="150" rx="18" fill="none" stroke="${hue}" stroke-opacity=".5" stroke-width="1.5" filter="url(#soft${id})"/>`;
+        return s;
+      },
+    },
+    {
+      round: 3, id: "p-tiles", n: "I", name: "Tile Grid",
+      panelOnly: true,
+      hook: "Six square dot-matrix tiles in a 3 × 2 grid, each doing one job at one size: title, artist, elapsed, remaining, level, speed. A physical slider sits under the grid for volume.",
+      thesis: "Naive screens mix sizes and jobs in one box. A grid fixes the hierarchy by construction: one tile, one fact, readable from the chair because each tile is big and nearly empty. It is the Teenage Engineering and K.O. II logic you kept (39, the widget grids): order through a module.",
+      hero: "When a track changes, the tiles flip one after another, left to right, like a split-flap board settling.",
+      builds: "39 40 64 65 66 71 · widget grids, K.O. II, TM-4",
+      full: [
+        ["From the chair", "A neat block of six glowing squares; the two time tiles are the brightest; a slider below."],
+        ["Data it needs", "Title, artist, position and duration, live level, speed: all available from the engine today."],
+        ["Controls", "One physical slider for volume (39). Speed on the speed tile, changed with a small knurled knob over a tick scale beside the grid (71)."],
+        ["Type", "Dot-matrix glyphs on the pixel grid (crisp, integer pitch), mono labels engraved under each tile (64, 65)."],
+        ["Risks", "Six tiles is still six things. If the tiles are too small or too bright, it becomes a dashboard rather than an instrument."],
+        ["Test that settles it", "At TV distance: are title and time readable without effort, and does the grid feel calm?"],
+      ],
+      hue: "#ffb347",
+      panel(id, night, hue) {
+        const bg = night ? "#060607" : "#d7d3cb";
+        let s = `<rect width="${W}" height="610" fill="${bg}"/>`;
+        s += `<rect x="150" y="70" width="460" height="440" rx="20" fill="${night ? "#0e0e10" : "#2b2d31"}"/>`;
+        const tiles = [["TELEMETRY", 18], ["LUNAR CHOIR", 18], ["2:14", 44], ["−1:52", 44], ["LEVEL", 0], ["33⅓", 40]];
+        tiles.forEach(([t, size], i) => {
+          const x = 176 + (i % 2) * 210, y = 96 + Math.floor(i / 2) * 116;
+          s += `<rect x="${x}" y="${y}" width="198" height="104" rx="8" fill="#050506"/>`;
+          if (t === "LEVEL") { for (let k = 0; k < 14; k++) { const v = 10 + 50 * Math.abs(Math.sin(k * 0.9)); s += `<rect x="${x + 16 + k * 12}" y="${y + 84 - v}" width="7" height="${v}" fill="${hue}" opacity="${night ? .9 : .85}"/>`; } }
+          else s += `<text x="${x + 99}" y="${y + 52 + size / 3}" text-anchor="middle" fill="${i === 3 ? "#9a948a" : (night ? "#efe6da" : "#f4f1ea")}" font-family="IBM Plex Mono, monospace" font-size="${size}" font-weight="500">${t}</text>`;
+          s += `<text x="${x + 2}" y="${y + 118}" fill="${night ? "#3a3a3f" : "#8d8f95"}" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.4">${["TITLE", "ARTIST", "ELAPSED", "REMAINING", "LEVEL", "SPEED"][i]}</text>`;
+        });
+        s += `<rect x="176" y="452" width="300" height="8" rx="4" fill="#1a1b1e"/><rect x="176" y="452" width="190" height="8" rx="4" fill="${hue}"/><rect x="358" y="440" width="18" height="32" rx="4" fill="${night ? "#2a2a2e" : "#e9e7e2"}"/>`;
+        s += `<circle cx="556" cy="456" r="24" fill="${night ? "#1d1d20" : "#eceef0"}" stroke="#7f8288"/>`;
+        for (let k = 0; k <= 8; k++) { const t = Math.PI * (1.15 - 1.3 * k / 8); s += `<line x1="${556 + 28 * Math.cos(t)}" y1="${456 - 28 * Math.sin(t)}" x2="${556 + 33 * Math.cos(t)}" y2="${456 - 33 * Math.sin(t)}" stroke="${night ? "#3a3a3a" : "#c9c5bd"}"/>`; }
+        s += `<line x1="556" y1="456" x2="556" y2="436" stroke="#55575c" stroke-width="2.4"/>`;
+        return s;
+      },
+    },
+    {
+      round: 3, id: "p-arm", n: "J", name: "On the Arm",
+      panelOnly: true,
+      hook: "No screen on the body at all. The carriage carries a small OLED that rides with the stylus: time and a level bar, right where your eye already is. The body keeps only engraved legends and one knurled knob.",
+      thesis: "You asked for light and a display on the arm. Taken all the way, it removes the screen problem instead of solving it: the information travels with the music. The body becomes calm metal and glass; the only moving light is on the carriage, and in the top view it sits on the record, the hero.",
+      hero: "A tiny bright readout gliding inward across the grooves, the elapsed time ticking on it, its level bar pulsing.",
+      builds: "43+44 OLED on the arm · 40 63 64 65 67 71",
+      full: [
+        ["From the chair", "Only the instrument: the record, the carriage, and a small bright point of text moving with it."],
+        ["Data it needs", "Position, duration, live level: all available today. Title and artist would scroll on the carriage once at the start of a song."],
+        ["Controls", "One knurled knob over an engraved tick scale for volume (71); speed engraved beside it (64)."],
+        ["Type", "A 128 × 32 OLED scale readout: big numerals only; everything else engraved on the body in fine legends (65, 67)."],
+        ["Risks", "A carriage-sized screen is small on a 50-inch TV from the armchair. Time must be the only thing on it, at maximum size."],
+        ["Test that settles it", "At TV distance: can you read the elapsed time on the moving carriage?"],
+      ],
+      hue: "#ff8a3d",
+      panel(id, night, hue) {
+        const bg = night ? "#060607" : "#d7d3cb";
+        let s = `<rect width="${W}" height="610" fill="${bg}"/>`;
+        // a close view of the record, the bridge, and the carriage with its OLED
+        s += `<circle cx="300" cy="330" r="270" fill="#0b0b0c"/>`;
+        for (let r = 110; r < 262; r += 10) s += `<circle cx="300" cy="330" r="${r}" fill="none" stroke="#18181b" stroke-width="1"/>`;
+        s += `<circle cx="300" cy="330" r="90" fill="${night ? "#141414" : "#d9d4c9"}"/>`;
+        s += `<rect x="0" y="312" width="${W}" height="36" rx="18" fill="${night ? "#18181b" : "#dfe3e7"}" stroke="${night ? "#2a2a2e" : "#8b9097"}"/>`;
+        s += `<line x1="470" y1="330" x2="${W - 16}" y2="330" stroke="${hue}" stroke-width="3"/>`;
+        s += `<rect x="372" y="282" width="196" height="96" rx="12" fill="${night ? "#1c1c20" : "#f2f3f4"}" stroke="${night ? "#3a3a40" : "#6d7279"}"/>`;
+        s += `<rect x="388" y="296" width="164" height="54" rx="4" fill="#050506"/>`;
+        s += `<text x="470" y="336" text-anchor="middle" fill="#f4efe6" font-family="IBM Plex Mono, monospace" font-size="34" font-weight="500">2:14</text>`;
+        for (let k = 0; k < 20; k++) s += `<rect x="${392 + k * 8}" y="356" width="5" height="10" fill="${k < 13 ? hue : "#3a3a3f"}"/>`;
+        if (night) s += `<rect x="372" y="282" width="196" height="96" rx="12" fill="none" stroke="${hue}" stroke-opacity=".5" filter="url(#soft${id})"/>`;
+        s += `<text x="40" y="584" fill="${night ? "#3a3a3f" : "#5b5d63"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">CLOSE VIEW · CARRIAGE OLED 128 × 32 · TIME ONLY, AT FULL HEIGHT</text>`;
+        return s;
+      },
+    },
+    {
+      round: 3, id: "p-panel", n: "K", name: "Instrument Panel",
+      panelOnly: true,
+      hook: "A machined panel laid out like a studio instrument: a session readout with big seven-segment numerals and a two-channel meter, a vertical fader, a knurled knob over a tick scale, and every function engraved on a grid.",
+      thesis: "The opposite of hiding: give the controls the same craft as the machine, the way a Revox or Studer panel does (kept canon). Hierarchy comes from scale and alignment, not from boxes: the numerals are the largest thing, then the meter, then the controls, then the engraved type. Ghost segments show faintly, like a real seven-segment display (kept).",
+      hero: "The meter’s two bars and the big numerals reacting together, the fader’s cap catching the light, the engraved grid perfectly aligned.",
+      builds: "40 39 64 65 66 67 69 71 72 · seven-segment, Revox, Designnina panels",
+      full: [
+        ["From the chair", "A precise silver panel: two large glowing numbers, two moving bars, a fader and a knob, all on one grid."],
+        ["Data it needs", "Position, duration, live two-channel level: available today."],
+        ["Controls", "Vertical fader for volume (39); a knurled knob over a tick scale for speed, 33⅓ / 45 / 78 detents (71)."],
+        ["Type", "Seven-segment numerals with ghost segments; engraved legends in a mono face on the grid (64, 65); micro type and a stamped 01 in a corner (66, 67); a greyscale gauge strip as a calibration mark (69)."],
+        ["Risks", "Done half-way, it becomes a pastiche of 1970s hi-fi. It has to be exact: real alignment, real engraving depth, no decorative extras."],
+        ["Test that settles it", "Close perspective on the TV: does it read as master craft or as nostalgia?"],
+      ],
+      hue: "#ff7a2a",
+      panel(id, night, hue) {
+        const bg = night ? "#060607" : "#d7d3cb";
+        let s = `<rect width="${W}" height="610" fill="${bg}"/>`;
+        s += `<rect x="60" y="60" width="640" height="460" rx="14" fill="${night ? "#121214" : "#c9cdd2"}" stroke="${night ? "#1e1e22" : "#f2f4f6"}"/>`;
+        for (let x = 80; x < 700; x += 40) s += `<line x1="${x}" y1="70" x2="${x}" y2="510" stroke="${night ? "#16161a" : "#bfc3c8"}" stroke-width=".6"/>`;
+        s += `<rect x="90" y="96" width="420" height="190" rx="10" fill="#050506"/>`;
+        s += `<text x="110" y="196" fill="#1d1a17" font-family="IBM Plex Mono, monospace" font-size="86" font-weight="500">88:88</text>`;
+        s += `<text x="110" y="196" fill="${hue}" font-family="IBM Plex Mono, monospace" font-size="86" font-weight="500">02:14</text>`;
+        for (let ch = 0; ch < 2; ch++) for (let k = 0; k < 30; k++) s += `<rect x="${110 + k * 12.6}" y="${226 + ch * 22}" width="9" height="14" fill="${k < (ch ? 19 : 22) ? (k > 25 ? "#ff4b3a" : hue) : "#1b1b1e"}"/>`;
+        s += `<text x="92" y="312" fill="${night ? "#3c3c42" : "#4d5056"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.6">ELAPSED                     L  ·  R  LEVEL dBFS</text>`;
+        s += `<rect x="580" y="100" width="12" height="300" rx="6" fill="${night ? "#0a0a0b" : "#8e949b"}"/><rect x="566" y="170" width="40" height="26" rx="4" fill="${night ? "#2a2a2e" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        s += `<text x="560" y="420" fill="${night ? "#3c3c42" : "#4d5056"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.6">VOLUME</text>`;
+        s += `<circle cx="200" cy="420" r="44" fill="${night ? "#1d1d20" : "#eceef0"}" stroke="#7f8288"/>`;
+        for (let k = 0; k < 60; k++) { const t = 2 * Math.PI * k / 60; s += `<line x1="${200 + 41 * Math.cos(t)}" y1="${420 + 41 * Math.sin(t)}" x2="${200 + 44 * Math.cos(t)}" y2="${420 + 44 * Math.sin(t)}" stroke="#9a9ea4" stroke-width=".8"/>`; }
+        for (let k = 0; k <= 10; k++) { const t = Math.PI * (1.2 - 1.4 * k / 10); s += `<line x1="${200 + 50 * Math.cos(t)}" y1="${420 - 50 * Math.sin(t)}" x2="${200 + (k % 5 ? 56 : 60) * Math.cos(t)}" y2="${420 - (k % 5 ? 56 : 60) * Math.sin(t)}" stroke="${night ? "#3a3a3a" : "#3a3c41"}" stroke-width="1.2"/>`; }
+        s += `<line x1="200" y1="420" x2="200" y2="386" stroke="#55575c" stroke-width="3"/>`;
+        s += `<text x="138" y="500" fill="${night ? "#3c3c42" : "#4d5056"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.6">33⅓    45    78    SPEED</text>`;
+        s += `<text x="620" y="500" fill="${night ? "#3c3c42" : "#4d5056"}" font-family="IBM Plex Mono, monospace" font-size="18">01</text>`;
+        for (let k = 0; k < 5; k++) s += `<rect x="${330 + k * 18}" y="470" width="18" height="12" fill="${["#f2f2f2", "#c2c2c2", "#8f8f8f", "#5c5c5c", "#2a2a2a"][k]}" opacity="${night ? .25 : 1}"/>`;
+        s += screws([[-60 + 8, -34 + PH - 520 + 610], [0, 0]].slice(0, 0), night);
+        for (const [x, y] of [[74, 74], [686, 74], [74, 506], [686, 506]]) s += `<circle cx="${x}" cy="${y}" r="5" fill="${night ? "#0e0e10" : "#00000030"}"/><circle cx="${x}" cy="${y}" r="3" fill="${night ? "#1d1d20" : "#3a3b40"}"/>`;
+        return s;
+      },
+    },
+  ];
+
+  const ROUNDS = [
+    { n: 1, title: "Three architectures", note: "Bridge, Lid and Light Rail: three ways to carry a linear arm over the record." },
+    { n: 2, title: "Four more architectures", note: "Each answers a risk from round 1: the bar across the record, the smoke over it, the object vanishing at Night, and the busy deck." },
+    { n: 3, title: "The screen and the controls", note: "You called the old screen naive. Four layouts, each with one clear hierarchy, readable from the chair. They work on any of the architectures." },
   ];
 
   function sketch(c, night) {
@@ -347,10 +678,9 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     const bg = night ? "#060607" : "#cfcbc3";
     return `<svg viewBox="0 0 ${W} 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(c.name)}, ${night ? "Night" : "Lit"}: top view over a front elevation">
       ${defs(id, night, hue)}<rect width="${W}" height="610" fill="${bg}"/>
-      <g>${c.plan(id, night, hue)}</g>
-      <g>${elevation(c, night)}</g>
-      <text x="${OX}" y="22" fill="${night ? "#55565c" : "#55575c"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">TOP</text>
-      <text x="${OX}" y="${EY - 130}" fill="${night ? "#55565c" : "#55575c"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">FRONT</text>
+      ${c.panelOnly ? c.panel(id, night, hue) : `<g>${c.plan(id, night, hue)}</g><g>${elevation(c, night)}</g>`}
+      ${c.panelOnly ? "" : `<text x="${OX}" y="22" fill="${night ? "#55565c" : "#55575c"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">TOP</text>
+      <text x="${OX}" y="${EY - 130}" fill="${night ? "#55565c" : "#55575c"}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.5">FRONT</text>`}
     </svg>`;
   }
 
@@ -364,7 +694,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     return `<section class="concept" id="${c.id}" aria-labelledby="h-${c.id}">
       <div class="head"><div class="n">Concept ${c.n}</div><h2 id="h-${c.id}">${esc(c.name)}</h2><p class="hook">${esc(c.hook)}</p></div>
       <div class="sketches">
-        <figure>${sketch(c, false)}<figcaption><span><b>Lit</b>, playing, mid-song</span><span>plinth 640 × 384 mm</span></figcaption></figure>
+        <figure>${sketch(c, false)}<figcaption><span><b>Lit</b>, playing, mid-song</span><span>${c.panelOnly ? "close view" : "plinth 640 × 384 mm"}</span></figcaption></figure>
         <figure>${sketch(c, true)}<figcaption><span><b>Night</b>, playing</span><span>light in the cover’s colour</span></figcaption></figure>
       </div>
       <div class="argue">
@@ -389,7 +719,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
   }
   function render() {
     const active = document.activeElement?.id;
-    $("#concepts").innerHTML = CONCEPTS.map(card).join("");
+    $("#concepts").innerHTML = ROUNDS.map(r => `<div class="round"><div class="eyebrow">Round ${r.n}</div><h2 class="rh">${esc(r.title)}</h2><p class="lede">${esc(r.note)}</p></div>` + CONCEPTS.filter(c => (c.round || 1) === r.n).map(card).join("")).join("");
     status();
     if (active && active.startsWith("note-")) { const el = document.getElementById(active); if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; } }
   }

@@ -50,3 +50,12 @@ Board: https://claude.ai/artifact/Lz54aNJBFawTbroWfZqGNW (source `concepts_r1.ht
 `verdicts`, doc per concept). A Bridge (linear carriage on a full-diameter bridge, OLED line under it), B Lid (arm in a
 smoked lid as on the SL-10, sheet metal on a frame, lit cutaway), C Light Rail (ribbed light-pipe rail that glows at
 the stylus).
+
+## Concept rounds 2 and 3 (27 October 2026, same board)
+
+Round 2, architectures answering round 1's risks: D Cantilever (tower and boom over one radius), E Reading Window
+(full smoked lid, one clear edge-lit slot), F Layered Slab (frosted coloured middle layer glowing round the whole
+slab), G Tray (one machined plate: record pocket, carriage track and parking pocket, control pockets).
+Round 3, screen and controls: H Session Strip (one long OLED waveform strip, numbers at the ends), I Tile Grid (3 x 2
+dot-matrix tiles, slider, knob), J On the Arm (OLED on the carriage, no body screen), K Instrument Panel (seven-segment
+numerals with ghosts, two-channel meter, fader, knurled knob over a tick scale, engraved grid).
