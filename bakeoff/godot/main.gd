@@ -26,6 +26,7 @@ var pressed_for := ""
 var st := Station.new()
 var env: Environment
 var lamp: OmniLight3D
+var studio: ShaderMaterial
 var opts := {}          # look options from the command line: -- lamp=0.6 lamp_warm=1 balance=0.3
 var burst_id := -1
 var burst_left := 0
@@ -64,6 +65,9 @@ func _ready() -> void:
 			opts[kv[0]] = kv[1]
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
+	if str(opts.get("aa", "taa")) == "msaa":      # diagnosis: multisample instead of temporal AA
+		get_viewport().use_taa = false
+		get_viewport().msaa_3d = Viewport.MSAA_4X
 	get_window().hdr_output_requested = opt("hdr", 1.0) > 0.5      # HDR to the TV (project default; D3D12 only: Vulkan refuses)
 	_environment()
 	var plate := _load(S["plate"])
@@ -170,6 +174,27 @@ func _style(n: Node) -> void:
 
 
 # Fidelity pass (owner, 27 Oct; design/fidelity/README.md): finishes on the model's own materials.
+const STUDIO_LIT := 1.0
+const HORIZON := 0.0
+const STUDIO = """
+shader_type sky;
+uniform float energy = 1.0;
+uniform vec3 tint = vec3(1.0, 0.98, 0.95);
+uniform float horizon = 0.0;         // a pale band low down: stands in for the white plinth the chrome would mirror
+void sky() {
+	vec3 d = EYEDIR;
+	float up = clamp(d.y, -1.0, 1.0);
+	vec3 c = vec3(0.03) + vec3(0.06) * smoothstep(-0.1, 0.6, up);          // dim room, a little brighter above
+	// two long softboxes above-left and above-right of the deck, and a faint top light
+	float a = atan(d.z, d.x);
+	float box1 = smoothstep(0.10, 0.02, abs(a - 2.6)) * smoothstep(0.35, 0.55, up) * smoothstep(0.95, 0.8, up);
+	float box2 = smoothstep(0.10, 0.02, abs(a - 0.5)) * smoothstep(0.35, 0.55, up) * smoothstep(0.95, 0.8, up);
+	float top = smoothstep(0.93, 0.99, up) * 0.6;
+	c += vec3(2.5) * (box1 + box2) + vec3(1.2) * top;
+	c += vec3(horizon) * smoothstep(0.05, -0.2, up);         // everything below: the pale plinth
+	COLOR = c * tint * energy;
+}
+"""
 const FLOOR = """
 shader_type spatial;
 uniform float rough = 0.22;
@@ -216,7 +241,7 @@ func _finish(mi: MeshInstance3D, i: int, m: Material, key: String) -> void:
 		bm.clearcoat_roughness = 0.08
 		mi.set_surface_override_material(i, bm)
 	elif key == "capsule_glass":
-		var kind := str(opts.get("meter", "frosted"))
+		var kind := str(opts.get("meter", "ribbed"))      # owner chose ribbed (17), 27 Oct
 		if kind == "ribbed":
 			var sm := ShaderMaterial.new()
 			var sh := Shader.new()
@@ -238,10 +263,20 @@ func _environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.12, 0.12, 0.12)
 	env.ambient_light_energy = 0.0          # Unreal's dark studio dome gives almost nothing
+	# A studio for the chrome to reflect (Unreal's chrome reflects its dome): a reflections-only
+	# sky with two softbox strips, faded with the light level. Screen-space reflections are off.
+	studio = ShaderMaterial.new()
+	var ss := Shader.new()
+	ss.code = STUDIO
+	studio.shader = ss
+	var sky := Sky.new()
+	sky.sky_material = studio
+	env.sky = sky
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 0.8
 	env.sdfgi_enabled = true
-	env.ssr_enabled = true
+	env.ssr_enabled = opt("ssr", 0.0) > 0.5      # off: smeared and ghosted the chrome, sparkled the record (27 Oct)
 	env.ssao_enabled = true
 	env.glow_enabled = true
 	env.glow_intensity = GLOW
@@ -456,6 +491,8 @@ func _drive(dt: float) -> void:
 	fill.light_energy = FILL_LIT * l * st.num("light.fill_gain", 0.35) / 0.35
 	fill.visible = l > 0.001
 	lamp.light_energy = opt("lamp", LAMP) * l
+	studio.set_shader_parameter("energy", opt("studio", STUDIO_LIT) * l)
+	studio.set_shader_parameter("horizon", opt("horizon", HORIZON))
 	# the lamp takes on the ambient colour (owner, 27 Oct): the cover's hue, warm 2700 K without one
 	var want := LAMP_WARM
 	if st.art_hsv.x >= 0.0 and opt("lamp_art", 1.0) > 0.5:
