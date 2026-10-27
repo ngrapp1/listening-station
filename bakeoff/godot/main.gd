@@ -26,6 +26,9 @@ var pressed_for := ""
 var st := Station.new()
 var env: Environment
 var lamp: OmniLight3D
+var refl_vp: SubViewport
+var refl_cam: Camera3D
+var floor_mat: ShaderMaterial
 var studio: ShaderMaterial
 var opts := {}          # look options from the command line: -- lamp=0.6 lamp_warm=1 balance=0.3
 var burst_id := -1
@@ -195,13 +198,25 @@ void sky() {
 	COLOR = c * tint * energy;
 }
 """
+const FLOOR_Y := -0.0067
+const FLOOR_REFL := 0.3
 const FLOOR = """
 shader_type spatial;
 uniform float rough = 0.22;
+uniform sampler2D refl : filter_linear, repeat_disable;   // the planar reflection (mirrored camera)
+uniform float refl_strength = 0.3;
+uniform float blur = 0.004;
 void fragment() {
 	ALBEDO = vec3(0.022);
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
+	// the mirrored camera's image is flipped left-right; a small blur softens it
+	vec2 uv = vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y);
+	vec3 r = texture(refl, uv).rgb * 0.4;
+	r += (texture(refl, uv + vec2(blur, 0.0)).rgb + texture(refl, uv - vec2(blur, 0.0)).rgb
+		+ texture(refl, uv + vec2(0.0, blur)).rgb + texture(refl, uv - vec2(0.0, blur)).rgb) * 0.15;
+	float fres = mix(0.35, 1.0, pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0));
+	EMISSION = r * refl_strength * fres;
 }
 void light() {
 	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
@@ -295,8 +310,21 @@ func _environment() -> void:
 	fm.shader = fs
 	fm.set_shader_parameter("rough", opt("floor_rough", FLOOR_ROUGH))
 	ground.material_override = fm
-	ground.position.y = -0.0067                           # the plinth stands on its feet (FOOT_H 6 mm + pads)
+	ground.position.y = FLOOR_Y                           # the plinth stands on its feet (FOOT_H 6 mm + pads)
+	ground.layers = 2                                     # the reflection camera does not see the floor
 	add_child(ground)
+	# Idea 13: a planar reflection. A second camera, mirrored in the floor, renders the scene at
+	# half resolution; the floor shows it softly. Light stays correct (it is the real scene).
+	refl_vp = SubViewport.new()
+	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(refl_vp)
+	refl_cam = Camera3D.new()
+	refl_cam.cull_mask = 0xFFFFF & ~2
+	refl_vp.add_child(refl_cam)
+	refl_cam.current = true
+	fm.set_shader_parameter("refl", refl_vp.get_texture())
+	fm.set_shader_parameter("refl_strength", opt("floor_refl", FLOOR_REFL))
+	floor_mat = fm
 
 
 func _dir(az_deg: float, el_deg: float) -> Vector3:
@@ -331,8 +359,8 @@ func _lights() -> void:
 	add_child(f)
 	fill = f
 	var rc := _v(L["ring"]["centre"])
-	for i in int(L["ring"]["count"]) / 4:
-		var t: float = TAU * i / (L["ring"]["count"] / 4)
+	for i in int(L["ring"]["count"]):           # all 48: fewer, stronger lights showed as hot spots at Night
+		var t: float = TAU * i / L["ring"]["count"]
 		var r := OmniLight3D.new()
 		r.position = rc + Vector3(cos(t) * L["ring"]["radius_m"], 0.004, sin(t) * L["ring"]["radius_m"])
 		r.light_color = Color(1.0, 0.6, 0.3)
@@ -425,6 +453,26 @@ func _params(v: Dictionary, first: bool) -> void:
 			burst_index = 0
 
 
+# The reflection camera: the active camera mirrored in the floor plane (up flipped as well,
+# which mirrors the image left-right; the floor shader flips it back).
+func _mirror() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var vs := get_viewport().get_visible_rect().size
+	var want := Vector2i(int(vs.x * 0.5), int(vs.y * 0.5))
+	if refl_vp.size != want:
+		refl_vp.size = want
+	refl_cam.fov = cam.fov
+	refl_cam.keep_aspect = cam.keep_aspect
+	refl_cam.near = cam.near
+	refl_cam.far = cam.far
+	var t := cam.global_transform
+	var m := Vector3(1, -1, 1)
+	var pos := t.origin * m + Vector3(0, 2.0 * FLOOR_Y, 0)
+	var fwd := (-t.basis.z) * m
+	var up := t.basis.y * m
+	refl_cam.global_transform = Transform3D(Basis.looking_at(fwd, up), pos)
+
+
 func _process(dt: float) -> void:
 	ws.poll()
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -435,6 +483,7 @@ func _process(dt: float) -> void:
 	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		ws.connect_to_url(URL)
 	_drive(dt)
+	_mirror()
 	# stats, the same shape the Unreal driver sends
 	frames += 1
 	frame_ms.append(dt * 1000.0)
@@ -502,7 +551,7 @@ func _drive(dt: float) -> void:
 	lamp.light_color = lamp.light_color.lerp(want, 1.0 - exp(-dt / st.num("light.ground_transition_s", 2.0)))
 	lamp.visible = lamp.light_energy > 0.0
 	for r in ring_lights:
-		r.light_energy = RING_LIGHT_NIGHT * ring / RING.x
+		r.light_energy = opt("ring_spill", RING_LIGHT_NIGHT) * ring / RING.x * 0.25      # same total as the old 12 lights
 		r.light_color = rgb
 	for g in glow_mats:
 		var m: BaseMaterial3D = g[0]
