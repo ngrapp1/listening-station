@@ -16,3 +16,30 @@ variants); 7 turned ridges (display and knob surround).
 
 **Also:** owner asks me to add and remove parts where the design needs it, not only refine existing ones.
 Rendering in the same round: baked lighting for static parts, contact shadows.
+
+## New turntable from scratch: idea scan round 2 (owner, 27 October 2026)
+
+Crops: `idea_scan_r2.jpg` (18-41), `idea_scan_r2b.jpg` (42-47). The record stays; everything else is new.
+
+**Confirmed:** 18 three gestures (one slab, one well, one button); 21 floating slab on offset legs; 24 clear mat with a
+white rim; 25 smoked lid; 27 coloured cutaway housing; 28 folded sheet metal on a frame, screws shown; 30 saturated
+anodised colour; 31 translucent parts on frosted trays; 34 continuous ring of light in a clear block; 35 ribbed light
+pipe; 37 glowing edge; 39 slider and dot-matrix tiles; 40 session readout (big numerals, two-channel waveform);
+tonearm: a mix of 43 (linear-tracking carriage) and 44 (arm crossing from above), **plus an OLED or LED strip on the
+arm for visual feedback** (owner's addition); 46 platter sunk in a machined tray.
+
+**Not chosen:** 19, 20, 22, 23, 26, 29, 32, 33, 36, 38 (knob driving the screen: no knob), 41, 42, 45, 47.
+
+**Next (owner):** three series of four questions, from large functional aspects down to craft details that show
+precision and a master craftsperson's eye.
+
+**Series 2 (construction, `idea_scan_r3.jpg`, 48-63):** edges 48 crisp chamfer, 49 soft bead-blasted radii, 50 stepped
+tray edge, 51 raised plateaus (all four); joints 54 exposed screws and tight parting lines; finish: "a mix of premium
+craft materials and finishes" (owner); light 60 light through a window, 61 Night reflections in a glossy top, 63 bright
+screen in a coloured body, plus OLED screens like crops 59 and 54.
+
+**Series 3 (craft detail, `idea_scan_r4.jpg`, 64-79):** legends 64 engraved numerals, 65 fine printed legends, 66
+stamped number tag, 67 micro regulatory type; machining 69 greyscale gauge strip, 70 polished cylinder with a cut
+window, 71 knurled knob over an engraved tick scale; hardware 72 hex screws in counterbores, 73 screws in a pattern,
+75 machined feet with a fine step; transitions 76 frosted edge meets colour, 78 turned spindle and lead-in ring.
+Not chosen: 68, 74, 77, 79.
