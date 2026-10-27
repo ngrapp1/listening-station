@@ -64,8 +64,7 @@ func _ready() -> void:
 			opts[kv[0]] = kv[1]
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
-	if opt("hdr", 0.0) > 0.5:                # HDR output to the TV (Windows HDR must be on)
-		get_window().hdr_output_requested = true
+	get_window().hdr_output_requested = opt("hdr", 1.0) > 0.5      # HDR to the TV (project default; D3D12 only: Vulkan refuses)
 	_environment()
 	var plate := _load(S["plate"])
 	add_child(plate)
@@ -350,7 +349,7 @@ func _process(dt: float) -> void:
 const KEY_LIT := 0.94
 const LAMP_WARM := Color(1.0, 0.74, 0.48)     # ~2700 K, as look_board.py
 const LAMP := 0.6                  # owner chose the warm lamp (variant C), 27 Oct
-const LAMP_SPEC := 1.0
+const LAMP_SPEC := 3.0            # owner, 27 Oct, in HDR: the bowtie peak above white
 const LAMP_SAT := 0.6              # a tint, not a gel: the cover's saturation is capped
 const ROOM_LIT := 0.03        # Lit only; compromise: arm base wants more, knob less (Unreal 92 / 57)
 # Emissive units differ between the engines: Night ring core and halo calibrated to an Unreal

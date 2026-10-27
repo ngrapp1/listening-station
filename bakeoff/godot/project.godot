@@ -11,9 +11,11 @@ window/size/viewport_width=3840
 window/size/viewport_height=2160
 window/size/mode=4
 window/vsync/vsync_mode=0
+window/hdr/request_hdr_output=true
 
 [rendering]
 renderer/rendering_method="forward_plus"
+rendering_device/driver.windows="d3d12"
 anti_aliasing/quality/use_taa=true
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 global_illumination/sdfgi/probe_ray_count=2
