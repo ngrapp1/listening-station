@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–11</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–12</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -702,6 +702,52 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       return s;
     },
     note(t, night) { return `<text x="24" y="596" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.2" fill="${night ? "#55565c" : "#4a4c52"}">${t}</text>`; },
+  };
+
+  // ---------------------------------------------------------------- round 12 helpers: storyboards and timing curves
+  const MOT = {
+    // one storyboard frame: the record, the tower, the boom at an angle, the carriage at a radius
+    frame(x, y, sc, st, hue, label) {
+      const R = 151 * sc, cx = x + 160 * sc, cy = y + 150 * sc, tx = cx + 186 * sc;
+      let s = `<rect x="${x}" y="${y}" width="${380 * sc}" height="${300 * sc}" rx="${10 * sc}" fill="${st.night ? "#0e0e10" : "#e8692b"}"/>`;
+      s += `<rect x="${x + 6 * sc}" y="${y + 6 * sc}" width="${368 * sc}" height="${288 * sc}" rx="${8 * sc}" fill="${st.night ? "#141416" : "#c8ccd1"}"/>`;
+      if (st.ring) s += `<circle cx="${cx}" cy="${cy}" r="${R + 12 * sc}" fill="none" stroke="${hue}" stroke-width="${4 * sc}" stroke-dasharray="${st.ring < 1 ? `${2 * Math.PI * (R + 12 * sc) * st.ring} 9999` : "none"}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      if (st.record !== false) {
+        const lift = st.lift || 0;
+        s += `<circle cx="${cx + lift * 6 * sc}" cy="${cy - lift * 10 * sc}" r="${R}" fill="#0b0b0c" opacity="${st.recA ?? 1}"/>`;
+        if (st.press != null) { const rp = R - (R - 50 * sc) * st.press; s += `<circle cx="${cx}" cy="${cy}" r="${rp}" fill="none" stroke="${hue}" stroke-width="${2 * sc}"/>`; for (let r = 55 * sc; r < rp; r += 6 * sc) s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#202024" stroke-width="${.8 * sc}"/>`; }
+        else for (let r = 55 * sc; r < R; r += 6 * sc) s += `<circle cx="${cx + lift * 6 * sc}" cy="${cy - lift * 10 * sc}" r="${r}" fill="none" stroke="#1a1a1d" stroke-width="${.8 * sc}" opacity="${st.recA ?? 1}"/>`;
+        s += `<circle cx="${cx + lift * 6 * sc}" cy="${cy - lift * 10 * sc}" r="${46 * sc}" fill="${st.label || "#d9d4c9"}" opacity="${st.recA ?? 1}"/>`;
+      }
+      if (st.spin) s += `<path d="M${cx - 30 * sc},${cy - R - 20 * sc} A${R + 20 * sc},${R + 20 * sc} 0 0 1 ${cx + 30 * sc},${cy - R - 20 * sc}" fill="none" stroke="${st.night ? "#555" : "#3a3c41"}" stroke-width="${1.6 * sc}" marker-end="url(#arr)"/>`;
+      const a = (st.boom ?? 0) * Math.PI / 180, L = 130 * sc, bx = tx - L * Math.cos(a), by = cy - L * Math.sin(a);
+      s += `<line x1="${tx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="${st.night ? hue : "#f4f6f8"}" stroke-width="${8 * sc}" stroke-linecap="round" opacity="${st.night ? .7 : 1}"/>`;
+      const cr = st.car ?? .6, px = tx - L * cr * Math.cos(a), py = cy - L * cr * Math.sin(a);
+      s += `<rect x="${px - 10 * sc}" y="${py - 9 * sc - (st.up ? 6 * sc : 0)}" width="${20 * sc}" height="${18 * sc}" rx="${3 * sc}" fill="#eef0f2" stroke="#6d7279" stroke-width="${sc}"/>`;
+      if (st.up) s += `<line x1="${px}" y1="${py + 4 * sc}" x2="${px}" y2="${py + 12 * sc}" stroke="#555" stroke-width="${sc}" stroke-dasharray="2 2"/>`;
+      s += `<circle cx="${tx}" cy="${cy}" r="${16 * sc}" fill="#eef0f2" stroke="#7a8088" stroke-width="${sc}"/>`;
+      if (st.screen) s += `<rect x="${x + 300 * sc}" y="${y + 220 * sc}" width="${66 * sc}" height="${24 * sc}" rx="${3 * sc}" fill="#050506"/><text x="${x + 333 * sc}" y="${y + 237 * sc}" text-anchor="middle" font-family="'Doto', monospace" font-weight="800" font-size="${11 * sc}" fill="${hue}">${st.screen}</text>`;
+      s += `<text x="${x}" y="${y + 300 * sc + 18}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1" fill="#8a867e">${label}</text>`;
+      return s;
+    },
+    board(frames, hue, bg) {
+      let s = `<defs><marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a867e"/></marker></defs><rect width="760" height="610" fill="${bg || "#16171a"}"/>`;
+      frames.forEach(([st, label], i) => { s += MOT.frame(20 + (i % 2) * 370, 20 + Math.floor(i / 2) * 290, .92, st, hue, label); });
+      return s;
+    },
+    curves(rows, total, hue) {
+      const x0 = 150, x1 = 720, w = x1 - x0;
+      let s = `<rect width="760" height="610" fill="#111214"/>`;
+      const rowH = 520 / rows.length;
+      rows.forEach(([name, pts], i) => {
+        const base = 40 + i * rowH + rowH * .75, amp = rowH * .55;
+        s += `<text x="16" y="${base - amp * .4}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.2" fill="#8a867e">${name}</text>`;
+        s += `<line x1="${x0}" y1="${base}" x2="${x1}" y2="${base}" stroke="#2a2b2f"/>`;
+        s += `<polyline points="${pts.map(([t, v]) => `${x0 + w * t / total},${base - v * amp}`).join(" ")}" fill="none" stroke="${hue}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      });
+      for (let t = 0; t <= total; t += total > 30 ? 20 : total > 8 ? 2 : 1) s += `<text x="${x0 + w * t / total}" y="596" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#8a867e">${t} s</text>`;
+      return s;
+    },
   };
 
   const CONCEPTS = [
@@ -2024,6 +2070,158 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s;
       },
     },
+    // ============================================================ round 12: motion
+    {
+      round: 12, id: "m-drop", n: "12A", name: "Needle Drop",
+      panelOnly: true,
+      hook: "Play: the platter spins up while the boom swings in from its park, the carriage lowers onto the lead-in with a damped settle, and only then does the time start counting. About three seconds, every part in its turn.",
+      thesis: "The most repeated motion on the instrument, so it must feel engineered: overlapping but ordered, each part eased, nothing bouncing. It keeps the physics the driver already has (spin-up 0.8 s, swing on a critically damped spring at 0.6 Hz, lower 1.6 s) and adds the order.",
+      hero: "The carriage hovering a hair above the lead-in, then settling, and the first dots of time lighting.",
+      builds: "motion.spinup_s 0.8, arm spring 0.6 Hz damping 1, arm_lower_s 1.6 (registry) · Swiss clock rest (kept)",
+      full: [
+        ["0–0.8 s", "Platter spins up to 33⅓ (ease-out)."],
+        ["0.2–1.4 s", "Boom swings from its park to the record’s radius (critically damped)."],
+        ["1.2–2.8 s", "Carriage lowers 6 mm onto the lead-in (ease-in-out), settling without overshoot."],
+        ["2.8 s", "Time starts; the session strip draws its waveform left to right over 0.6 s."],
+        ["Pause", "Reverse: carriage lifts (0.35 s), platter coasts down over 3 s; the boom stays over the record."],
+      ],
+      hue: "#5aa0ff", captions: ["Storyboard", "Timing, 0–4 s"],
+      panel(id, night, hue) {
+        if (!night) return MOT.board([[{ boom: -40, car: .3, up: true, screen: "--:--" }, "0 S · PARKED, PLATTER STARTING"], [{ boom: -15, car: .3, up: true, spin: true, screen: "--:--" }, "0.8 S · SWINGING IN"], [{ boom: 0, car: .3, up: true, spin: true, screen: "--:--" }, "1.4 S · OVER THE LEAD-IN"], [{ boom: 0, car: .3, spin: true, screen: "0:00" }, "2.8 S · DOWN, TIME STARTS"]], hue);
+        return MOT.curves([["PLATTER", [[0, 0], [.8, 1], [4, 1]]], ["BOOM SWING", [[0, 0], [.2, 0], [.9, .85], [1.4, 1], [4, 1]]], ["CARRIAGE DOWN", [[0, 0], [1.2, 0], [2.4, .9], [2.8, 1], [4, 1]]], ["TIME + STRIP", [[0, 0], [2.8, 0], [3.4, 1], [4, 1]]]], 4, hue);
+      },
+    },
+    {
+      round: 12, id: "m-repress", n: "12B", name: "Between Songs: Re-press",
+      panelOnly: true,
+      hook: "Every song presses its own record, so between songs the record re-presses in place: the carriage lifts and returns to the lead-in while a bright line sweeps inward across the record, leaving the new song’s grooves and banding behind it; the label art crossfades.",
+      thesis: "The per-song pressing is our unique idea (pitch from track length, banding seeded by title); the change between songs should show it instead of hiding it. A sweeping line reads as a cutting lathe passing over the disc, a precise, mechanical moment, and the carriage’s return run gives it a reason.",
+      hero: "A thin line of the new cover’s colour sweeping from the edge to the label, the grooves changing pitch behind it.",
+      builds: "per-song pressing (Phase 1) · Revox, lathe idea (kept) · swiss-clock rest (kept)",
+      full: [
+        ["0–0.35 s", "Carriage lifts."],
+        ["0.2–1.4 s", "Carriage glides back to the lead-in (eased); minute dots clear."],
+        ["0.4–2.2 s", "The pressing line sweeps from the edge to the label; behind it the new grooves, banding and pitch."],
+        ["1.0–2.0 s", "Label art crossfades; the lamp and ring ease to the new cover’s colour (2 s)."],
+        ["2.2–3.0 s", "Carriage lowers; time restarts. The platter never stops."],
+      ],
+      hue: "#5fd38a", captions: ["Storyboard", "Timing, 0–3 s"],
+      panel(id, night, hue) {
+        if (!night) return MOT.board([[{ boom: 0, car: .95, up: true, spin: true, screen: "3:42" }, "0.3 S · LIFTED AT THE END"], [{ boom: 0, car: .3, up: true, spin: true, press: .2, label: "#b9e6c8", screen: "--:--" }, "0.9 S · BACK; PRESSING BEGINS"], [{ boom: 0, car: .3, up: true, spin: true, press: .75, label: "#5fd38a", screen: "--:--" }, "1.7 S · NEW GROOVES BEHIND THE LINE"], [{ boom: 0, car: .3, spin: true, label: "#5fd38a", screen: "0:00", ring: 1 }, "3.0 S · DOWN, NEW SONG"]], hue);
+        return MOT.curves([["CARRIAGE LIFT", [[0, 0], [.35, 1], [2.2, 1], [3, 0]]], ["CARRIAGE RETURN", [[0, 0], [.2, 0], [1.4, 1], [3, 1]]], ["PRESSING LINE", [[0, 0], [.4, 0], [2.2, 1], [3, 1]]], ["LABEL + LIGHT", [[0, 0], [1, 0], [2, 1], [3, 1]]]], 3, hue);
+      },
+    },
+    {
+      round: 12, id: "m-exchange", n: "12C", name: "Between Songs: Exchange",
+      panelOnly: true,
+      hook: "The record changer’s answer: the finished record lifts off the platter and slides away out of frame, the new one slides in and drops. Physical and theatrical, like a jukebox or a Technics changer.",
+      thesis: "If the per-song pressing should feel like a new object each time, exchange it. It is the most legible ‘new song’ from the armchair. It is also the most theatrical and the longest (about 4 s), and it shows the top view’s limits: the records must leave and enter the frame.",
+      hero: "The old record lifting and sliding left, the new one gliding in with its label in the new cover’s colour.",
+      builds: "ENSA P1, record as object (kept) · TP-7 (kept)",
+      full: [
+        ["0–0.4 s", "Carriage lifts, boom swings to park."],
+        ["0.4–1.6 s", "The record lifts 4 mm and slides out to the left."],
+        ["1.4–2.8 s", "The new record slides in from the right and drops."],
+        ["2.8–4.0 s", "Boom swings in, carriage lowers, time starts."],
+        ["Risk", "Long and busy if songs are short; could be made a setting (Re-press by default, Exchange at album changes)."],
+      ],
+      hue: "#ffb347", captions: ["Storyboard", "Timing, 0–4 s"],
+      panel(id, night, hue) {
+        if (!night) return MOT.board([[{ boom: -40, car: .3, up: true, screen: "--:--" }, "0.4 S · BOOM PARKED"], [{ boom: -40, car: .3, up: true, lift: 1, recA: .45, screen: "--:--" }, "1.2 S · OLD RECORD LEAVING"], [{ boom: -40, car: .3, up: true, label: "#ffb347", screen: "--:--" }, "2.8 S · NEW RECORD DOWN"], [{ boom: 0, car: .3, spin: true, label: "#ffb347", screen: "0:00" }, "4.0 S · PLAYING"]], hue);
+        return MOT.curves([["BOOM", [[0, 1], [.4, 0], [2.8, 0], [3.4, 1], [4, 1]]], ["OLD RECORD OUT", [[0, 0], [.4, 0], [1.6, 1], [4, 1]]], ["NEW RECORD IN", [[0, 0], [1.4, 0], [2.8, 1], [4, 1]]], ["CARRIAGE DOWN", [[0, 0], [3.2, 0], [4, 1]]]], 4, hue);
+      },
+    },
+    {
+      round: 12, id: "m-start", n: "12D", name: "Start-up",
+      panelOnly: true,
+      hook: "Waking the instrument: the ring draws itself once round, the screens test every dot (all 8s), the name appears, then everything settles to the current state. The same ritual as Rewind’s Readout start-up.",
+      thesis: "A start-up tells you the instrument is precise and alive before it plays. Rewind’s Readout already does a dot test and section-by-section wake; sharing the ritual makes the two products one family.",
+      hero: "The ring tracing itself in a single stroke while every dot on the screens lights, then falls back to the time.",
+      builds: "Rewind Readout start-up (dot test, SYSTEM LOADING) · GENE start-up (Rewind Deck)",
+      full: [
+        ["0–1.2 s", "The ring draws round from 12 o’clock."],
+        ["0.4–1.0 s", "Screens: every dot lit (88:88), then cleared."],
+        ["1.0–1.8 s", "LISTENING STATION on the strip, then the state."],
+        ["1.8–2.6 s", "Layer and lights rise to the current Lit or Night levels."],
+      ],
+      hue: "#ff9a5a", captions: ["Storyboard", "Timing, 0–3 s"],
+      panel(id, night, hue) {
+        if (!night) return MOT.board([[{ night: true, boom: -40, car: .3, ring: .3, record: false, screen: "" }, "0.4 S · THE RING DRAWS"], [{ night: true, boom: -40, car: .3, ring: .8, screen: "88:88" }, "0.8 S · DOT TEST"], [{ night: true, boom: -40, car: .3, ring: 1, screen: "LISTENING" }, "1.4 S · THE NAME"], [{ boom: -40, car: .3, ring: 1, screen: "READY" }, "2.6 S · SETTLED"]], hue);
+        return MOT.curves([["RING DRAWS", [[0, 0], [1.2, 1], [3, 1]]], ["DOT TEST", [[0, 0], [.4, 0], [.5, 1], [1, 1], [1.05, 0], [3, 0]]], ["NAME, STATE", [[0, 0], [1, 0], [1.2, 1], [1.8, 1], [2, .5], [3, .5]]], ["LIGHTS RISE", [[0, 0], [1.8, 0], [2.6, 1], [3, 1]]]], 3, hue);
+      },
+    },
+    {
+      round: 12, id: "m-standby", n: "12E", name: "Standby",
+      panelOnly: true,
+      hook: "Paused for five minutes, the instrument rests: the platter has coasted to a stop, the boom swings back to park, the lights fall to a slow breath at 5 %, and the strip shows only the time of day in dim dots.",
+      thesis: "The TV will often sit with the instrument on screen and nothing playing. Rest should look intentional, like a hi-fi in standby, and protect an OLED-like panel from static bright marks (the breathing and the dim clock move).",
+      hero: "A dark instrument with its ring breathing faintly, a small clock in the strip.",
+      builds: "motion-soft (kept) · standby of hi-fi (canon)",
+      full: [
+        ["After 5 min paused", "Boom swings to park (1.2 s); carriage stays lifted."],
+        ["Lights", "Ring and layer breathe between 3 % and 6 % over 8 s."],
+        ["Screens", "Strip shows the time of day at 20 %, shifted 1 pixel every minute against burn-in."],
+        ["Wake", "Any play, key or remote input runs the needle drop."],
+      ],
+      hue: "#5aa0ff", captions: ["Storyboard", "Breathing, 0–16 s"],
+      panel(id, night, hue) {
+        if (!night) return MOT.board([[{ boom: 0, car: .5, up: true, screen: "1:47" }, "PAUSED"], [{ boom: -40, car: .3, up: true, screen: "1:47" }, "5 MIN · BOOM PARKS"], [{ night: true, boom: -40, car: .3, up: true, ring: 1, screen: "22:41" }, "RESTING · CLOCK, BREATH"], [{ boom: 0, car: .3, spin: true, screen: "1:47" }, "WAKE · NEEDLE DROP"]], hue);
+        const pts = []; for (let t = 0; t <= 16; t += .5) pts.push([t, .5 + .5 * Math.sin(t / 8 * 2 * Math.PI)]);
+        return MOT.curves([["RING + LAYER (3–6 %)", pts], ["CLOCK PIXEL SHIFT", [[0, 0], [8, 0], [8.01, 1], [16, 1]]]], 16, hue);
+      },
+    },
+    {
+      round: 12, id: "m-music", n: "12F", name: "What Moves with the Music",
+      panelOnly: true,
+      hook: "A strict budget for what reacts to sound: the carriage LED breathes with the level, the contour ring ripples, the waveform’s played part advances. The body, the layer, the ring and the lamp never pulse.",
+      thesis: "An instrument that throbs with the beat reads as a toy or a gaming light. Precision means very few things react, and those slowly (attack 80 ms, release 700 ms, the driver’s meter values). The light stays the room’s, and the music shows on the instrument’s readouts.",
+      hero: "Everything still and precise, except a small light on the carriage breathing with the bass.",
+      builds: "meter attack 0.08 s, release 0.7 s (registry) · owner: calm, high craft",
+      full: [
+        ["Reacts", "Carriage LED (level, 80/700 ms); Contour Dial ripple; level meter; waveform progress."],
+        ["Never reacts", "Ring, layer, lamp, body tint, camera."],
+        ["Range", "LED from 20 % to 100 %, never off while playing."],
+      ],
+      hue: "#ff9a5a", captions: ["What reacts, what doesn’t", "Level response, 0–4 s"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = `<rect width="760" height="610" fill="#16171a"/>`;
+          const item = (y, name, yes) => `<text x="60" y="${y}" font-family="IBM Plex Mono, monospace" font-size="15" letter-spacing="1" fill="${yes ? hue : "#6a665e"}">${yes ? "●" : "○"}  ${name}</text>`;
+          s += `<text x="60" y="70" font-family="'Michroma', sans-serif" font-size="13" letter-spacing="2" fill="#d8d4cc">REACTS TO SOUND</text>`;
+          ["CARRIAGE LED", "CONTOUR RING RIPPLE", "LEVEL METER", "WAVEFORM PROGRESS"].forEach((n, i) => { s += item(110 + i * 34, n, true); });
+          s += `<text x="60" y="290" font-family="'Michroma', sans-serif" font-size="13" letter-spacing="2" fill="#d8d4cc">NEVER</text>`;
+          ["RING OF LIGHT", "GLOWING LAYER", "LAMP", "BODY TINT", "CAMERA"].forEach((n, i) => { s += item(330 + i * 34, n, false); });
+          return s;
+        }
+        const pts = []; let v = 0; for (let t = 0; t <= 4; t += .02) { const tgt = (Math.sin(t * 9) > .6 ? 1 : .3) * (.6 + .4 * Math.sin(t * 2.3)); v += (tgt - v) * (tgt > v ? 1 - Math.exp(-.02 / .08) : 1 - Math.exp(-.02 / .7)); pts.push([t, .2 + .8 * v]); }
+        return MOT.curves([["CARRIAGE LED", pts], ["RING (CONSTANT)", [[0, .7], [4, .7]]]], 4, hue);
+      },
+    },
+    {
+      round: 12, id: "m-camera", n: "12G", name: "Camera Drift",
+      panelOnly: true,
+      hook: "An option in Atmosphere: the camera drifts very slowly round the instrument in perspective views, about 6° over a minute and back, so light and reflections travel across the materials. The top view never moves.",
+      thesis: "Your working agreement put camera motion in an Atmosphere category, on or off. Moving light across chrome, chamfers and the record is what makes a 3D object feel real on a TV; the drift must be slow enough to be felt rather than seen.",
+      hero: "The bowtie and the chamfer lines sliding slowly across the instrument while nothing else moves.",
+      builds: "working agreement: Atmosphere camera motion · switchable views (top, hero)",
+      full: [
+        ["Top view", "Locked, always."],
+        ["Hero views", "Orbit ±6° about the record’s centre over 60 s, eased at the ends; a 0.5 % dolly breath."],
+        ["Switching views", "2 s eased cut-through, no fast moves."],
+        ["Off by default", "In Atmosphere: off, slow, slower."],
+      ],
+      hue: "#ffb347", captions: ["Orbit, seen from above", "Angle over 120 s"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = `<rect width="760" height="610" fill="#16171a"/><rect x="230" y="240" width="300" height="180" rx="10" fill="#e8692b"/><circle cx="330" cy="330" r="70" fill="#0b0b0c"/>`;
+          s += `<path d="M 160,520 A 300,300 0 0 1 600,520" fill="none" stroke="#3a3b40" stroke-width="2" stroke-dasharray="6 6"/>`;
+          for (const [x, y, t] of [[250, 560, "−6°"], [380, 590, "0°"], [510, 560, "+6°"]]) s += `<circle cx="${x}" cy="${y - 40}" r="10" fill="${hue}"/><text x="${x}" y="${y - 12}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#8a867e">${t}</text>`;
+          return s + `<text x="24" y="40" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.2" fill="#8a867e">THE HERO CAMERA SWINGS ±6° ROUND THE RECORD</text>`;
+        }
+        const pts = []; for (let t = 0; t <= 120; t += 2) pts.push([t, .5 + .5 * Math.sin(t / 120 * 2 * Math.PI)]);
+        return MOT.curves([["HERO CAMERA ANGLE (±6°)", pts], ["TOP VIEW", [[0, .5], [120, .5]]]], 120, hue);
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -2044,6 +2242,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 9, title: "Typography", note: "Four complete type systems, each set on the real parts: the session strip, the carriage OLED, the engraved panel and the micro type. Left: the metal in daylight. Right: the screens at Night." },
     { n: 10, title: "Colour and editions", note: "Five colour systems on 8B’s object with one moving element, in the locked type (Michroma engraving, dot figures). Lit sits on a ground taken from the album’s colour, as your staging rule says; the light always carries the cover’s colour." },
     { n: 11, title: "Lighting and effects", note: "Three Lit rigs, each shown on the instrument and on the record close up (the light decides the bowtie’s heartbeat); three Night designs, with no visible point lights; and the dusk transition between them. Sketches show where light falls; the TV in HDR is the judge." },
+    { n: 12, title: "Motion", note: "How everything moves, as storyboards and timing curves: the needle drop, two answers to what happens between songs (every song presses its own record), start-up, standby, a strict budget for what reacts to the music, and an optional camera drift." },
   ];
 
   function sketch(c, night) {

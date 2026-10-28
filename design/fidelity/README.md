@@ -137,3 +137,12 @@ Light. Transition: 11G Dusk (4 s: keys 0-1.5 s, lamp warms and dims 0.5-3 s, lay
 **Round 10-11 verdicts (owner, 28 Oct 17:30-17:36):** colour keep 10A Signal, 10D Editions, 10E Cover-tinted Body;
 drop 10B Cream, 10C Graphite. Lighting: keep all of 11A-11G. Reading: the Lit rigs (lamp, window, raking) and Night
 designs (layer, within, rim) become selectable light presets, with the 4 s dusk between Lit and Night.
+
+## Concept round 12: motion (28 October 2026, same board)
+
+Storyboards plus timing curves: 12A Needle Drop, 12B Between Songs: Re-press (a cutting line sweeps the new pressing
+in under the stationary carriage), 12C Between Songs: Exchange (the record lifts out and the next one drops in),
+12D Start-up (ring traces once, dot test, then the time), 12E Standby (slow breathing ring, dim clock that drifts to
+protect the panel), 12F What Moves with the Music (strict budget: carriage LED, contour ring ripple, level meter,
+waveform progress; attack 80 ms, release 700 ms; never the light, body, lamp or camera), 12G Camera Drift (optional
+slow hero orbit, ±6° over 120 s).
