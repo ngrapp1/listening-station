@@ -146,3 +146,8 @@ in under the stationary carriage), 12C Between Songs: Exchange (the record lifts
 protect the panel), 12F What Moves with the Music (strict budget: carriage LED, contour ring ripple, level meter,
 waveform progress; attack 80 ms, release 700 ms; never the light, body, lamp or camera), 12G Camera Drift (optional
 slow hero orbit, ±6° over 120 s).
+
+**Round 12 verdicts (owner, 28 Oct 19:11-19:14, no notes):** keep 12A Needle Drop, 12D Start-up, 12E Standby,
+12G Camera Drift; drop 12B Re-press, 12C Exchange. Follow-up answers: between songs is a **quiet cut and relabel**
+(carriage lifts and returns, grooves and label cross-fade to the new pressing in about 1 s while the screens update);
+**12F dropped** (nothing reacts to the music beyond the readouts themselves).
