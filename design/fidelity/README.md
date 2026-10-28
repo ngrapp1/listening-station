@@ -103,3 +103,17 @@ and effects, 12 motion, 13 final details.
 (IBM Plex Mono engraving, Doto on every screen, pixel-aligned), 9D Machined Segments (custom seven-segment numerals with
 ghosts, Martian Mono for everything else). Each set on the session strip, the carriage OLED, the engraved panel and the
 micro type.
+
+**Round 8-9 verdicts (owner, 28 Oct 17:09-17:25):** keep 8A Cantilever Layers, 8B Cantilever Tray ("I don't like the
+combination of the arm and boom. We need just one. What I do like about this one is the design of the entire turntable
+object"), 8D Contour Dial, 8G Dynamic Slot, R Smoked Window (VFD, now kept), E Reading Window, C Light Rail, 9A
+Space-age Wide. Drop 8C and B Lid ("more an obstruction than a feature or a pleasure. Let's think about what the lid
+offers and if there are alternative ways to juice these benefits"), 8E Oval ("don't like the raw oval shape. Thinking
+of things like well pill shapes or half pill, other more geometric shapes less than oblong"), 8F Watch, 9B, 9D.
+S Three under Glass: "If we can turn this into one underglass instead of three, then we might have something."
+9C Dot System: "I like Doto, but I find the numbers and symbols quite bad. All the letters are good, so if we create
+alternatives... Refer to the Universal Media Player Rewind".
+
+**Locked: typography (owner chose 9A + 9C, 28 Oct).** Engraving and printed legends: Michroma (9A). Screens: Doto 800
+for letters; figures and symbols from Rewind's 5x7 round-dot set with ghost dots (`dot_glyphs.json`, the same set as
+Rewind's Readout); pixel-aligned dot pitch. A quiet mono (Chivo Mono) only where dots get too small.
