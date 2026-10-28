@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–13</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–14</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -759,7 +759,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         <linearGradient id="cut${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ffd9c2"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="#ffb58a"/></linearGradient>
         <pattern id="hat${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-opacity=".28" stroke-width="1.2"/></pattern>
         <filter id="bead${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.18"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-        <filter id="soft${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+        <filter id="dsoft${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
       </defs>`;
     },
     bg() { return `<rect width="760" height="610" fill="#17181b"/>`; },
@@ -801,7 +801,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       const m = (u, v, h = 0) => [x + (u + v * kx) * sc, y + (v * ky) * sc - (h + lift) * sc];
       const poly = (pts, f, st) => `<polygon points="${pts.map(p => p.join(",")).join(" ")}" fill="${f}" stroke="${st || "none"}" stroke-width="1"/>`;
       let s = "";
-      s += `<ellipse cx="${m(W / 2, D / 2)[0]}" cy="${m(W / 2, D / 2, -lift)[1] + 10 * sc}" rx="${W * .62 * sc}" ry="${D * .2 * sc}" fill="#000" opacity="${o.floatShadow ? .55 : .35}" filter="url(#soft${o.id})"/>`;
+      s += `<ellipse cx="${m(W / 2, D / 2)[0]}" cy="${m(W / 2, D / 2, -lift)[1] + 10 * sc}" rx="${W * .62 * sc}" ry="${D * .2 * sc}" fill="#000" opacity="${o.floatShadow ? .55 : .35}" filter="url(#dsoft${o.id})"/>`;
       if (o.under) s += o.under(m, sc);
       s += poly([m(0, 0), m(W, 0), m(W, 0, H), m(0, 0, H)], SIG.frameSide);                     // front face
       s += poly([m(W, 0), m(W, D), m(W, D, H), m(W, 0, H)], SIG.frameDk);                       // side face
@@ -810,6 +810,125 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       const [a, b] = m(0, 0, H);
       s += `<g transform="matrix(${sc},0,${kx * sc},${ky * sc},${a},${b})"><rect x="18" y="18" width="604" height="348" rx="12" fill="${SIG.plate}"/><circle cx="205" cy="196" r="151" fill="#0b0b0c"/><circle cx="205" cy="196" r="46" fill="#d9d4c9"/><rect x="452" y="66" width="160" height="286" rx="10" fill="#2e3035"/></g>`;
       if (o.over) s += o.over(m, sc);
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 14 helpers: tile controls from the cobalt tile reference
+  const MONO = { base: "#e8692b", tile: "#ed7433", lo: "#b9501d", hi: "#ffd0b0", seam: "#4a1a06", ledOff: "#8a3f18", ink: "#ffffff", red: "#ff2d1a" };
+  const COBALT = { base: "#2f6fd6", tile: "#3a7be0", lo: "#1d4fa6", hi: "#d6e6ff", seam: "#0d2552", ledOff: "#1f468f", ink: "#ffffff", red: "#ff4a2a" };
+  const T14 = {
+    defs(id) {
+      return DET.defs(id) + `<defs>
+        <filter id="gl${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+        <filter id="dhalo${id}" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.2" result="b"/><feComponentTransfer in="b" result="c"><feFuncA type="linear" slope=".6"/></feComponentTransfer><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="sh${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+      </defs>`;
+    },
+    icon(name, cx, cy, s, col) {
+      const st = `fill="none" stroke="${col}" stroke-width="${Math.max(1.2, s * .13)}" stroke-linecap="round" stroke-linejoin="round"`;
+      switch (name) {
+        case "play": return `<polygon points="${cx - s * .35},${cy - s * .45} ${cx + s * .45},${cy} ${cx - s * .35},${cy + s * .45}" fill="${col}"/>`;
+        case "pause": return `<rect x="${cx - s * .35}" y="${cy - s * .42}" width="${s * .24}" height="${s * .84}" fill="${col}"/><rect x="${cx + s * .11}" y="${cy - s * .42}" width="${s * .24}" height="${s * .84}" fill="${col}"/>`;
+        case "next": return `<polygon points="${cx - s * .42},${cy - s * .4} ${cx + s * .22},${cy} ${cx - s * .42},${cy + s * .4}" fill="${col}"/><rect x="${cx + s * .26}" y="${cy - s * .4}" width="${s * .16}" height="${s * .8}" fill="${col}"/>`;
+        case "prev": return `<polygon points="${cx + s * .42},${cy - s * .4} ${cx - s * .22},${cy} ${cx + s * .42},${cy + s * .4}" fill="${col}"/><rect x="${cx - s * .42}" y="${cy - s * .4}" width="${s * .16}" height="${s * .8}" fill="${col}"/>`;
+        case "star": { let p = ""; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; p += `<line x1="${cx - s * .45 * Math.cos(a)}" y1="${cy - s * .45 * Math.sin(a)}" x2="${cx + s * .45 * Math.cos(a)}" y2="${cy + s * .45 * Math.sin(a)}" ${st}/>`; } return p; }
+        case "target": return `<circle cx="${cx}" cy="${cy}" r="${s * .42}" ${st}/><circle cx="${cx}" cy="${cy}" r="${s * .14}" fill="${col}"/>`;
+        case "bars": { let p = ""; for (let i = 0; i < 5; i++) p += `<line x1="${cx - s * .4 + i * s * .2}" y1="${cy - s * .42}" x2="${cx - s * .4 + i * s * .2}" y2="${cy + s * .42}" ${st}/>`; return p; }
+        case "half": return `<circle cx="${cx}" cy="${cy}" r="${s * .42}" ${st}/><path d="M${cx - s * .42},${cy} A${s * .42},${s * .42} 0 0 0 ${cx + s * .42},${cy} Z" fill="${col}"/>`;
+        case "sun": { let p = `<circle cx="${cx}" cy="${cy}" r="${s * .2}" ${st}/>`; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; p += `<line x1="${cx + s * .32 * Math.cos(a)}" y1="${cy + s * .32 * Math.sin(a)}" x2="${cx + s * .46 * Math.cos(a)}" y2="${cy + s * .46 * Math.sin(a)}" ${st}/>`; } return p; }
+        case "moon": return `<path d="M${cx + s * .1},${cy - s * .44} A${s * .44},${s * .44} 0 1 0 ${cx + s * .44},${cy + s * .1} A${s * .34},${s * .34} 0 0 1 ${cx + s * .1},${cy - s * .44} Z" fill="${col}"/>`;
+        case "disc": return `<circle cx="${cx}" cy="${cy}" r="${s * .44}" ${st}/><circle cx="${cx}" cy="${cy}" r="${s * .1}" fill="${col}"/>`;
+        case "speed": return `<path d="M${cx - s * .42},${cy + s * .2} A${s * .44},${s * .44} 0 0 1 ${cx + s * .42},${cy + s * .2}" ${st}/><line x1="${cx}" y1="${cy + s * .2}" x2="${cx + s * .22}" y2="${cy - s * .14}" ${st}/>`;
+      }
+      return "";
+    },
+    led(p, id, x, y, r, state) {
+      if (state === "off") return `<circle cx="${x}" cy="${y}" r="${r}" fill="${p.ledOff}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${p.seam}" stroke-opacity=".5"/>`;
+      const c = state === "red" ? p.red : "#ffffff";
+      return `<circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${c}" opacity=".35" filter="url(#gl${id})"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+    },
+    // a raised square module: seam, face, top-edge light, LED top-right, icon bottom-left
+    tile(p, id, x, y, w, h, o = {}) {
+      const k = o.k || 1;
+      let s = `<rect x="${x - 1.5 * k}" y="${y - 1.5 * k}" width="${w + 3 * k}" height="${h + 3 * k}" rx="${5 * k}" fill="${p.seam}"/>`;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${4 * k}" fill="${p.tile}"/>`;
+      s += `<path d="M${x + 4 * k},${y + .8 * k} H${x + w - 4 * k}" stroke="${p.hi}" stroke-opacity=".7" stroke-width="${1.2 * k}"/><path d="M${x + .8 * k},${y + 4 * k} V${y + h - 4 * k}" stroke="${p.hi}" stroke-opacity=".35" stroke-width="${k}"/>`;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${4 * k}" fill="#fff" filter="url(#bead${id})" opacity=".18"/>`;
+      if (o.led) s += T14.led(p, id, x + w - 9 * k, y + 9 * k, 2.4 * k, o.led);
+      if (o.icon) s += T14.icon(o.icon, x + 11 * k, y + h - 11 * k, 9 * k, p.ink);
+      return s;
+    },
+    // a round cylinder key: soft shadow, darker side, face, glint on the far rim, icon or red dot
+    key(p, id, cx, cy, r, icon, o = {}) {
+      const down = o.down ? r * .05 : 0;
+      let s = `<circle cx="${cx + r * .1}" cy="${cy + r * .18}" r="${r}" fill="#000" opacity=".35" filter="url(#sh${id})"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.lo}"/><circle cx="${cx - r * .03}" cy="${cy - r * .07 + down}" r="${r * .93}" fill="${p.tile}"/>`;
+      const a0 = -100 * Math.PI / 180, a1 = 5 * Math.PI / 180, rr = r * .86;
+      s += `<path d="M${cx + rr * Math.cos(a0)},${cy - r * .07 + rr * Math.sin(a0)} A${rr},${rr} 0 0 1 ${cx + rr * Math.cos(a1)},${cy - r * .07 + rr * Math.sin(a1)}" fill="none" stroke="${p.hi}" stroke-width="${r * .1}" stroke-linecap="round" opacity=".85" filter="url(#gl${id})"/>`;
+      s += icon === "red" ? `<circle cx="${cx}" cy="${cy - r * .07}" r="${r * .17}" fill="${p.red}"/>` : T14.icon(icon, cx, cy - r * .07, r * .5, p.ink);
+      return s;
+    },
+    ring(p, cx, cy, r) { return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.tile}" stroke="${p.seam}" stroke-width="${Math.max(1.2, r * .025)}"/>`; },
+    knobBar(p, id, cx, cy, r, ang = 0) {
+      const bw = r * 1.5, bh = r * .44;
+      let s = T14.ring(p, cx, cy, r) + `<g transform="rotate(${ang} ${cx} ${cy})">`;
+      s += `<rect x="${cx - bw / 2 + 2}" y="${cy - bh / 2 + r * .1}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="#000" opacity=".3" filter="url(#sh${id})"/>`;
+      s += `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="${p.lo}"/><rect x="${cx - bw / 2}" y="${cy - bh / 2 - r * .04}" width="${bw}" height="${bh * .9}" rx="${bh * .45}" fill="${p.tile}"/>`;
+      s += `<path d="M${cx - bw / 2 + bh * .4},${cy - bh / 2 - r * .02} H${cx + bw / 2 - bh * .4}" stroke="${p.hi}" stroke-width="${r * .05}" opacity=".8" filter="url(#gl${id})"/>`;
+      return s + `<circle cx="${cx + bw / 2 - bh * .45}" cy="${cy - r * .03}" r="${r * .07}" fill="${p.ink}"/></g>`;
+    },
+    knobDimple(p, id, cx, cy, r, ang = 0) {
+      let s = T14.ring(p, cx, cy, r) + `<g transform="rotate(${ang} ${cx} ${cy})">`;
+      s += `<circle cx="${cx - r * .28}" cy="${cy}" r="${r * .36}" fill="${p.lo}"/><circle cx="${cx - r * .24}" cy="${cy + r * .04}" r="${r * .33}" fill="${p.tile}" opacity=".9"/>`;
+      s += `<path d="M${cx - r * .28 + r * .36 * Math.cos(-1.4)},${cy + r * .36 * Math.sin(-1.4)} A${r * .36},${r * .36} 0 0 1 ${cx - r * .28 + r * .36 * Math.cos(.6)},${cy + r * .36 * Math.sin(.6)}" fill="none" stroke="${p.hi}" stroke-width="${r * .05}" filter="url(#gl${id})"/>`;
+      return s + `<circle cx="${cx + r * .72}" cy="${cy}" r="${r * .07}" fill="${p.ink}"/></g>`;
+    },
+    knobDome(p, id, cx, cy, r) {
+      let s = T14.ring(p, cx, cy, r) + `<circle cx="${cx + r * .05}" cy="${cy + r * .1}" r="${r * .8}" fill="#000" opacity=".25" filter="url(#sh${id})"/><circle cx="${cx}" cy="${cy}" r="${r * .8}" fill="${p.lo}"/><circle cx="${cx - r * .03}" cy="${cy - r * .05}" r="${r * .75}" fill="${p.tile}"/>`;
+      s += `<path d="M${cx - r * .1},${cy - r * .78} A${r * .74},${r * .74} 0 0 1 ${cx + r * .74},${cy}" fill="none" stroke="${p.hi}" stroke-width="${r * .07}" filter="url(#gl${id})"/>`;
+      return s + `<circle cx="${cx}" cy="${cy}" r="${r * .07}" fill="${p.ink}"/>`;
+    },
+    encoder(p, id, cx, cy, r) {
+      let s = `<circle cx="${cx + r * .08}" cy="${cy + r * .14}" r="${r}" fill="#000" opacity=".35" filter="url(#sh${id})"/>`;
+      for (const [f, c] of [[1, p.lo], [.94, p.tile], [.88, p.lo], [.83, p.tile]]) s += `<circle cx="${cx}" cy="${cy - (1 - f) * r * .3}" r="${r * f}" fill="${c}"/>`;
+      s += `<path d="M${cx - r * .2},${cy - r * .86} A${r * .82},${r * .82} 0 0 1 ${cx + r * .8},${cy - r * .1}" fill="none" stroke="${p.hi}" stroke-width="${r * .05}" filter="url(#gl${id})"/>`;
+      return s + `<circle cx="${cx}" cy="${cy - r * .05}" r="${r * .58}" fill="${p.lo}"/><circle cx="${cx + r * .03}" cy="${cy}" r="${r * .55}" fill="${p.base}"/>`;
+    },
+    fader(p, id, x, y, w, pos, k = 1) {
+      let s = `<rect x="${x}" y="${y - 5 * k}" width="${w}" height="${10 * k}" rx="${5 * k}" fill="#08080a"/><line x1="${x + w / 2}" y1="${y - 26 * k}" x2="${x + w / 2}" y2="${y + 26 * k}" stroke="${p.ink}" stroke-width="${.8 * k}" opacity=".9"/>`;
+      const cx = x + w * pos;
+      s += `<rect x="${cx - 8 * k + 2}" y="${y - 22 * k + 4}" width="${16 * k}" height="${44 * k}" rx="${8 * k}" fill="#000" opacity=".35" filter="url(#sh${id})"/><rect x="${cx - 8 * k}" y="${y - 22 * k}" width="${16 * k}" height="${44 * k}" rx="${8 * k}" fill="${p.lo}"/><rect x="${cx - 8 * k}" y="${y - 23.5 * k}" width="${15 * k}" height="${42 * k}" rx="${7.5 * k}" fill="${p.tile}"/>`;
+      s += `<path d="M${cx - 4 * k},${y - 22 * k} A${7 * k},${7 * k} 0 0 1 ${cx + 6 * k},${y - 17 * k}" fill="none" stroke="${p.hi}" stroke-width="${1.4 * k}" filter="url(#gl${id})"/>`;
+      return s + `<circle cx="${cx - .5 * k}" cy="${y + 13 * k}" r="${1.8 * k}" fill="${p.ink}"/>`;
+    },
+    // a frosted window in the body colour, dots glowing through it
+    dotWin(p, id, x, y, w, h, text, pitch, o = {}) {
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${3 * (o.k || 1)}" fill="${o.night ? "#0c0d10" : p.hi}" opacity="${o.night ? 1 : .32}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${3 * (o.k || 1)}" fill="none" stroke="${p.seam}" stroke-opacity=".4"/>`;
+      s += `<g filter="url(#dhalo${id})">` + dotFigs(text, x + pitch * 1.4, y + (h - pitch * 7) / 2 + pitch * .5, pitch, "#ffffff", o.night ? "#1a1b1f" : "rgba(255,255,255,.1)") + `</g>`;
+      return s;
+    },
+    // the 8B control pocket as a grid of tiles; mm units scaled by k
+    pocket(p, id, x, y, k, o = {}) {
+      const W = 160, m = 4, g = 1.6, cw = (W - 2 * m - g) / 2;
+      const X = c => x + (m + c * (cw + g)) * k, Y = mm => y + mm * k;
+      let s = `<rect x="${x}" y="${y}" width="${W * k}" height="${286 * k}" rx="${8 * k}" fill="${p.seam}"/>`;
+      // row 1: the time window, 2 wide
+      s += T14.tile(p, id, X(0), Y(m), (2 * cw + g) * k, 62 * k, { k: k * .9, led: "on" }) + T14.dotWin(p, id, X(0) + 10 * k, Y(m) + 10 * k, (2 * cw + g - 34) * k, 42 * k, "2:14", 4.6 * k, { k, night: o.night });
+      s += `<text x="${X(0) + (2 * cw + g - 12) * k}" y="${Y(m) + 34 * k}" transform="rotate(90 ${X(0) + (2 * cw + g - 12) * k} ${Y(m) + 34 * k})" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="${4 * k}" letter-spacing="${.6 * k}" fill="${p.ink}">TIME</text>`;
+      // row 2: keys
+      const r2 = m + 62 + g;
+      s += T14.tile(p, id, X(0), Y(r2), cw * k, 64 * k, { k: k * .9, led: "off", icon: "prev" }) + T14.key(p, id, X(0) + cw * k / 2, Y(r2 + 30), 21 * k, "prev");
+      s += T14.tile(p, id, X(1), Y(r2), cw * k, 64 * k, { k: k * .9, led: "red", icon: "play" }) + T14.key(p, id, X(1) + cw * k / 2, Y(r2 + 30), 21 * k, "red");
+      // row 3: speed bar knob, volume dimple dial
+      const r3 = r2 + 64 + g;
+      s += T14.tile(p, id, X(0), Y(r3), cw * k, 78 * k, { k: k * .9, led: "off", icon: "speed" }) + T14.knobBar(p, id, X(0) + cw * k / 2, Y(r3 + 37), 27 * k, -20);
+      s += T14.tile(p, id, X(1), Y(r3), cw * k, 78 * k, { k: k * .9, led: "on", icon: "half" }) + T14.knobDimple(p, id, X(1) + cw * k / 2, Y(r3 + 37), 27 * k, 30);
+      // row 4: the dusk fader, 2 wide
+      const r4 = r3 + 78 + g;
+      s += T14.tile(p, id, X(0), Y(r4), (2 * cw + g) * k, 286 - r4 - m > 0 ? (286 - r4 - m) * k : 60 * k, { k: k * .9, led: "on", icon: "sun" });
+      s += T14.fader(p, id, X(0) + 22 * k, Y(r4 + (286 - r4 - m) / 2), (2 * cw + g - 44) * k, o.dusk ?? .3, k * .62);
+      s += T14.icon("moon", X(0) + (2 * cw + g - 11) * k, Y(286 - m - 11), 9 * k * .9, p.ink);
       return s;
     },
   };
@@ -2539,6 +2658,324 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s + DET.dim(700, 470, 740, 470, "20") + DET.lead(400, 318, 420, 500, "WHITE FILL, CAP HEIGHT 2.2 MM");
       },
     },
+    // ============================================================ round 14: details from the cobalt tile reference
+    {
+      round: 14, id: "t-tiles", n: "14A", name: "Control Tiles",
+      panelOnly: true,
+      hook: "The control pocket becomes a grid of raised square tiles on fine dark seams: one control per tile, a pinhole status LED in every top-right corner and a small function icon in every bottom-left. Time window, Prev and Play, Speed and Volume, and a Lit-to-Night fader.",
+      thesis: "Your reference (#1, #2) shows how a dense panel stays calm: every module obeys the same corner system, so the eye learns it once. It also answers your Tile Grid note: these are not separate displays but one ordered field of controls, with a single screen. The seams give the pocket a crisp, machined rhythm that reads at 4K.",
+      hero: "The pocket in raking light: a quiet grid of seams, one red key, white dots glowing through the time window.",
+      builds: "ref 5700450c #1 tile grid, #2 LED top-right / icon bottom-left, #17 · 8B control pocket · Tile Grid note (one ordered field)",
+      full: [
+        ["Grid", "Two columns of 75 mm tiles on a 1.6 mm pitch gap; rows: time window (62 mm, 2 wide), keys (64), knobs (78), fader (2 wide)."],
+        ["Corners", "Every tile: Ø2.4 mm pinhole LED 9 mm from the top-right corner; a 9 mm monoline icon 11 mm from the bottom-left."],
+        ["Seam", "0.6 mm wide, 1.5 mm deep, black anodised floor; tile edges R0.6."],
+        ["LEDs", "White when the function is active, off otherwise; the only red is Play."],
+        ["Fader", "Lit to Night by hand: drives the 11G dusk; the centre hairline is half-dusk."],
+      ],
+      hue: "#ff7a2a", captions: ["The pocket as tiles (about ×1.9)", "Section across a seam (about ×60)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += T14.pocket(MONO, id, 40, 34, 1.9);
+          s += DET.lead(320, 90, 400, 60, "TIME · DOTS THROUGH FROST") + DET.lead(280, 210, 400, 180, "PLAY · THE ONE RED");
+          s += DET.lead(330, 160, 400, 120, "LED TOP-RIGHT, EVERY TILE") + DET.lead(62, 300, 400, 300, "ICON BOTTOM-LEFT, EVERY TILE");
+          s += DET.lead(240, 400, 400, 400, "SPEED BAR · VOLUME DIAL") + DET.lead(250, 505, 400, 500, "LIT ↔ NIGHT FADER");
+          return s;
+        }
+        const tileP = (x0, x1) => `M${x0},380 V236 A36,36 0 0 1 ${x0 + 36},200 H${x1 - 36} A36,36 0 0 1 ${x1},236 V380 Z`;
+        s += DET.sec([[40, 380], [720, 380], [720, 540], [40, 540]], "#8d9299", id);
+        s += `<rect x="342" y="290" width="36" height="90" fill="#050506"/>`;
+        for (const [a, b] of [[40, 342], [378, 720]]) s += `<path d="${tileP(a, b)}" fill="${MONO.tile}"/><path d="${tileP(a, b)}" fill="url(#hat${id})" stroke="#0d0d0f" stroke-width="1.2"/>`;
+        s += DET.dim(342, 170, 378, 170, "0.6") + DET.dim(740, 200, 740, 380, "3.0", -26) + DET.lead(360, 300, 470, 470, "BLACK FLOOR, 1.5 DEEP") + DET.lead(318, 210, 200, 120, "R0.6 EDGE");
+        return s + DET.t(60, 520, "CHASSIS", "start", "#2a2b2f") + DET.t(60, 300, "TILE", "start", "#4a1a06");
+      },
+    },
+    {
+      round: 14, id: "t-keys", n: "14B", name: "Cylinder Keys",
+      panelOnly: true,
+      hook: "Keys are low round cylinders standing on their tiles, a soft radius on the top edge, a white monoline icon on the face, and one key, Play, carrying a single red dot. The top light lands as a crescent glint on the far rim of every cap.",
+      thesis: "A round cap on a square tile is the reference's best idea (#3): the circle says press, the square says place. The red dot (#4) is the one colour accent on a monochrome object, so it is spent on the most important action. The crescent glint makes the caps read as solid parts from the sofa.",
+      hero: "Two keys in raking light, each with a bright crescent on its far rim, the red dot on Play.",
+      builds: "ref 5700450c #3 cylinder keys, #4 one red accent, #18 rim glint · 13E engraving method for icons",
+      full: [
+        ["Cap", "Ø42 mm, 9 mm above the tile, top edge R2, face flat with a 0.2 mm dish; same anodised colour as the body."],
+        ["Travel", "1.5 mm, soft click; in the render, the cap drops 1.5 mm and the glint narrows while held."],
+        ["Icons", "White fill, 0.3 mm strokes, 21 mm wide on the cap; Play is a Ø7 mm red dot instead of an icon."],
+        ["Glint", "A rim highlight from the top light: its own material channel on the cap edge (roughness 0.25)."],
+      ],
+      hue: "#ff7a2a", captions: ["Macro: Prev and Play (about ×3.6)", "Section through a key (about ×7)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const k = 3.6, w = 75 * k, h = 64 * k, x = 104, y = 150;
+          s += T14.tile(MONO, id, x, y, w, h, { k: 3.2, led: "off", icon: "prev" }) + T14.key(MONO, id, x + w / 2, y + h / 2 - 8, 70, "prev");
+          s += T14.tile(MONO, id, x + w + 6, y, w, h, { k: 3.2, led: "red", icon: "play" }) + T14.key(MONO, id, x + w * 1.5 + 6, y + h / 2 - 8, 70, "red");
+          return s + DET.lead(x + w / 2 + 50, y + 40, x + w / 2 + 40, 80, "GLINT ON THE FAR RIM") + DET.lead(x + w * 1.5 + 6, y + h / 2 - 12, 470, 520, "RED: THE ONE ACCENT") + DET.lead(x + 2 * w - 23, y + 29, 560, 80, "LIT WHILE PLAYING");
+        }
+        s += DET.sec([[40, 380], [210, 380], [210, 400], [550, 400], [550, 380], [720, 380], [720, 540], [40, 540]], MONO.tile, id);
+        s += `<path d="M233,400 V331 A14,14 0 0 1 247,317 H513 A14,14 0 0 1 527,331 V400 Z" fill="${MONO.tile}" stroke="#0d0d0f" stroke-width="1.2"/><path d="M233,400 V331 A14,14 0 0 1 247,317 H513 A14,14 0 0 1 527,331 V400 Z" fill="url(#hat${id})"/>`;
+        s += `<path d="M233,410 V341 A14,14 0 0 1 247,327 H513 A14,14 0 0 1 527,341" fill="none" stroke="#e8e4dc" stroke-dasharray="5 4"/>`;
+        s += DET.dim(233, 290, 527, 290, "Ø42") + DET.dim(570, 317, 570, 380, "9", 22) + DET.lead(520, 322, 560, 250, "R2 TOP EDGE") + DET.lead(380, 330, 300, 470, "PRESSED: 1.5 MM TRAVEL");
+        return s + DET.t(60, 520, "TILE", "start", "#4a1a06");
+      },
+    },
+    {
+      round: 14, id: "t-knobs", n: "14C", name: "Knob Family",
+      panelOnly: true,
+      hook: "Three knobs, one family: each a disc set flush in a cut ring, with a different grip that tells you what it does. Speed is a bar knob that points at 33 or 45; Volume is a dimple dial you turn with one finger; the Lamp is a low dome with a centre dot.",
+      thesis: "The reference (#5, #6, #7) shows that knobs can share a base (the cut ring, the flush disc, the white dot) and still each have a character. A bar knob is a selector: you read its position from across the room. A dimple is continuous. A dome is fine adjustment. Form follows the kind of value, not the brand.",
+      hero: "Three discs in a row, each catching light differently: the bar's sharp line, the dimple's crescent, the dome's soft gradient.",
+      builds: "ref 5700450c #5 bar knob in a cut ring, #6 dimple dial, #7 domed knob, #9 cut ring · Lamp energy (11A registry)",
+      full: [
+        ["Base", "Ø54 mm disc flush in a 0.4 mm cut ring, 0.8 mm deep; white Ø3.6 mm dot pointer."],
+        ["Speed", "Bar 40 × 12 mm, 10 mm tall, R6 ends; two detents, 33 and 45, 60° apart."],
+        ["Volume", "Flat disc 4 mm proud with a Ø20 mm dimple, 1.5 mm deep, 15 mm off centre; endless."],
+        ["Lamp", "Dome Ø43 mm, 8 mm high; turns lamp energy 0 to 1 in the registry."],
+      ],
+      hue: "#ff7a2a", captions: ["Speed, Volume, Lamp (about ×2.6)", "Profiles (about ×5)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const k = 2.6, w = 75 * k * .92, h = 78 * k, y = 150;
+          [["speed", (cx, cy) => T14.knobBar(MONO, id, cx, cy, 27 * k, -30), "SPEED"], ["half", (cx, cy) => T14.knobDimple(MONO, id, cx, cy, 27 * k, 30), "VOLUME"], ["sun", (cx, cy) => T14.knobDome(MONO, id, cx, cy, 27 * k), "LAMP"]].forEach(([ic, f, nm], i) => {
+            const x = 30 + i * (w + 8);
+            s += T14.tile(MONO, id, x, y, w, h, { k: 2.4, led: i === 1 ? "on" : "off", icon: ic }) + f(x + w / 2, y + h / 2 - 6) + DET.t(x + w / 2, y + h + 34, nm, "middle", "#e8e4dc");
+          });
+          return s + LIT.note("ONE BASE: FLUSH DISC, CUT RING, WHITE DOT · THREE GRIPS", true);
+        }
+        const g = 360;
+        s += DET.sec([[30, g], [730, g], [730, 520], [30, 520]], MONO.tile, id);
+        s += `<path d="M70,${g} V${g - 10} H250 V${g}" fill="${MONO.tile}" stroke="#0d0d0f"/><rect x="110" y="${g - 60}" width="100" height="50" rx="25" fill="${MONO.tile}" stroke="#0d0d0f"/>`;
+        s += `<path d="M300,${g} V${g - 20} H480 V${g}" fill="${MONO.tile}" stroke="#0d0d0f"/><path d="M330,${g - 20} Q365,${g - 6} 400,${g - 20}" fill="${MONO.lo}" stroke="#0d0d0f"/>`;
+        s += `<path d="M530,${g} Q530,${g - 40} 620,${g - 40} Q710,${g - 40} 710,${g}" fill="${MONO.tile}" stroke="#0d0d0f"/>`;
+        s += DET.dim(110, g - 80, 210, g - 80, "BAR 40", -14) + DET.dim(20, g - 60, 20, g, "10", -18) + DET.lead(365, g - 14, 380, 220, "DIMPLE 1.5 DEEP") + DET.dim(530, g - 70, 710, g - 70, "DOME Ø43");
+        return s + DET.t(160, 560, "SPEED", "middle", "#e8e4dc") + DET.t(390, 560, "VOLUME", "middle", "#e8e4dc") + DET.t(620, 560, "LAMP", "middle", "#e8e4dc");
+      },
+    },
+    {
+      round: 14, id: "t-fader", n: "14D", name: "The Dusk Fader",
+      panelOnly: true,
+      hook: "A long horizontal fader across the bottom of the pocket that moves the whole instrument between Lit and Night: a black pill slot, a stadium cap with a white dot, and a white hairline at the centre where the dusk is half-way.",
+      thesis: "The 11G dusk was a timed transition. Putting it under a fader makes the lighting a physical, held thing, which is what makes a hi-fi feel like an instrument. The centre hairline (#10) gives the one reference point you need; the cap shape (#9) says slide, not press.",
+      hero: "The fader pulled half-way: the lamp dimming, the ring rising, the hairline under the cap.",
+      builds: "ref 5700450c #9 pill slot and stadium cap, #10 centre hairline · 11G Dusk (kept) · light presets (round 11)",
+      full: [
+        ["Slot", "3 mm wide, 94 mm travel, black anodised floor."],
+        ["Cap", "Stadium 8 × 22 mm, 7 mm tall, R4 ends, Ø1.8 mm white dot near the bottom."],
+        ["Hairline", "0.3 mm white line, 26 mm tall, at half travel."],
+        ["Function", "0 = Lit preset, 1 = Night preset, eased over 200 ms behind the hand; the L key still cycles presets."],
+      ],
+      hue: "#ff7a2a", captions: ["Macro (about ×3)", "Section through the cap (about ×12)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += T14.tile(MONO, id, 40, 170, 680, 260, { k: 3, led: "on", icon: "sun" }) + T14.icon("moon", 686, 396, 26, "#fff");
+          s += T14.fader(MONO, id, 120, 300, 520, .3, 2.2);
+          return s + DET.lead(380, 250, 300, 110, "CENTRE HAIRLINE = HALF-DUSK") + DET.lead(276, 338, 300, 520, "STADIUM CAP, WHITE DOT") + DET.lead(560, 300, 540, 470, "BLACK PILL SLOT");
+        }
+        const g = 380;
+        s += DET.sec([[40, g], [344, g], [344, 520], [40, 520]], MONO.tile, id) + DET.sec([[416, g], [720, g], [720, 520], [416, 520]], MONO.tile, id);
+        s += `<rect x="344" y="${g}" width="72" height="140" fill="#050506"/><path d="M332,${g} V${g - 70} A48,48 0 0 1 428,${g - 70} V${g} Z" fill="${MONO.tile}" stroke="#0d0d0f"/><rect x="366" y="${g}" width="28" height="120" fill="#8d9299" stroke="#0d0d0f"/>`;
+        return s + DET.dim(332, 230, 428, 230, "8") + DET.dim(460, g - 118, 460, g, "7", 20) + DET.dim(344, 560, 416, 560, "3 SLOT");
+      },
+    },
+    {
+      round: 14, id: "t-frost", n: "14E", name: "Frosted Dot Window",
+      panelOnly: true,
+      hook: "No black glass. The screens are windows of frosted, tinted acrylic in the body's own colour, flush with the tile, and the white dots glow through it with a soft halo. Labels run vertically beside the window, each with a pinhole LED.",
+      thesis: "Your Tile Grid note called separate black screens out of date. The reference (#11) shows the alternative: the display is part of the material, and in Lit the screen is almost the colour of the object, so the dots seem to come from inside it. In Night the frost goes dark and only the dots and their halos remain. The vertical legends (#12) label states without spending width.",
+      hero: "In daylight, white dots glowing through orange frost; at night, only the dots and their halos.",
+      builds: "ref 5700450c #11 frosted dot window, #12 vertical legends with LEDs · Rewind 5x7 dot figures (locked) · Tile Grid note",
+      full: [
+        ["Window", "2 mm acrylic, tinted to the body colour, bead-blasted inside (frost); flush with the tile, 0.3 mm gap."],
+        ["Dots", "White LEDs on a 4.6 mm pitch (time) and 2 mm (session strip); halo from the frost, about 1.5 dot radii."],
+        ["Legends", "Michroma, rotated 90°, 2 mm caps, beside the window, each with a Ø2.4 mm LED."],
+        ["Render", "Frost = a diffuse translucent layer; the halo a small bloom on the dot emission only (no screen-wide bloom)."],
+      ],
+      hue: "#ff7a2a", captions: ["Lit: the time window (about ×4)", "Night: the same window"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const k = 4, x = 60, y = 160, w = 600, h = 250;
+        s += T14.tile(MONO, id, x, y, w, h, { k: 3.4, led: "on" });
+        if (night) s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#0e0705" opacity=".86"/>`;
+        s += T14.dotWin(MONO, id, x + 36, y + 36, w - 130, h - 72, "2:14", 4.6 * k * .92, { k, night });
+        [["33", "on", 70], ["45", "off", 150]].forEach(([t, st, dy]) => {
+          s += T14.led(MONO, id, x + w - 46, y + dy, 6, night && st === "on" ? "on" : st);
+          s += `<text x="${x + w - 22}" y="${y + dy}" transform="rotate(90 ${x + w - 22} ${y + dy})" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="15" letter-spacing="2" fill="${night ? "#7a5a48" : "#fff"}">${t}</text>`;
+        });
+        if (!night) return s + DET.lead(300, 200, 310, 110, "DOTS THROUGH BODY-COLOUR FROST") + DET.lead(x + w - 46, y + 70, 560, 500, "VERTICAL LEGEND + LED");
+        return s + LIT.note("NIGHT: THE FROST GOES DARK, ONLY DOTS AND HALOS", true);
+      },
+    },
+    {
+      round: 14, id: "t-glass", n: "14F", name: "Black Glass, Flush",
+      panelOnly: true,
+      hook: "The other answer for comparison: screens behind flush black glass, a printed black mask hiding the border, dots in white with their ghosts showing, a 0.3 mm gap round the glass. The screen reads as a hole of darkness in the object.",
+      thesis: "Black glass gives the highest contrast, the deepest blacks on an OLED-like panel, and the most precise look; it is what every premium device does. The risk is your note: it reads as a separate display, not part of the object. Here it is drawn at its best to decide against 14E.",
+      hero: "A pure black window with a soft diagonal reflection of the lamp across it, dots crisp and white.",
+      builds: "8B screens (current) · 13B shadow gap · option against 14E",
+      full: [
+        ["Glass", "1 mm chemically toughened, flush ±0.05 mm, 0.3 mm gap; 2 mm black mask print on the underside."],
+        ["Dots", "White, ghosts at 8 %; same pitches as 14E."],
+        ["Render", "Glass: clearcoat 1, roughness 0.02, reflects the lamp as a soft diagonal."],
+      ],
+      hue: "#ff7a2a", captions: ["The time window (about ×4)", "Section (about ×40)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const x = 60, y = 160, w = 600, h = 250;
+          s += T14.tile(MONO, id, x, y, w, h, { k: 3.4, led: "on" }) + `<rect x="${x + 30}" y="${y + 30}" width="${w - 60}" height="${h - 60}" rx="8" fill="#050506"/>`;
+          s += dotFigs("2:14", x + 110, y + 64, 17, "#fff", "#141417");
+          s += `<polygon points="${x + 330},${y + 30} ${x + 430},${y + 30} ${x + 300},${y + h - 30} ${x + 200},${y + h - 30}" fill="#fff" opacity=".06"/>`;
+          return s + DET.lead(x + 34, y + 120, 120, 520, "FLUSH GLASS, 0.3 MM GAP") + DET.lead(x + 380, y + 60, 560, 110, "LAMP REFLECTION");
+        }
+        s += DET.sec([[40, 240], [180, 240], [180, 520], [40, 520]], MONO.tile, id) + DET.sec([[580, 240], [720, 240], [720, 520], [580, 520]], MONO.tile, id);
+        s += `<rect x="192" y="240" width="376" height="40" fill="#1d2a33" stroke="#0d0d0f"/><rect x="192" y="280" width="80" height="6" fill="#000"/><rect x="488" y="280" width="80" height="6" fill="#000"/><rect x="200" y="330" width="360" height="30" fill="#33363c" stroke="#0d0d0f"/>`;
+        return s + DET.dim(180, 210, 192, 210, "0.3") + DET.lead(380, 260, 520, 140, "1 MM GLASS, FLUSH") + DET.lead(230, 283, 200, 440, "BLACK MASK PRINT") + DET.lead(380, 345, 470, 460, "DOT PANEL");
+      },
+    },
+    {
+      round: 14, id: "t-label", n: "14G", name: "Label and Run-out",
+      panelOnly: true,
+      hook: "Each pressing's label follows the same corner system as the tiles: the cover art as a circle, a white ring of type round it (title, artist, side, 33⅓), the duration in dot figures, and in the dead wax a hand-cut matrix number with the song title, as real pressing plants scratch them.",
+      thesis: "One track per record makes the label the record's identity card. Using the panel's grammar (icon, legend, dot figures) ties record and instrument into one system; the run-out matrix is the authentic detail collectors look for, and it can carry the edition and serial from 13I.",
+      hero: "The label turning slowly: the cover's colours, the white ring of type sweeping past, the dot duration.",
+      builds: "one track per record (vinyl-look) · ref 5700450c #2 corner system, #11 dot figures · 13I edition and serial",
+      full: [
+        ["Label", "Ø100 mm; the cover art fills Ø76; a 12 mm ring of white Michroma type: TITLE · ARTIST · SIDE A · 33⅓."],
+        ["Duration", "Dot figures (Rewind set) on the art's lower edge, white with a 40 % black halo for legibility."],
+        ["Spindle", "Ø7.2 polished steel, 12 mm proud, 1 mm chamfer."],
+        ["Run-out", "Hand-scratch style: LS-{serial}-A · {title}, 1.2 mm high, in the dead wax at the 4 o'clock position."],
+      ],
+      hue: "#ff7a2a", captions: ["The label (about ×3)", "Run-out and spindle (about ×4)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const cx = 380, cy = 305;
+          s += `<circle cx="${cx}" cy="${cy}" r="290" fill="#0b0b0c"/><circle cx="${cx}" cy="${cy}" r="150" fill="#f4f1ea"/>`;
+          s += `<defs><radialGradient id="art${id}" cx=".3" cy=".3" r=".9"><stop offset="0" stop-color="#ffcf4a"/><stop offset=".55" stop-color="#ff5a2a"/><stop offset="1" stop-color="#5a1a6a"/></radialGradient><path id="lp${id}" d="M${cx - 132},${cy} A132,132 0 1 1 ${cx + 132},${cy} A132,132 0 1 1 ${cx - 132},${cy}"/></defs>`;
+          s += `<circle cx="${cx}" cy="${cy}" r="114" fill="url(#art${id})"/><text font-family="'Michroma', sans-serif" font-size="13" letter-spacing="3" fill="#1a1a1d"><textPath href="#lp${id}">MIDNIGHT CITY · M83 · SIDE A · 33⅓ · LS-0001 ·</textPath></text>`;
+          s += `<rect x="${cx - 52}" y="${cy + 38}" width="104" height="34" rx="4" fill="#000" opacity=".4"/>` + dotFigs("4:03", cx - 46, cy + 43, 4.4, "#fff", "rgba(255,255,255,.12)");
+          s += `<circle cx="${cx}" cy="${cy}" r="10" fill="url(#scr${id})"/>`;
+          return s + DET.lead(cx + 100, cy - 70, 640, 70, "COVER ART") + DET.lead(cx - 140, cy - 30, 180, 70, "RING OF TYPE") + DET.lead(cx + 40, cy + 60, 470, 560, "DURATION IN DOTS");
+        }
+        s += `<rect x="0" y="120" width="760" height="300" fill="#0b0b0c"/>`;
+        for (let yy = 130; yy < 200; yy += 6) s += `<line x1="0" y1="${yy}" x2="760" y2="${yy}" stroke="#1a1a1d"/>`;
+        s += `<text x="80" y="290" font-family="'Caveat', 'Segoe Print', cursive" font-size="40" fill="#8a8c90" transform="rotate(-1 80 290)">LS-0001-A · midnight city</text>`;
+        s += `<rect x="560" y="330" width="40" height="200" fill="url(#scr${id})" stroke="#0d0d0f"/><polygon points="560,330 600,330 592,318 568,318" fill="#e8e4dc"/><rect x="430" y="520" width="300" height="20" fill="#0b0b0c"/>`;
+        return s + DET.lead(300, 270, 300, 470, "HAND-CUT MATRIX IN THE DEAD WAX") + DET.dim(560, 560, 600, 560, "Ø7.2") + DET.lead(580, 320, 560, 100, "1 MM CHAMFER, POLISHED");
+      },
+    },
+    {
+      round: 14, id: "t-carriage", n: "14H", name: "Carriage and Tower",
+      panelOnly: true,
+      hook: "The one moving element in the same family: the tower is a stepped-ring encoder you can turn to cue, its rings catching the light like a lens barrel; the carriage is a stadium cap, like the fader's, riding the boom with a frosted stylus window and a pinhole LED.",
+      thesis: "If the controls share a language, the moving part must too, or it reads as bolted on. The stepped rings (#8) make the pivot the richest object on the deck, deserving its role, and turning it to cue is a real function. The carriage borrowing the fader cap makes it read as a slider on a rail, which is exactly what it is.",
+      hero: "The tower's rings glinting as the boom swings in, the carriage's LED lighting as it lands.",
+      builds: "ref 5700450c #8 stepped ring encoder, #9 stadium cap, #2 pinhole LED · one moving element (8B) · Cantilever arm screen notes",
+      full: [
+        ["Tower", "Ø64 mm, four stepped rings (Ø64, 60, 56, 52), 2.5 mm each, diamond-turned edges; concave Ø36 top; turning it cues (one turn = 30 s)."],
+        ["Boom", "12 × 8 mm bar, body colour, R4 edges."],
+        ["Carriage", "Stadium 22 × 46 mm, 14 mm tall; Ø2.4 LED at the far end (white = on the record); a 6 × 10 mm frosted window over the stylus."],
+      ],
+      hue: "#ff7a2a", captions: ["Top view (about ×3)", "Elevation (about ×3)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="40" y="290" width="520" height="30" rx="15" fill="${MONO.lo}"/><rect x="40" y="286" width="520" height="28" rx="14" fill="${MONO.tile}"/>`;
+          s += T14.encoder(MONO, id, 600, 300, 96);
+          const cx = 250, cy = 300;
+          s += `<rect x="${cx - 70 + 4}" y="${cy - 34 + 8}" width="140" height="68" rx="34" fill="#000" opacity=".35" filter="url(#sh${id})"/><rect x="${cx - 70}" y="${cy - 34}" width="140" height="68" rx="34" fill="${MONO.lo}"/><rect x="${cx - 70}" y="${cy - 37}" width="138" height="64" rx="32" fill="${MONO.tile}"/>`;
+          s += `<rect x="${cx - 14}" y="${cy - 20}" width="30" height="30" rx="4" fill="${MONO.hi}" opacity=".6"/>` + T14.led(MONO, id, cx - 48, cy - 5, 5, "on");
+          return s + DET.lead(600, 220, 580, 90, "STEPPED RINGS, TURN TO CUE") + DET.lead(cx, cy - 5, 250, 120, "FROSTED STYLUS WINDOW") + DET.lead(cx - 48, cy - 5, 230, 520, "LED: ON THE RECORD") + DET.lead(420, 300, 440, 520, "BOOM");
+        }
+        s += `<rect x="20" y="470" width="720" height="10" fill="#2a2b2f"/>`;
+        [[64, 470], [60, 446], [56, 422], [52, 398]].forEach(([d, y0]) => { s += `<rect x="${600 - d * 1.5}" y="${y0 - 24}" width="${d * 3}" height="24" fill="url(#scr${id})" stroke="#0d0d0f"/>`; });
+        s += `<path d="M546,374 Q600,392 654,374" fill="#5f646b"/><rect x="60" y="384" width="460" height="24" rx="10" fill="${MONO.tile}" stroke="#0d0d0f"/>`;
+        s += `<rect x="190" y="372" width="120" height="44" rx="14" fill="${MONO.tile}" stroke="#0d0d0f"/><rect x="236" y="416" width="20" height="40" fill="#8d9299"/><line x1="246" y1="456" x2="246" y2="470" stroke="#e8e4dc" stroke-width="2"/>`;
+        return s + DET.dim(504, 300, 696, 300, "Ø64") + DET.lead(300, 372, 280, 240, "CARRIAGE, 14 TALL") + DET.lead(246, 462, 120, 540, "STYLUS");
+      },
+    },
+    {
+      round: 14, id: "t-rail", n: "14I", name: "Status Rail and Side Keys",
+      panelOnly: true,
+      hook: "The right-hand frame margin becomes a status rail: rotated legends aligned to the pocket's rows (SOURCE, HDR, LIGHT, STANDBY), each with a pinhole LED; and two small keys stand proud of the right edge, Light and Standby, the physical twins of the L and S keyboard keys.",
+      thesis: "The reference's side rail (#13) labels what is plugged in without cluttering the face, and its side buttons (#14) put rarely used functions where hands, not eyes, find them. On a TV object the rail tells you, quietly, that the source is live and HDR is on: system state that otherwise has no home.",
+      hero: "In the hero view, a column of tiny lit pinholes and turned words along the right edge, two small keys on the side face.",
+      builds: "ref 5700450c #13 side rail, #14 side buttons, #12 vertical legends · no-function-keys (L, S letters)",
+      full: [
+        ["Rail", "The right 18 mm frame margin; legends rotated 90°, Michroma 2 mm caps, aligned to tile rows; Ø2 mm LEDs."],
+        ["States", "SOURCE (audio arriving), HDR (HDR output active), LIGHT (preset, blinks while dusk runs), STANDBY."],
+        ["Keys", "Two 8 × 14 mm stadium keys proud 3 mm of the right side face: Light (L), Standby (S)."],
+      ],
+      hue: "#ff7a2a", captions: ["Plan: the right margin (about ×1.4)", "Hero view"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="40" y="40" width="620" height="540" fill="${MONO.base}"/><rect x="40" y="40" width="560" height="540" rx="14" fill="${SIG.plate}"/><rect x="380" y="70" width="210" height="490" rx="12" fill="${MONO.seam}"/>`;
+          s += T14.tile(MONO, id, 386, 76, 198, 92, { k: 1.3 }) + T14.tile(MONO, id, 386, 174, 96, 96, { k: 1.3 }) + T14.tile(MONO, id, 488, 174, 96, 96, { k: 1.3 }) + T14.tile(MONO, id, 386, 276, 96, 110, { k: 1.3 }) + T14.tile(MONO, id, 488, 276, 96, 110, { k: 1.3 });
+          [["SOURCE", "on", 122], ["HDR", "on", 222], ["LIGHT", "off", 330], ["STANDBY", "off", 470]].forEach(([t, st, y]) => {
+            s += T14.led(MONO, id, 630, y - 38, 3.4, st) + `<text x="630" y="${y + 6}" transform="rotate(90 630 ${y + 6})" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="11" letter-spacing="1.5" fill="#fff">${t}</text>`;
+          });
+          s += `<rect x="660" y="300" width="14" height="44" rx="7" fill="${MONO.lo}"/><rect x="660" y="420" width="14" height="44" rx="7" fill="${MONO.lo}"/>`;
+          return s + DET.lead(674, 322, 700, 230, "L") + DET.lead(674, 442, 700, 540, "S");
+        }
+        s = T14.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        const over = (m, sc) => {
+          let o = "";
+          [["SOURCE", 300], ["HDR", 240], ["LIGHT", 170], ["STANDBY", 80]].forEach(([t, v], i) => { const [a, b] = m(631, v, 34); o += `<circle cx="${a}" cy="${b}" r="2.4" fill="${i < 2 ? "#fff" : MONO.ledOff}"/>`; });
+          for (const v of [140, 230]) { const [a, b] = m(640, v, 17), [c, d] = m(640, v + 14, 17); o += `<line x1="${a + 3}" y1="${b}" x2="${c + 3}" y2="${d}" stroke="${MONO.lo}" stroke-width="7" stroke-linecap="round"/>`; }
+          return o;
+        };
+        return s + DET.obl({ id, x: 60, y: 470, sc: .78, over }) + DET.lead(590, 380, 640, 560, "SIDE KEYS L AND S") + DET.lead(560, 300, 600, 120, "RAIL LEDS");
+      },
+    },
+    {
+      round: 14, id: "t-chin", n: "14J", name: "Wordmark and Glowing Grille",
+      panelOnly: true,
+      hook: "The front frame margin carries the wordmark at the left and a field of drilled dot holes at the right. In Lit the holes are just a precise texture; in Night the glowing layer shines through them, a dot grid of the cover's colour echoing the dot screens.",
+      thesis: "The reference's chin (#15, #16) pairs a bold mark with a dot grille that echoes its screen. On a turntable there is no speaker, so the grille earns its place differently: it is the Night light's window (11D), a dot-matrix of pure colour that replaces any visible point light. It makes Night continuous with the dot type.",
+      hero: "At night, a soft field of coloured dots glowing from the front edge, and the wordmark barely there.",
+      builds: "ref 5700450c #15 chin wordmark, #16 dot-hole grille · 11D Glowing Layer (kept) · Night ring brief: no visible point lights · 13I maker's mark",
+      full: [
+        ["Wordmark", "LISTENING STATION in Michroma, 6 mm caps, white fill, 20 mm from the left."],
+        ["Grille", "4 rows × 24 holes, Ø2.2 on a 4 mm pitch, right-aligned 20 mm from the edge; a diffuser behind it lit by the glowing layer."],
+        ["Night", "Holes glow in the cover's colour at the layer's level; the wordmark drops to 20 %."],
+        ["With 13I", "The edition and serial move to the front face; the top keeps only the wordmark."],
+      ],
+      hue: "#ff7a2a", captions: ["Lit: the front margin (about ×3)", "Night"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg() + `<rect x="0" y="210" width="760" height="190" fill="${night ? "#140906" : MONO.base}"/><rect x="0" y="210" width="760" height="190" fill="#fff" filter="url(#bead${id})" opacity="${night ? .05 : .4}"/>`;
+        s += `<text x="40" y="318" font-family="'Michroma', sans-serif" font-size="21" letter-spacing="3" fill="#fff" opacity="${night ? .2 : 1}">LISTENING STATION</text>`;
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 18; c++) {
+          const x = 500 + c * 13, y = 262 + r * 14;
+          s += night ? `<circle cx="${x}" cy="${y}" r="7" fill="#5aa0ff" opacity=".35" filter="url(#gl${id})"/><circle cx="${x}" cy="${y}" r="4" fill="#bcd8ff"/>` : `<circle cx="${x}" cy="${y}" r="4" fill="#3a1606"/>`;
+        }
+        return s + (night ? LIT.note("NIGHT: THE LAYER SHINES THROUGH THE HOLES IN THE COVER'S COLOUR", true) : DET.lead(600, 290, 580, 530, "Ø2.2 HOLES, 4 MM PITCH") + DET.lead(160, 318, 160, 450, "WORDMARK, MICHROMA"));
+      },
+    },
+    {
+      round: 14, id: "t-mono", n: "14K", name: "Monochrome Object",
+      panelOnly: true,
+      hook: "One colour for everything: frame, plate, tiles, caps, boom, all the same anodised colour per edition, bead-blasted satin, with only white legends, white dots and the one red. Shown in Signal orange and in Cobalt, the reference's own colour.",
+      thesis: "The reference's strongest quality is that it is all one material (#17): form, not colour, separates the parts, so seams, glints and shadows do the work, and every edition becomes a single bold colour statement. It changes 10A (silver plate, graphite pocket) into a tone-on-tone object and makes the editions (10D) far more striking.",
+      hero: "A single cobalt object on a coloured ground, the record the only dark shape, the red dot the only accent.",
+      builds: "ref 5700450c #17 monochrome satin body · 10D Editions (kept, Cobalt and white) · 10A Signal",
+      full: [
+        ["Colour", "One anodise per edition across every part; tiles and caps 4 % lighter for separation."],
+        ["Ink", "White for legends, icons and dots; red only on Play."],
+        ["Changes", "Replaces 10A's silver plate and graphite pocket; the record and the session strip stay dark."],
+      ],
+      hue: "#ff7a2a", captions: ["Signal, monochrome", "Cobalt edition"],
+      panel(id, night) {
+        const p = night ? COBALT : MONO;
+        const c = { frame: p.base, chamfer: p.hi, plate: p.tile, plateEdge: p.hi, pocket: p.seam, cap: p.tile, knob: p.tile, accent: p.red, engrave: "#ffffff", nFrame: "#0e0d0c", nChamfer: "#26221d", nPlate: "#141210", light: night ? "#ff4a2a" : "#5aa0ff" };
+        let s = T14.defs(id) + `<rect width="760" height="610" fill="${night ? "#e8e2d6" : "#24496a"}"/>` + COL.object(id, false, c);
+        const [qx, qy] = P(452, 352);
+        return s + T14.pocket(p, id, qx, qy, 1);
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -2561,6 +2998,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 11, title: "Lighting and effects", note: "Three Lit rigs, each shown on the instrument and on the record close up (the light decides the bowtie’s heartbeat); three Night designs, with no visible point lights; and the dusk transition between them. Sketches show where light falls; the TV in HDR is the judge." },
     { n: 12, title: "Motion", note: "How everything moves, as storyboards and timing curves: the needle drop, two answers to what happens between songs (every song presses its own record), start-up, standby, a strict budget for what reacts to the music, and an optional camera drift." },
     { n: 13, title: "Final details", note: "Down to the last detail, each as a macro and a section: fasteners (clocked Torx or none visible), edges (diamond-cut chamfer or soft radius), engraving (paint-filled or tone on tone), feet (floating plinth or machined cones), and the maker's mark with the edition." },
+    { n: 14, title: "Details from the cobalt tile reference", note: "Your reference 5700450c studied in full (idea scan r5, 17 numbered details) and pushed into controls, screens, the record, the carriage and the body: tiles with a corner system, cylinder keys, a knob family, the dusk fader, frosted dot windows against black glass, label and run-out, the tower and carriage, a status rail, a glowing grille, and a monochrome object." },
   ];
 
   function sketch(c, night) {

@@ -161,3 +161,22 @@ Radius (R3, anodised through); 13E Engraving: Paint-filled (0.15 mm 90° V-cut, 
 (laser-etched 0.03 mm, 12 % darker, no fill); 13G Feet: Floating Plinth (hidden Ø30 feet, 46 mm in, 6 mm black
 recessed band) vs 13H Machined Cones (Ø30 to Ø18, 14 mm, visible, 24 mm in); 13I Maker's Mark and Edition (one
 engraved line on the front face: LISTENING STATION · {EDITION} · No. {serial}; the plate wordmark goes).
+
+## Idea scan r5 and concept round 14: the cobalt tile reference (28 October 2026, same board)
+
+Owner, choosing round 14's scope: "'5700450c5108bb13731922d422dc44b0' study this thoroughly. Find all the details in
+it and push this into this round", plus controls, screens and bezels, record and label, carriage and tower. The image
+is `references/Object studies/5700450c5108bb13731922d422dc44b0.jpg` (a monochrome cobalt tile controller).
+`idea_scan_r5.jpg` numbers 17 details: 1 tile grid with fine seams, 2 LED top-right / icon bottom-left, 3 cylinder keys
+with icon caps, 4 one red accent, 5 bar knob in a cut ring, 6 dimple dial, 7 domed knob with dot, 8 stepped ring
+encoder, 9 pill slot and stadium cap, 10 centre hairline, 11 frosted dot window, 12 vertical legends with LEDs, 13
+side rail with rotated legends, 14 side buttons, 15 chin wordmark, 16 dot-hole grille, 17 monochrome satin body (the
+rim glint on the cap tops is listed with 3).
+
+Cards: 14A Control Tiles (pocket as a 2-column tile grid: time window, Prev/Play, Speed/Volume, Lit-Night fader),
+14B Cylinder Keys (Ø42, 9 mm, R2, 1.5 mm travel, red dot on Play), 14C Knob Family (Speed bar, Volume dimple, Lamp
+dome on one flush-disc base), 14D The Dusk Fader (drives 11G by hand), 14E Frosted Dot Window (screens in
+body-colour frost, vertical legends) vs 14F Black Glass, Flush, 14G Label and Run-out (cover art, ring of type, dot
+duration, hand-cut matrix, spindle), 14H Carriage and Tower (stepped-ring tower that cues, stadium carriage with
+stylus window and LED), 14I Status Rail and Side Keys (SOURCE, HDR, LIGHT, STANDBY; side keys L and S), 14J Wordmark
+and Glowing Grille (the Night layer shines through drilled holes), 14K Monochrome Object (Signal and Cobalt).
