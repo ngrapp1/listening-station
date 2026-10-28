@@ -67,3 +67,7 @@ N Glass Carriage (frosted acrylic lamp with glowing digits), O Straddle Gantry (
 Round 5, screens: P Pill refined (time at 3x the title), Q Flush Slot (150 x 26 mm session readout), R Smoked Window
 (VFD-style segments behind smoked glass, ghosts visible), S Three under Glass (time, level, speed).
 Round 6, controls: T Studio Fader, U Knurled Knob (detents 33/45/78), V Role-coloured Keys, W Touch Strip.
+
+**Board verdicts (owner, 27 Oct 22:26-22:38):** keep F Layered Slab, G Tray, J On the Arm, K Instrument Panel,
+L Machined Block, M Turned Bullet, O Straddle Gantry, T Studio Fader, U Knurled Knob, V Role-coloured Keys,
+W Touch Strip. No drops given; not judged: A-E, H, I, N, P-S (no screen from round 5 kept).
