@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–7</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–8</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -455,6 +455,125 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       if (o.key) {
         const kx = a + w - 72, ky = b + h - 50;
         s += `<rect x="${kx}" y="${ky}" width="40" height="34" rx="5" fill="#ff7a2a" opacity="${night ? .4 : 1}"/><circle cx="${kx + 20}" cy="${ky - 8}" r="3" fill="${hue}"/>`;
+      }
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 8 helpers
+  const R8 = {
+    boom(id, night, hue, towerX) {
+      const [tx, ty] = P(towerX, REC.y), [bx] = P(REC.x + 56, REC.y), [cx] = P(REC.x + 104, REC.y), [ex] = P(REC.x + REC.r, REC.y);
+      let s = `<line x1="${tx}" y1="${ty}" x2="${tx - (tx - bx) * Math.cos(-0.55)}" y2="${ty - (tx - bx) * Math.sin(-0.55)}" stroke="${night ? "#2a2a2e" : "#6c7178"}" stroke-dasharray="4 5" stroke-width="1.2"/>`;
+      s += `<rect x="${bx}" y="${ty - 7}" width="${tx - bx}" height="14" rx="7" fill="${night ? hue : "#ffffff"}" fill-opacity="${night ? .22 : .35}" stroke="${night ? hue : "#aeb3ba"}" stroke-opacity="${night ? .6 : 1}"/>`;
+      for (let x = bx + 6; x < tx - 6; x += 3.6) s += `<line x1="${x}" y1="${ty - 6}" x2="${x}" y2="${ty + 6}" stroke="${night ? "#ffd9b0" : "#a3a9b0"}" stroke-opacity="${night ? .22 : .5}" stroke-width=".6"/>`;
+      s += `<circle cx="${cx}" cy="${ty}" r="${night ? 18 : 11}" fill="${hue}" opacity="${night ? .75 : .45}" filter="url(#glow${id})"/>`;
+      for (let k = 0; ; k++) { const dx = ex - k * 5.2; if (dx < bx + 4) break; const on = dx > cx + 14; s += `<circle cx="${dx}" cy="${ty + 11}" r="1.4" fill="${on ? hue : (night ? "#1c1c1f" : "#9aa0a7")}"/>`; }
+      s += `<rect x="${cx - 13}" y="${ty - 11}" width="26" height="22" rx="3" fill="${night ? "#1f2023" : "#eef0f2"}" stroke="${night ? "#3a3a40" : "#6d7279"}"/>`;
+      s += `<rect x="${cx - 9}" y="${ty - 5}" width="18" height="10" rx="1.5" fill="#050506"/><text x="${cx}" y="${ty + 3}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7" fill="${night ? hue : "#f4f1ea"}">2:14</text>`;
+      s += `<circle cx="${tx}" cy="${ty}" r="19" fill="${night ? "#18191c" : "#eef0f2"}" stroke="${night ? "#333" : "#7a8088"}"/><circle cx="${tx}" cy="${ty}" r="12" fill="none" stroke="${night ? "#2a2a2e" : "#b9bec5"}"/><rect x="${tx - 3}" y="${ty - 7}" width="6" height="14" rx="2" fill="${night ? hue : "#2f3136"}" opacity="${night ? .8 : 1}"/>`;
+      return s;
+    },
+    strip(x0, y0, w, h, night, hue) {
+      const [a, b] = P(x0, y0 + h);
+      let s = `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="5" fill="#050506" stroke="${night ? "#16171a" : "#6a7077"}" stroke-width=".8"/>`;
+      s += `<text x="${a + 8}" y="${b + h / 2 + 5}" font-family="IBM Plex Mono, monospace" font-size="13" fill="${night ? "#efe3d2" : "#f4f1ea"}">2:14</text>`;
+      s += `<text x="${a + w - 8}" y="${b + h / 2 + 5}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11" fill="#8a857c">−1:52</text>`;
+      const n = Math.floor((w - 110) / 3.4);
+      for (let i = 0; i < n; i++) { const v = 2 + (h * 0.32) * Math.abs(Math.sin(i * 0.41) * Math.cos(i * 0.17)); s += `<rect x="${a + 52 + i * 3.4}" y="${b + h / 2 - v}" width="1.8" height="${v * 2}" fill="${i < n * 0.56 ? hue : "#45464b"}"/>`; }
+      return s;
+    },
+    knobKey(x, y, night, hue) {
+      const [kx, ky] = P(x, y);
+      let s = `<circle cx="${kx}" cy="${ky}" r="24" fill="${night ? "#1d1d20" : "#eceef0"}" stroke="${night ? "#333" : "#7f8288"}"/>` + tick(x, y, 24, 10, night ? "#3a3a3a" : "#55575c");
+      s += `<line x1="${kx}" y1="${ky}" x2="${kx - 13}" y2="${ky + 13}" stroke="${hue}" stroke-width="2.4"/>`;
+      const [px, py] = P(x + 50, y + 18);
+      s += `<rect x="${px}" y="${py}" width="38" height="36" rx="5" fill="#ff7a2a" opacity="${night ? .45 : 1}"/><circle cx="${px + 19}" cy="${py - 8}" r="3" fill="${hue}"/>`;
+      s += legend(x - 20, y - 46, "SPEED", night, 7) + legend(x + 52, y - 30, "PLAY", night, 7);
+      return s;
+    },
+    elevLayers(c, y, night, feet, height) {
+      let s = `<rect x="${OX}" y="${y(feet + 12)}" width="640" height="${12 * 0.9}" fill="${night ? "#111" : "#3a3c41"}"/>`;
+      s += `<rect x="${OX}" y="${y(feet + 20)}" width="640" height="${8 * 0.9}" fill="${c.hue}" opacity="${night ? 1 : .85}"/>`;
+      return s + R8.elevBoom(y, night, feet + height);
+    },
+    elevBoom(y, night, top) {
+      let s = `<rect x="${OX + 205 + 186 - 9}" y="${y(top + 34)}" width="18" height="${34 * 0.9}" fill="${night ? "#18191c" : "#e3e6e9"}"/>`;
+      s += `<rect x="${OX + 205 + 56}" y="${y(top + 30)}" width="${186 - 56}" height="7" rx="3" fill="${night ? "#2a1a10" : "#f4f6f8"}" stroke="${night ? "#5a3a24" : "#aeb3ba"}"/>`;
+      s += `<rect x="${OX + 205 + 104 - 12}" y="${y(top + 30) + 6}" width="24" height="12" rx="2" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+      return s;
+    },
+    screen(id, night, hue, kind) {
+      const mono = `font-family="IBM Plex Mono, monospace"`;
+      const bgc = kind === "dynamic" ? "#16171a" : (night ? "#060607" : "#d7d3cb");
+      let s = `<defs><radialGradient id="dome${id}" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#ffffff" stop-opacity="${night ? .05 : .16}"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+        <filter id="g${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter></defs><rect width="760" height="610" fill="${bgc}"/>`;
+      const metal = night ? "#18191c" : "#c9cdd2", bez = night ? "#26272b" : "#eef0f2";
+      const foot = (t) => `<text x="40" y="590" ${mono} font-size="11" letter-spacing="1.4" fill="${night && kind !== "dynamic" ? "#45454b" : "#5b5d63"}">${t}</text>`;
+      if (kind === "contour") {
+        const cx = 380, cy = 300, R = 230;
+        s += `<circle cx="${cx}" cy="${cy}" r="${R + 34}" fill="${metal}"/><circle cx="${cx}" cy="${cy}" r="${R + 14}" fill="${bez}" stroke="${night ? "#333" : "#9aa0a7"}"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#050506"/>`;
+        const n = 48, played = 21;
+        for (let i = 0; i < n; i++) {
+          const r = R - 14 - i * ((R - 70) / n);
+          if (i === played) {
+            let d = "";
+            for (let k = 0; k <= 180; k++) { const t = 2 * Math.PI * k / 180, rr = r + 7 * Math.sin(t * 9) * Math.sin(t * 3 + 1); d += (k ? "L" : "M") + (cx + rr * Math.cos(t)).toFixed(1) + "," + (cy + rr * Math.sin(t)).toFixed(1); }
+            s += `<path d="${d}Z" fill="none" stroke="${hue}" stroke-width="2.6"/>` + (night ? `<path d="${d}Z" fill="none" stroke="${hue}" stroke-width="6" opacity=".6" filter="url(#g${id})"/>` : "");
+          } else s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${i < played ? hue : "#3a3a3f"}" stroke-opacity="${i < played ? .42 : .5}" stroke-width="${i < played ? 1.6 : .8}"/>`;
+        }
+        s += `<text x="${cx}" y="${cy + 12}" text-anchor="middle" ${mono} font-size="34" font-weight="500" fill="${night ? "#efe3d2" : "#f4f1ea"}">2:14</text>`;
+        s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#dome${id})"/>` + foot("Ø 64 MM · 48 RINGS = 2 % EACH · ACTIVE RING RIPPLES WITH LEVEL");
+      }
+      if (kind === "oval") {
+        const cx = 380, cy = 300, rx = 300, ry = 170;
+        s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 30}" ry="${ry + 30}" fill="${metal}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx + 12}" ry="${ry + 12}" fill="${bez}" stroke="${night ? "#333" : "#9aa0a7"}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#050506"/>`;
+        const n = 120, play = 0.56;
+        for (let i = 0; i < n; i++) {
+          const t = -Math.PI / 2 + 2 * Math.PI * i / n, v = 6 + 26 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11) + .2 * Math.sin(i * 1.3));
+          const x0 = cx + (rx - 14) * Math.cos(t), y0 = cy + (ry - 14) * Math.sin(t), x1 = cx + (rx - 14 - v) * Math.cos(t), y1 = cy + (ry - 14 - v * .6) * Math.sin(t);
+          s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${i / n < play ? hue : "#3d3d42"}" stroke-width="2.4" stroke-linecap="round"/>`;
+        }
+        const tp = -Math.PI / 2 + 2 * Math.PI * play;
+        s += `<circle cx="${cx + (rx - 8) * Math.cos(tp)}" cy="${cy + (ry - 8) * Math.sin(tp)}" r="6" fill="#ffffff"/>`;
+        s += `<line x1="${cx - 150}" y1="${cy + 8}" x2="${cx + 150}" y2="${cy + 8}" stroke="#2a2a2e"/>`;
+        s += `<text x="${cx}" y="${cy - 14}" text-anchor="middle" ${mono} font-size="12" letter-spacing="2" fill="#9a958b">TELEMETRY · THE LUNAR CHOIR</text>`;
+        s += `<text x="${cx}" y="${cy + 54}" text-anchor="middle" ${mono} font-size="40" font-weight="500" fill="${night ? "#efe3d2" : "#f4f1ea"}">2:14<tspan font-size="18" fill="#8a857c">  −1:52</tspan></text>`;
+        s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#dome${id})"/>` + foot("92 × 52 MM · 120 BARS = THE WHOLE SONG · PLAYHEAD CLOCKWISE FROM 12");
+      }
+      if (kind === "watch") {
+        const cx = 380, cy = 300, R = 220;
+        s += `<circle cx="${cx}" cy="${cy}" r="${R + 30}" fill="${metal}"/><circle cx="${cx}" cy="${cy}" r="${R + 14}" fill="${bez}" stroke="${night ? "#333" : "#9aa0a7"}"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#09090b"/>`;
+        for (let k = 0; k < 60; k++) { const t = -Math.PI / 2 + 2 * Math.PI * k / 60, r0 = R - (k % 5 ? 12 : 22); s += `<line x1="${cx + r0 * Math.cos(t)}" y1="${cy + r0 * Math.sin(t)}" x2="${cx + (R - 4) * Math.cos(t)}" y2="${cy + (R - 4) * Math.sin(t)}" stroke="${k / 60 < .56 ? hue : "#4a4a50"}" stroke-width="${k % 5 ? 1.2 : 2.4}"/>`; }
+        const sub = (x, y, r, label, frac, hand) => {
+          let t = `<circle cx="${x}" cy="${y}" r="${r}" fill="#111114" stroke="#2c2c31"/>`;
+          for (let k = 0; k < 24; k++) { const a = -Math.PI / 2 + 2 * Math.PI * k / 24; t += `<line x1="${x + (r - 7) * Math.cos(a)}" y1="${y + (r - 7) * Math.sin(a)}" x2="${x + (r - 2) * Math.cos(a)}" y2="${y + (r - 2) * Math.sin(a)}" stroke="#55555b" stroke-width=".8"/>`; }
+          const a = -Math.PI / 2 + 2 * Math.PI * frac;
+          t += `<line x1="${x}" y1="${y}" x2="${x + (r - 9) * Math.cos(a)}" y2="${y + (r - 9) * Math.sin(a)}" stroke="${hand}" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3.5" fill="${hand}"/>`;
+          return t + `<text x="${x}" y="${y + r * 0.55}" text-anchor="middle" ${mono} font-size="9" letter-spacing="1.2" fill="#6a665e">${label}</text>`;
+        };
+        s += sub(cx, cy - 92, 58, "ELAPSED", 0.37, "#f4f1ea") + sub(cx - 100, cy + 20, 52, "LEVEL", 0.68, hue) + sub(cx + 100, cy + 20, 52, "33⅓ · 45", 0.08, "#f4f1ea");
+        s += `<rect x="${cx - 26}" y="${cy + 108}" width="52" height="28" rx="3" fill="#f2efe8"/><text x="${cx}" y="${cy + 129}" text-anchor="middle" ${mono} font-size="18" fill="#111">07</text>`;
+        const ap = -Math.PI / 2 + 2 * Math.PI * 0.56;
+        s += `<line x1="${cx}" y1="${cy}" x2="${cx + (R - 10) * Math.cos(ap)}" y2="${cy + (R - 10) * Math.sin(ap)}" stroke="${hue}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="7" fill="${hue}"/>`;
+        if (night) s += `<line x1="${cx}" y1="${cy}" x2="${cx + (R - 10) * Math.cos(ap)}" y2="${cy + (R - 10) * Math.sin(ap)}" stroke="${hue}" stroke-width="7" opacity=".5" filter="url(#g${id})"/>`;
+        s += `<text x="${cx}" y="${cy + 170}" text-anchor="middle" ${mono} font-size="8" letter-spacing="1.6" fill="#55534e">LISTENING STATION · TRACK · LEVEL · SPEED</text>`;
+        s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#dome${id})"/>` + foot("Ø 44 MM · PROGRESS HAND · SUBDIALS ELAPSED / LEVEL / SPEED · TRACK WINDOW");
+      }
+      if (kind === "dynamic") {
+        s += `<rect x="30" y="200" width="700" height="190" rx="14" fill="#c9cdd2"/><rect x="60" y="250" width="640" height="100" rx="10" fill="#050506"/>`;
+        if (!night) {
+          s += `<text x="80" y="276" ${mono} font-size="11" letter-spacing="1.8" fill="#8f8a80">TELEMETRY · THE LUNAR CHOIR</text>`;
+          s += `<text x="80" y="332" ${mono} font-size="40" font-weight="500" fill="#f4f1ea">2:14</text><text x="680" y="332" text-anchor="end" ${mono} font-size="26" fill="#8a857c">−1:52</text>`;
+          for (let i = 0; i < 70; i++) { const v = 3 + 16 * Math.abs(Math.sin(i * 0.41) * Math.cos(i * 0.17)); s += `<rect x="${208 + i * 5}" y="${312 - v}" width="2.6" height="${v * 2}" fill="${i < 40 ? hue : "#45464b"}"/>`; }
+          s += `<text x="60" y="430" ${mono} font-size="11" letter-spacing="1.4" fill="#8a867e">PLAYING · ONE HERO: WHERE YOU ARE IN THE SONG</text>`;
+        } else {
+          s += `<text x="80" y="318" ${mono} font-size="44" font-weight="500" fill="#f4f1ea">MARE NUBIUM</text>`;
+          s += `<text x="80" y="338" ${mono} font-size="13" letter-spacing="2" fill="${hue}">THE LUNAR CHOIR · TRACK 08</text>`;
+          s += `<line x1="520" y1="300" x2="680" y2="300" stroke="${hue}" stroke-width="2"/><circle cx="520" cy="300" r="3" fill="${hue}"/>`;
+          s += `<text x="60" y="430" ${mono} font-size="11" letter-spacing="1.4" fill="#8a867e">TRACK CHANGE · 2.5 S · THE TITLE TAKES THE SLOT, THEN SHRINKS TO THE CORNER</text>`;
+        }
+        s += foot("150 × 26 MM FLUSH SLOT · STATES: PLAYING · TRACK CHANGE · PAUSED");
       }
       return s;
     },
@@ -1252,6 +1371,172 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s;
       },
     },
+    // ============================================================ round 8: converge on the cantilever; screens shaped for their content
+    {
+      round: 8, id: "cl-layers", n: "8A", name: "Cantilever Layers",
+      hook: "The Cantilever you called particularly strong, on the Layered Slab, with X’s arm screen: the boom is a ribbed light rail, its face carries one dot per minute, and the Machined Block rides it with the time on its OLED. The session strip runs along the front as standard.",
+      thesis: "Three of your strongest notes meet in one part: the cantilever (one radius, half the record open), the light rail (the boom glows where the stylus is) and the arm screen (time on the carriage, minutes on the boom). The body stays the Layered Slab, so Night presence comes from the glowing layer, never from point lights. The session strip is the standard readout; controls are only the speed knob and one Play key.",
+      hero: "The boom swings in from its parked angle; its glow gathers at the carriage; the minute dots start to fill; the session strip draws the song’s waveform along the front.",
+      builds: "D (+ X arm screen) C rail F H Q L O U V · 21 24 46 48 49 64 72 75 78",
+      full: [
+        ["From the chair", "A cream slab outlined by a thin coloured line, a black record with its right half crossed by one short glowing boom from a polished tower, a long dark strip of light along the front."],
+        ["Motion per state", "Idle: boom parked at 30° beside the tower, record clear. Play: boom swings in (1.2 s, eased), carriage lowers. Night: layer glow, ring, boom glow at the carriage, minute dots, session strip."],
+        ["Readouts", "Carriage OLED: time. Boom face: minutes. Session strip: whole-song waveform with the played part lit, elapsed and remaining at the ends."],
+        ["Controls", "Knurled speed knob with detents (U), one orange Play key (V). Volume from the keyboard and remote, shown on the strip."],
+        ["Risks", "A glowing boom and a glowing layer and a glowing strip: three lights must be one family, same colour and softness, different intensities."],
+        ["Test that settles it", "Night in HDR: do the three lights read as one instrument?"],
+      ],
+      hue: "#ff9a5a", body: "#ebe6dc", chamfer: "#ffffff", nightBody: "#0d0d0e", nightEdge: "#272727", side: "#d7d1c5",
+      feet: 12, height: 36, erad: 4,
+      plan(id, night, hue) {
+        const [a, b] = P(0, PH);
+        let s = `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="${hue}" opacity="${night ? .9 : .85}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        if (night) s += `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="none" stroke="${hue}" stroke-width="10" filter="url(#glow${id})" opacity=".5"/>`;
+        s += slab(0, 0, 640, PH, 16, night ? "#0e0e0f" : this.body, night ? "#262626" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        s += R8.boom(id, night, hue, REC.x + 186, 0);
+        s += R8.strip(440, 24, 184, 30, night, hue);
+        s += R8.knobKey(500, 150, night, hue);
+        s += screws([[14, 14], [626, 14], [14, 370], [626, 370]], night);
+        return s;
+      },
+      elev(y, night) { return R8.elevLayers(this, y, night, 12, 36); },
+    },
+    {
+      round: 8, id: "cl-tray", n: "8B", name: "Cantilever Tray",
+      hook: "The cantilever set into the Tray: the tower stands in its own round pocket at the plate’s edge, the boom parks over a milled rest beside it, the session strip is milled into the plate’s front edge, and the controls sit in one pocket.",
+      thesis: "Tray gave order: every function a pocket in one plate. The cantilever makes the plate calmer than X’s beam did, because nothing crosses the record’s left half and the boom parks off the record entirely. It is the most machined of the three: plate, pockets, tower, boom, all one family of turned and milled aluminium.",
+      hero: "Between songs: a silver plate with a black record and a boom resting in its milled cradle. Play: the boom lifts from the cradle and swings in.",
+      builds: "D G (+ X arm screen) C rail H Q L O T U V · 46 50 54 64 67 72 73 75 78",
+      full: [
+        ["From the chair", "A coloured frame round a silver plate; the record clear; a short boom over its right half; a line of waveform along the front; a neat pocket of three controls."],
+        ["Motion per state", "Idle: boom in its cradle, angled away. Play: lift (0.3 s), swing (1.2 s), lower (1.6 s). Night: ring, boom glow, minute dots, strip, the pocket’s readout."],
+        ["Readouts", "Carriage OLED (time), boom minute dots, session strip in the plate."],
+        ["Controls", "Fader for volume (T), knurled speed knob (U), orange Play key (V), in one pocket."],
+        ["Risks", "Many pocket edges to finish perfectly; the cradle must look engineered."],
+        ["Test that settles it", "Perspective blockout: is the plate a jewel or a tool tray?"],
+      ],
+      hue: "#ffb347", body: "#e8692b", chamfer: "#ffb58a", nightBody: "#120d0b", nightEdge: "#3a2418", side: "#c95a24",
+      feet: 14, height: 34, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 16, night ? "#120d0b" : this.body, night ? "#3a2418" : this.chamfer);
+        const [px, py] = P(18, 366);
+        s += `<rect x="${px}" y="${py}" width="604" height="348" rx="12" fill="${night ? "#121214" : "#c8ccd1"}" stroke="${night ? "#1e1e22" : "#f2f4f6"}" stroke-width="1.5"/>`;
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        const [tx, ty] = P(REC.x + 186, REC.y);
+        s += `<circle cx="${tx}" cy="${ty}" r="28" fill="${night ? "#0a0a0b" : "#8e949b"}"/>`;                       // tower pocket
+        const pa = -0.62, L = 150;                                                                                    // milled cradle for the parked boom
+        s += `<line x1="${tx}" y1="${ty}" x2="${tx - L * Math.cos(pa)}" y2="${ty - L * Math.sin(pa)}" stroke="${night ? "#0a0a0b" : "#8e949b"}" stroke-width="18" stroke-linecap="round"/>`;
+        s += R8.boom(id, night, hue, REC.x + 186, 0);
+        s += R8.strip(452, 24, 160, 28, night, hue);
+        s += SYN.pocket(452, 62, 160, 290, night, hue, { fader: true, knob: true, key: true });
+        s += screws([[10, 10], [630, 10], [10, 374], [630, 374], [160, 6], [320, 6], [480, 6], [160, 378], [320, 378], [480, 378]], night);
+        return s;
+      },
+      elev(y, night) {
+        let s = `<rect x="${OX + 18}" y="${y(14 + 34 + 1)}" width="604" height="2" fill="${night ? "#1a1a1d" : "#c8ccd1"}"/>`;
+        s += R8.elevBoom(y, night, 14 + 34);
+        return s;
+      },
+    },
+    {
+      round: 8, id: "cl-lid", n: "8C", name: "Cantilever under Smoke",
+      hook: "Lid and Cantilever together: a smoked lid closes over the record, the tower stands outside it, and the boom enters through a slot in the lid’s side. With the lid down, the glowing boom and the carriage’s time shine through the smoke.",
+      thesis: "You kept Lid. Its risk was the smoke dimming the record; with the cantilever only half the record sits under the busy part, and the lid can be lighter smoke (25 % instead of 40 %). The lid becomes the night cover: down for listening in the dark, the light rail glowing through it like a lamp through tinted glass.",
+      hero: "Lid down, room dark: through smoked glass, a soft line of light reaching from the tower to the stylus, a tiny time riding it.",
+      builds: "B D (+ X arm screen) C rail F H Q L O U V · 25 37 61 64 72 75",
+      full: [
+        ["From the chair", "A graphite slab with a smoked lid; through it the record and a short glowing boom; the session strip along the front."],
+        ["Motion per state", "Lid up: as 8A. Lid down: the record turns under smoke; boom glow and time show through; the lid edge glows in the cover’s colour (37)."],
+        ["Readouts", "Carriage OLED, boom minute dots, session strip."],
+        ["Controls", "Speed knob, Play key; lifting the lid pauses."],
+        ["Risks", "A slot in the lid for the boom is a hard detail to make elegant; smoke still costs the record some brilliance."],
+        ["Test that settles it", "Lid down in HDR: is the record plus glowing boom through smoke more beautiful than the open record?"],
+      ],
+      hue: "#ff8a3d", body: "#2b2d31", chamfer: "#5a5e66", nightBody: "#0b0b0c", nightEdge: "#1f2023", side: "#202226",
+      feet: 10, height: 32, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 14, night ? "#0b0b0c" : this.body, night ? "#1f2023" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        s += R8.boom(id, night, hue, REC.x + 186, 0);
+        const [lx, ly] = P(REC.x - 176, REC.y + 176);
+        s += `<rect x="${lx}" y="${ly}" width="356" height="352" rx="16" fill="#050506" fill-opacity="${night ? .35 : .32}" stroke="${night ? hue : "#4a4d53"}" stroke-width="${night ? 2 : 1}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        const [sx, sy] = P(REC.x + 176, REC.y);
+        s += `<rect x="${sx - 4}" y="${sy - 10}" width="8" height="20" rx="3" fill="${night ? "#000" : "#1a1b1e"}"/>`;     // the slot where the boom enters
+        s += R8.strip(440, 24, 184, 30, night, hue);
+        s += R8.knobKey(500, 150, night, hue);
+        return s;
+      },
+      elev(y, night) {
+        let s = R8.elevBoom(y, night, 10 + 32);
+        s += `<rect x="${OX + 205 - 176}" y="${y(10 + 32 + 40)}" width="356" height="${40 * 0.9}" rx="8" fill="#050506" fill-opacity="${night ? .3 : .3}" stroke="${night ? this.hue : "#4a4d53"}" stroke-opacity="${night ? .7 : 1}"/>`;
+        return s;
+      },
+    },
+    {
+      round: 8, id: "sc-contour", n: "8D", name: "Contour Dial",
+      panelOnly: true,
+      hook: "A round screen that is a small portrait of the record: the song drawn as concentric contour rings, played rings lit from the outside in like grooves, the current ring brightest and rippling with the level. Time sits small in the centre, like a label.",
+      thesis: "Your note on shaped screens: the content must belong to the shape. A circle’s natural language is the groove: progress as rings filling inward, exactly as the stylus travels. Level becomes a ripple on the active ring, so the dial breathes with the music. It rhymes with the record, the ring of light and the turned parts.",
+      hero: "The active ring trembling with the bass, one ring further in every few seconds, the played rings glowing softly behind it.",
+      builds: "s-pill lesson · 40 · contour sphere (kept line images) · rings and gauges (kept readouts)",
+      full: [
+        ["Size and placement", "Ø 64 mm, flush under domed glass, in the right-hand area; the boom’s tower could also carry a Ø 30 mm version."],
+        ["Content", "48 rings, one per 2 % of the song; played rings in the cover’s colour at 40 %, the active ring at 100 % with a level ripple (amplitude ±1.2 mm), unplayed rings as faint grey contour lines. Centre: elapsed time, 9 mm tall."],
+        ["Motion", "Ripple follows RMS at 60 fps; ring advance eases over 300 ms; at the end of the song all rings flash once, then clear from the outside in."],
+        ["Risks", "Time in the centre is small; remaining time is not shown (the session strip has it)."],
+      ],
+      hue: "#ff8a3d", captions: ["Lit, mid-song", "Night, mid-song"],
+      panel(id, night, hue) { return R8.screen(id, night, hue, "contour"); },
+    },
+    {
+      round: 8, id: "sc-oval", n: "8E", name: "Oval Horizon",
+      panelOnly: true,
+      hook: "A horizontal oval screen with the song’s waveform wrapped round its edge as radial bars. A playhead dot travels the curve clockwise from the top; inside, the title and time sit on a calm horizon line.",
+      thesis: "An oval has a perimeter and a centre. The perimeter is the song (a loop you can read at a glance, played part lit), the centre is the now (title, time). The curve carries the information instead of fighting it.",
+      hero: "The playhead dot sliding round the rim, bars lighting behind it, the title resting in the middle.",
+      builds: "s-pill lesson · H waveform · 40",
+      full: [
+        ["Size and placement", "92 × 52 mm oval, flush glass; on the front right of the slab."],
+        ["Content", "120 radial bars (the full-song waveform), played in the cover’s colour; a white playhead dot; title in small caps; elapsed large, remaining small."],
+        ["Data", "The full-song waveform comes from recording the loopback on first play (cached); until then the bars draw in as the song plays."],
+        ["Risks", "Text in an oval needs generous margins; long titles scroll on the horizon line."],
+      ],
+      hue: "#ffae42", captions: ["Lit, mid-song", "Night, mid-song"],
+      panel(id, night, hue) { return R8.screen(id, night, hue, "oval"); },
+    },
+    {
+      round: 8, id: "sc-watch", n: "8F", name: "Watch Dial",
+      panelOnly: true,
+      hook: "A small round screen dense like a chronograph: an outer progress track with minute ticks, three subdials for elapsed, level and speed, and a date-window style slot for the track number.",
+      thesis: "The other half of your note: if the shape is small, make it information-heavy like a watch, where density is the craft. A chronograph layout is instantly legible because every element sits in a fixed, familiar place.",
+      hero: "The progress hand sweeping the outer track while the level subdial’s needle flickers and the elapsed subdial counts.",
+      builds: "s-pill lesson · watch complications · rings and gauges (kept readouts) · 64 67",
+      full: [
+        ["Size and placement", "Ø 44 mm under a sapphire-style domed glass with an anti-reflective tint; a polished bezel with a 0.4 mm chamfer."],
+        ["Content", "Outer track: 60 ticks, progress hand. Subdials: elapsed (12 o’clock), level (9), speed 33/45/78 (3). Track window at 6. Micro type on the dial."],
+        ["Motion", "Progress hand sweeps continuously; level needle damped like a VU (300 ms); subdial hands tick."],
+        ["Risks", "At 44 mm on a 50-inch TV, only the hands read from the chair; the detail is for perspective close-ups."],
+      ],
+      hue: "#ff7a2a", captions: ["Lit, mid-song", "Night, mid-song"],
+      panel(id, night, hue) { return R8.screen(id, night, hue, "watch"); },
+    },
+    {
+      round: 8, id: "sc-dynamic", n: "8G", name: "Dynamic Slot",
+      panelOnly: true,
+      hook: "One flush slot whose layout changes with what is happening: while playing, the waveform and time; at a track change, the new title fills the slot and slides away; paused, a single big elapsed time blinks slowly.",
+      thesis: "Your note on the tiles: information laid out dynamically and cleverly instead of in fixed boxes. One screen, three states, each with one clear hero. The transitions carry meaning: the title arrives with the new record, the waveform draws in as the needle drops.",
+      hero: "Track change: the old waveform folds into a line, the new title sweeps across the whole slot, then shrinks to the corner as the new waveform draws in.",
+      builds: "I note · H Q · 40 · motion-precise (kept)",
+      full: [
+        ["States", "Playing: waveform with played part lit, elapsed and remaining at the ends, title in small caps above. Track change (2.5 s): title and artist at full height. Paused: elapsed only, 60 % height, blinking at 1 Hz."],
+        ["Transitions", "Fold the waveform to a line (250 ms), title in (400 ms), hold, shrink to the corner (350 ms), waveform draws left to right (600 ms)."],
+        ["Size", "150 × 26 mm flush slot (Q)."],
+        ["Risks", "Motion on a screen next to a turning record must stay calm: no bounce, eased in and out."],
+      ],
+      hue: "#ff8a3d", captions: ["Playing", "Track change"],
+      panel(id, night, hue) { return R8.screen(id, night, hue, "dynamic"); },
+    },
   ];
 
   const ROUNDS = [
@@ -1262,6 +1547,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 5, title: "Screens: shape, bezel and technology", note: "Four screens with real content and real sizes, each with one hierarchy: the time first." },
     { n: 6, title: "Controls, close up", note: "A fader, a knob, keys and a touch strip, down to scales, detents, knurls and engraving." },
     { n: 7, title: "Your keeps, put together", note: "Three complete turntables made only from what you kept. Each curates the controls: all four on one object would be the naive panel again." },
+    { n: 8, title: "Converging on the cantilever; screens shaped for their content", note: "Three complete designs on your strongest note (the cantilever with X’s arm screen, the boom as a light rail, the session strip as standard), then four screens whose content is drawn for their shape, and one that rearranges itself by state." },
   ];
 
   function sketch(c, night) {
@@ -1286,8 +1572,8 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     return `<section class="concept" id="${c.id}" aria-labelledby="h-${c.id}">
       <div class="head"><div class="n">Concept ${c.n}</div><h2 id="h-${c.id}">${esc(c.name)}</h2><p class="hook">${esc(c.hook)}</p></div>
       <div class="sketches">
-        <figure>${sketch(c, false)}<figcaption><span><b>Lit</b>, playing, mid-song</span><span>${c.panelOnly ? "close view" : "plinth 640 × 384 mm"}</span></figcaption></figure>
-        <figure>${sketch(c, true)}<figcaption><span><b>Night</b>, playing</span><span>light in the cover’s colour</span></figcaption></figure>
+        <figure>${sketch(c, false)}<figcaption><span>${c.captions ? `<b>${esc(c.captions[0])}</b>` : "<b>Lit</b>, playing, mid-song"}</span><span>${c.panelOnly ? "close view" : "plinth 640 × 384 mm"}</span></figcaption></figure>
+        <figure>${sketch(c, true)}<figcaption><span>${c.captions ? `<b>${esc(c.captions[1])}</b>` : "<b>Night</b>, playing"}</span><span>light in the cover’s colour</span></figcaption></figure>
       </div>
       <div class="argue">
         <div><p class="lbl">Thesis</p><p>${esc(c.thesis)}</p></div>

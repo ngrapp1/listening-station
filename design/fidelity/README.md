@@ -86,3 +86,13 @@ and laid out dynamically and cleverly could be far more interesting and useful."
 unconventional screen shapes (circles, ovals) but tune the contents precisely to them (contour lines for song
 progression, level readers that play into the curves), never linear contents jammed in; or small and
 information-dense like a watch. Drop Smoked Window (VFD), Instrument Tray.
+
+## Concept round 8 (28 October 2026, same board)
+
+Converging on the cantilever: 8A Cantilever Layers, 8B Cantilever Tray, 8C Cantilever under Smoke (each with the boom
+as a ribbed light rail, minute dots on its face, the Machined Block with its OLED, and the session strip as standard).
+Shaped screens: 8D Contour Dial (rings fill inward like grooves, the active ring ripples with level), 8E Oval Horizon
+(waveform round the rim), 8F Watch Dial (chronograph subdials), 8G Dynamic Slot (layout changes by state).
+
+Planned next (owner: down to the last detail, then build): round 9 typography, 10 colour and editions, 11 lighting
+and effects, 12 motion, 13 final details.
