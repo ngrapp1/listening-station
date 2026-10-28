@@ -202,3 +202,7 @@ face, live values, no invented ports), 15G Test Record and Torque Seal (undersid
 W&F; one torque-sealed screw). Fasteners: 15H Torx Frame, Clean Plate; 15I Only Where Hands Go (sides and underside);
 15J Screws as Information (rings, sequence, 0.6 N·m). Edges: 15K Crisp Break (0.3), 15L Anodised Chamfer (1.2), 15M
 Machined Shoulder (0.8 × 0.8 step).
+
+**Round 15 verdicts (owner, 28 Oct 20:03-20:19):** keep 13E Paint-filled (drop 13F); keep 15B, 15C, 15D, 15E, 15F,
+15G ("No torque seal."), 15H and 15J fasteners (drop 15I), 15K Crisp Break and 15M Machined Shoulder (drop 15L);
+15A unmarked (its zones are all kept). Then: lock and build. **Locked spec: `SPEC.md`.**
