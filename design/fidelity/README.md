@@ -77,3 +77,12 @@ W Touch Strip. No drops given; not judged: A-E, H, I, N, P-S (no screen from rou
 X Layered Tray (F+G, carriage L on beam O with OLED J, controls curated to fader T, knob U, Play key V; strip W left
 out as a second volume control), Y Instrument Tray (G + full panel K, bullet carriage M, strip W for volume, knob U,
 key V; fader left out), Z Quiet Layers (F, beam O, carriage L with OLED J as the only readout; knob U and strip W only).
+
+**Board verdicts and notes (owner, 28 Oct 14:12-14:23):** keep Bridge, Lid, Cantilever ("particularly strong. Take
+also arm screen executions from concept X"), Glass Carriage, Session Strip ("always a nice feature and should be
+delivered as a standard element"), Flush Slot, Layered Tray, Quiet Layers. Light Rail: "the strongest part of this idea
+is the light rail". Tile Grid: "Separate displays feel out of date and poorly executed. All this information organized
+and laid out dynamically and cleverly could be far more interesting and useful." Drop Pill, with the lesson: use
+unconventional screen shapes (circles, ovals) but tune the contents precisely to them (contour lines for song
+progression, level readers that play into the curves), never linear contents jammed in; or small and
+information-dense like a watch. Drop Smoked Window (VFD), Instrument Tray.
