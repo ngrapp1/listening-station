@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–6</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–7</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -407,8 +407,58 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       }
       return s;
     }
-    return { carriage, screen, control };
+    return { carriage, screen, control, sevenSeg };
   })();
+
+  // ---------------------------------------------------------------- synthesis helpers (round 7)
+  const SYN = {
+    // a low straddle beam over a milled track: minute dots on its face, the block carriage with its OLED
+    track(id, night, hue, pocketed) {
+      const x0 = REC.x + 24, x1 = REC.x + 225, park = REC.x + 196, at = REC.x + 104;
+      const [a0, y] = P(x0, REC.y), [a1] = P(x1, REC.y);
+      let s = "";
+      if (pocketed) {
+        s += `<rect x="${a0 - 6}" y="${y - 14}" width="${a1 - a0 + 12}" height="28" rx="10" fill="${night ? "#0a0a0b" : "#8e949b"}"/>`;
+        const [px] = P(park, REC.y);
+        s += `<rect x="${px - 18}" y="${y - 20}" width="36" height="40" rx="8" fill="${night ? "#0a0a0b" : "#868c93"}"/>`;
+      }
+      s += `<rect x="${a0}" y="${y - 6}" width="${a1 - a0}" height="12" rx="2" fill="${night ? "#1a1b1e" : "#d6dade"}" stroke="${night ? "#2a2b2f" : "#7a8088"}"/>`;
+      s += `<line x1="${a0}" y1="${y - 5}" x2="${a1}" y2="${y - 5}" stroke="${night ? "#2e2f33" : "#ffffff"}" stroke-width="1.4"/>`;
+      const [cx] = P(at, REC.y), [ex] = P(REC.x + REC.r, REC.y);
+      for (let k = 0; ; k++) { const dx = ex - k * 5.2; if (dx < cx + 14) break; s += `<circle cx="${dx}" cy="${y + 10}" r="1.5" fill="${hue}"/>`; }
+      for (let k = 1; ; k++) { const dx = cx - 14 - k * 5.2 + 5.2; if (dx < a0 + 6) break; s += `<circle cx="${dx}" cy="${y + 10}" r="1.3" fill="${night ? "#1c1c1f" : "#9aa0a7"}"/>`; }
+      s += `<rect x="${cx - 13}" y="${y - 10}" width="26" height="20" rx="3" fill="${night ? "#1f2023" : "#eef0f2"}" stroke="${night ? "#3a3a40" : "#6d7279"}"/>`;
+      s += `<rect x="${cx - 9}" y="${y - 5}" width="18" height="10" rx="1.5" fill="#050506"/><text x="${cx}" y="${y + 3}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7" fill="${night ? hue : "#f4f1ea"}">2:14</text>`;
+      if (night) s += `<rect x="${cx - 10}" y="${y - 6}" width="20" height="12" fill="${hue}" opacity=".35" filter="url(#soft${id})"/>`;
+      return s;
+    },
+    // one pocket of controls: seven-segment time, then fader / meter / knob / key as asked
+    pocket(x0, y0, w, h, night, hue, o) {
+      const [a, b] = P(x0, y0 + h);
+      let s = `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="10" fill="${night ? "#0c0c0e" : "#2e3035"}" stroke="${night ? "#1d1d20" : "#8c9198"}" stroke-width="1.4"/>`;
+      s += `<rect x="${a + 3}" y="${b + 3}" width="${w - 6}" height="${h - 6}" rx="8" fill="none" stroke="${night ? "#151517" : "#45484e"}"/>`;
+      s += `<rect x="${a + 12}" y="${b + 12}" width="${w - 24}" height="58" rx="4" fill="#050506"/>`;
+      s += PARTS.sevenSeg(a + 22, b + 20, 40, "2:14", hue, night ? "#1a100a" : "#1f140d");
+      let y = b + 84;
+      if (o.meter) { for (let ch = 0; ch < 2; ch++) for (let k = 0; k < 18; k++) s += `<rect x="${a + 14 + k * ((w - 28) / 18)}" y="${y + ch * 12}" width="${(w - 28) / 18 - 3}" height="8" fill="${k < (ch ? 11 : 13) ? hue : (night ? "#141416" : "#1d1e21")}"/>`; y += 34; }
+      if (o.fader) {
+        const fx = a + 26;
+        s += `<rect x="${fx - 3}" y="${y}" width="6" height="${b + h - y - 16}" rx="3" fill="#050506"/><rect x="${fx - 11}" y="${y + 30}" width="22" height="30" rx="3" fill="${night ? "#2a2a2e" : "#e9e7e2"}" stroke="#6d7279"/><rect x="${fx - 9}" y="${y + 44}" width="18" height="2" fill="${hue}"/>`;
+        for (let k = 0; k < 6; k++) s += `<line x1="${fx + 15}" y1="${y + 8 + k * 26}" x2="${fx + 22}" y2="${y + 8 + k * 26}" stroke="${night ? "#2a2a2e" : "#8c9198"}"/>`;
+      }
+      if (o.knob) {
+        const kx = a + w - 52, ky = y + 46;
+        s += `<circle cx="${kx}" cy="${ky}" r="28" fill="${night ? "#1d1d20" : "#d8dbdf"}" stroke="${night ? "#333" : "#9aa0a7"}"/><circle cx="${kx}" cy="${ky}" r="21" fill="${night ? "#242428" : "#eceef0"}"/>`;
+        for (let k = 0; k <= 10; k++) { const t = Math.PI * (1.25 - 1.5 * k / 10); s += `<line x1="${kx + 31 * Math.cos(t)}" y1="${ky - 31 * Math.sin(t)}" x2="${kx + 36 * Math.cos(t)}" y2="${ky - 36 * Math.sin(t)}" stroke="${night ? "#2e2e33" : "#8c9198"}"/>`; }
+        s += `<line x1="${kx}" y1="${ky}" x2="${kx - 14}" y2="${ky + 14}" stroke="${hue}" stroke-width="2.4"/>`;
+      }
+      if (o.key) {
+        const kx = a + w - 72, ky = b + h - 50;
+        s += `<rect x="${kx}" y="${ky}" width="40" height="34" rx="5" fill="#ff7a2a" opacity="${night ? .4 : 1}"/><circle cx="${kx + 20}" cy="${ky - 8}" r="3" fill="${hue}"/>`;
+      }
+      return s;
+    },
+  };
 
   const CONCEPTS = [
     {
@@ -1076,6 +1126,132 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       hue: "#ff8a3d",
       panel(id, night, hue) { return PARTS.control(id, night, hue, "strip"); },
     },
+    // ============================================================ round 7: synthesis of the keeps
+    {
+      round: 7, id: "syn-layertray", n: "X", name: "Layered Tray",
+      hook: "Your two kept bodies as one: a layered slab whose cream top is a machined tray. The record sits in its pocket, the carriage runs a milled track and parks off the record, the controls live in one pocket at front right, and the glowing middle layer outlines it all at Night.",
+      thesis: "Layered Slab solved Night presence; Tray solved order and the clear record between songs. Together they make one object with a single logic: every function is a pocket in one plate, and the light lives in one layer. The carriage is the Machined Block (L) with its OLED (J), riding a low Straddle beam (O) over the track so the minute dots sit on the beam’s face. Controls are curated to three: a knurled speed knob (U), a fader for volume (T), one orange Play key (V). The touch strip (W) is left out: the fader already does volume, and two volume controls is the naive panel again.",
+      hero: "Between songs the record lies clear and the carriage rests in its pocket, its OLED dark. Play: the carriage rolls out along the beam, the minute dots begin to light, the time appears on its face.",
+      builds: "F G J L O T U V · 21 24 46 48 50 54 64 67 72 75 78",
+      full: [
+        ["From the chair", "A cream slab with a fine coloured line along its edge, a silver plate set into it, a black record, one low beam with a small bright carriage, and a neat pocket of controls."],
+        ["Motion per state", "Lit: carriage leaves its pocket, walks the record; dots on the beam light per minute; time on the carriage. Night: the middle layer glows round the slab in the cover’s colour, the ring, the dots and the carriage OLED."],
+        ["Controls", "Pocket at front right: seven-segment time with ghosts (K), a vertical fader with an engraved dB scale (T), a knurled speed knob with detents (U), one orange Play key with its LED (V). Nothing else."],
+        ["Editions", "Cream over orange over graphite; Graphite over cobalt; Pearl over pink."],
+        ["Materials and light", "Graphite anodised base, frosted acrylic middle layer lit from inside, cream bead-blasted top with chamfers, a milled aluminium plate with stepped pocket edges, hex screws in counterbores through all layers, stepped feet."],
+        ["Risks", "The most complete design, so the most to get right: plate, layers, beam and pocket each need master-craft finish. The beam crosses half the record."],
+        ["Test that settles it", "Blockout from the top and in perspective, Lit and Night: does it read as one calm object?"],
+      ],
+      hue: "#ff9a5a", body: "#ebe6dc", chamfer: "#ffffff", nightBody: "#0d0d0e", nightEdge: "#272727", side: "#d7d1c5",
+      feet: 12, height: 36, erad: 4,
+      plan(id, night, hue) {
+        const [a, b] = P(0, PH);
+        let s = `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="${hue}" opacity="${night ? .9 : .85}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        if (night) s += `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="none" stroke="${hue}" stroke-width="10" filter="url(#glow${id})" opacity=".55"/>`;
+        s += slab(0, 0, 640, PH, 16, night ? "#0e0e0f" : this.body, night ? "#262626" : this.chamfer);
+        const [px, py] = P(20, 364);
+        s += `<rect x="${px}" y="${py}" width="420" height="344" rx="12" fill="${night ? "#121214" : "#c8ccd1"}" stroke="${night ? "#1e1e22" : "#f2f4f6"}" stroke-width="1.5"/>`;
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        s += SYN.track(id, night, hue, true);
+        s += SYN.pocket(452, 40, 168, 300, night, hue, { fader: true, knob: true, key: true });
+        s += screws([[14, 14], [626, 14], [14, 370], [626, 370], [440, 14], [440, 370]], night);
+        return s;
+      },
+      elev(y, night) {
+        const hue = this.hue;
+        let s = `<rect x="${OX}" y="${y(12 + 12)}" width="640" height="${12 * 0.9}" fill="${night ? "#111" : "#3a3c41"}"/>`;
+        s += `<rect x="${OX}" y="${y(12 + 20)}" width="640" height="${8 * 0.9}" fill="${hue}" opacity="${night ? 1 : .85}"/>`;
+        s += `<rect x="${OX + 205 + 30}" y="${y(12 + 36 + 14)}" width="232" height="${7 * 0.9}" rx="2" fill="${night ? "#1a1b1e" : "#d6dade"}"/>`;
+        s += `<rect x="${OX + 205 + 104 - 12}" y="${y(12 + 36 + 16)}" width="24" height="12" rx="2" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        return s;
+      },
+    },
+    {
+      round: 7, id: "syn-instrument", n: "Y", name: "Instrument Tray",
+      hook: "Tray at its most technical: an orange frame holding a silver plate, the full Instrument Panel set into the plate, a polished Turned Bullet carriage on one rod, and a touch strip of light for volume along the plate’s front edge.",
+      thesis: "If the panel is the hero after the record, give it the room: the Instrument Panel (K) at full size, its seven-segment numerals and two-channel meter readable from the chair. The Bullet (M) carries only an LED level bar, so time lives on the panel and nowhere else, one source of truth. Volume is the touch strip (W), which runs along the plate like a light line; speed is the knurled knob (U) on the panel; Play is the single orange key (V). The fader (T) is left out here: on this object the strip is calmer.",
+      hero: "The panel’s big numerals and meter pulsing with the music while the polished bullet creeps along its rod, the strip of light along the front showing the volume.",
+      builds: "G K M U V W · 21 30 40 46 48 50 54 57 64 67 69 70 72 73 75 78",
+      full: [
+        ["From the chair", "Saturated orange round a silver plate: the record left, a dark panel with big glowing numbers right, a bright cylinder on a rod over the record, a thin line of light along the front."],
+        ["Motion per state", "Lit: the bullet walks the record; the meter and numerals move; the strip shows volume. Night: ring, numerals and meter, the bullet’s window, the strip; all in the cover’s colour."],
+        ["Controls", "Panel: seven-segment elapsed with ghosts, two-channel meter, knurled speed knob with detents, orange Play key. Volume: the touch strip."],
+        ["Editions", "Orange frame on silver; Graphite on silver; Cream on champagne."],
+        ["Materials and light", "Anodised frame, milled plate with stepped pockets, black screws in a pattern round the plate, polished stainless bullet with turned rings and a cut window, frosted glass strip over a light line, greyscale gauge strip by the panel."],
+        ["Risks", "The panel can overpower the record. Its brightness must sit below the record’s highlights in HDR."],
+        ["Test that settles it", "Top view at TV distance: is the record still the first thing you see?"],
+      ],
+      hue: "#ffb347", body: "#e8692b", chamfer: "#ffb58a", nightBody: "#120d0b", nightEdge: "#3a2418", side: "#c95a24",
+      feet: 14, height: 34, erad: 6,
+      plan(id, night, hue) {
+        let s = slab(0, 0, 640, PH, 16, night ? "#120d0b" : this.body, night ? "#3a2418" : this.chamfer);
+        const [px, py] = P(18, 366);
+        s += `<rect x="${px}" y="${py}" width="604" height="348" rx="12" fill="${night ? "#121214" : "#c8ccd1"}" stroke="${night ? "#1e1e22" : "#f2f4f6"}" stroke-width="1.5"/>`;
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        // one polished rod and the bullet carriage
+        const [rx0, ry] = P(REC.x + 20, REC.y), [rx1] = P(REC.x + 236, REC.y);
+        s += `<rect x="${rx0}" y="${ry - 4}" width="${rx1 - rx0}" height="8" rx="4" fill="${night ? "#1b1c1f" : "#eef0f2"}" stroke="${night ? "#2a2a2e" : "#8a9097"}"/>`;
+        for (const x of [rx0, rx1]) s += `<circle cx="${x}" cy="${ry}" r="9" fill="${night ? "#18191c" : "#e3e6e9"}" stroke="${night ? "#333" : "#7a8088"}"/>`;
+        const [cx] = P(REC.x + 104, REC.y);
+        s += `<rect x="${cx - 22}" y="${ry - 8}" width="44" height="16" rx="8" fill="${night ? "#202124" : "#f6f7f8"}" stroke="${night ? "#3a3a40" : "#6d7279"}"/><rect x="${cx - 4}" y="${ry - 3}" width="8" height="6" fill="${hue}"/>`;
+        if (night) s += `<circle cx="${cx}" cy="${ry}" r="7" fill="${hue}" opacity=".6" filter="url(#glow${id})"/>`;
+        s += SYN.pocket(400, 70, 210, 290, night, hue, { meter: true, knob: true, key: true });
+        // the touch strip of light along the plate's front edge
+        const [sx, sy] = P(40, 40);
+        s += `<rect x="${sx}" y="${sy - 4}" width="330" height="8" rx="4" fill="${night ? "#141416" : "#eef1f4"}"/><rect x="${sx + 6}" y="${sy - 1.5}" width="200" height="3" rx="1.5" fill="${hue}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        s += legend(40, 22, "VOLUME", night, 7);
+        s += screws([[10, 10], [630, 10], [10, 374], [630, 374], [160, 6], [320, 6], [480, 6], [160, 378], [320, 378], [480, 378]], night);
+        return s;
+      },
+      elev(y, night) {
+        let s = `<rect x="${OX + 18}" y="${y(14 + 34 + 1)}" width="604" height="2" fill="${night ? "#1a1a1d" : "#c8ccd1"}"/>`;
+        s += `<rect x="${OX + 205 + 20}" y="${y(14 + 34 + 14)}" width="216" height="4" rx="2" fill="${night ? "#1a1a1c" : "#e6e9ec"}"/>`;
+        s += `<rect x="${OX + 205 + 104 - 22}" y="${y(14 + 34 + 18)}" width="44" height="14" rx="7" fill="${night ? "#202124" : "#f6f7f8"}" stroke="#6d7279"/>`;
+        return s;
+      },
+    },
+    {
+      round: 7, id: "syn-quiet", n: "Z", name: "Quiet Layers",
+      hook: "The reduced one: the layered slab with nothing on its top but the record, a slim beam, and the Machined Block carrying the time on its OLED. Two controls only, a knurled knob and a touch strip, both engraved. No screen on the body.",
+      thesis: "On the Arm (J) taken to its end: the information travels with the music, so the body can be quiet metal and one line of light. Layered Slab gives it presence at Night. The Straddle beam (O) adds the minute dots, so position reads twice without a screen. Controls: speed on the knob (U), volume on the strip (W). The fader, keys and panel are left out on purpose; their jobs are covered.",
+      hero: "Night: an outline of coloured light, a ring of light, a row of small dots on a beam, and a tiny bright time moving inward across the record. Nothing else.",
+      builds: "F J L O U W · 21 24 46 48 49 51 61 64 65 72 75 78",
+      full: [
+        ["From the chair", "A pearl slab with a coloured edge line, a black record, a slim beam with a small bright carriage, a knob and a line of light at the front right."],
+        ["Motion per state", "Lit: carriage walks, dots light, time ticks on the carriage. Night: layer glow, ring, dots and the carriage OLED only."],
+        ["Controls", "Knurled knob with detents for speed (U), touch strip for volume (W), engraved legends (64, 65). Play by the keyboard, remote or tapping the record."],
+        ["Editions", "Pearl over orange; Graphite over white; Sage over amber."],
+        ["Materials and light", "Pearl bead-blasted top, frosted middle layer, graphite base; anodised beam with polished top edge; block carriage with a flush OLED; frosted glass strip."],
+        ["Risks", "Time on a 22 mm OLED must read from the armchair; if it doesn’t, the design loses its only readout."],
+        ["Test that settles it", "Night in HDR from the armchair: can you read the time, and is the calm worth it?"],
+      ],
+      hue: "#ff8a3d", body: "#ece9e2", chamfer: "#ffffff", nightBody: "#0f0f10", nightEdge: "#2a2a2c", side: "#d6d2c9",
+      feet: 10, height: 34, erad: 10,
+      plan(id, night, hue) {
+        const [a, b] = P(0, PH);
+        let s = `<rect x="${a - 4}" y="${b - 4}" width="648" height="${PH + 8}" rx="24" fill="${hue}" opacity="${night ? .9 : .8}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        if (night) s += `<rect x="${a - 4}" y="${b - 4}" width="648" height="${PH + 8}" rx="24" fill="none" stroke="${hue}" stroke-width="10" filter="url(#glow${id})" opacity=".55"/>`;
+        s += slab(0, 0, 640, PH, 22, night ? "#0d0d0e" : this.body, night ? "#262628" : this.chamfer);
+        s += ring(id, night, hue) + record(id, night, hue, true);
+        s += SYN.track(id, night, hue, false);
+        // knob and touch strip at front right
+        const [kx, ky] = P(560, 90);
+        s += `<circle cx="${kx}" cy="${ky}" r="22" fill="${night ? "#1d1d20" : "#eceef0"}" stroke="${night ? "#333" : "#7f8288"}"/>` + tick(560, 90, 22, 10, night ? "#3a3a3a" : "#55575c");
+        s += `<line x1="${kx}" y1="${ky}" x2="${kx - 12}" y2="${ky + 12}" stroke="${hue}" stroke-width="2.4"/>`;
+        const [sx, sy] = P(470, 36);
+        s += `<rect x="${sx}" y="${sy - 5}" width="150" height="10" rx="5" fill="${night ? "#141416" : "#f6f4ef"}" stroke="${night ? "#1d1d20" : "#d8d4cc"}"/><rect x="${sx + 6}" y="${sy - 1.5}" width="90" height="3" rx="1.5" fill="${hue}" ${night ? `filter="url(#soft${id})"` : ""}/>`;
+        s += legend(470, 20, "VOLUME", night, 7) + legend(536, 128, "SPEED", night, 7) + legend(22, 12, "LISTENING STATION · 01", night, 8);
+        return s;
+      },
+      elev(y, night) {
+        const hue = this.hue;
+        let s = `<rect x="${OX}" y="${y(10 + 12)}" width="640" height="${12 * 0.9}" fill="${night ? "#111" : "#3a3c41"}"/>`;
+        s += `<rect x="${OX}" y="${y(10 + 18)}" width="640" height="${6 * 0.9}" fill="${hue}" opacity="${night ? 1 : .85}"/>`;
+        s += `<rect x="${OX + 205 - 170}" y="${y(10 + 34 + 14)}" width="400" height="${7 * 0.9}" rx="2" fill="${night ? "#1a1b1e" : "#d6dade"}"/>`;
+        s += `<rect x="${OX + 205 + 104 - 12}" y="${y(10 + 34 + 16)}" width="24" height="12" rx="2" fill="${night ? "#202024" : "#f4f5f6"}" stroke="#6d7279"/>`;
+        return s;
+      },
+    },
   ];
 
   const ROUNDS = [
@@ -1085,6 +1261,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 4, title: "The arm’s carriage, close up", note: "The moving part every concept shares: four ways to build the carriage, its rail, and where its light sits. Top view at 6 px per mm over a front view." },
     { n: 5, title: "Screens: shape, bezel and technology", note: "Four screens with real content and real sizes, each with one hierarchy: the time first." },
     { n: 6, title: "Controls, close up", note: "A fader, a knob, keys and a touch strip, down to scales, detents, knurls and engraving." },
+    { n: 7, title: "Your keeps, put together", note: "Three complete turntables made only from what you kept. Each curates the controls: all four on one object would be the naive panel again." },
   ];
 
   function sketch(c, night) {

@@ -71,3 +71,9 @@ Round 6, controls: T Studio Fader, U Knurled Knob (detents 33/45/78), V Role-col
 **Board verdicts (owner, 27 Oct 22:26-22:38):** keep F Layered Slab, G Tray, J On the Arm, K Instrument Panel,
 L Machined Block, M Turned Bullet, O Straddle Gantry, T Studio Fader, U Knurled Knob, V Role-coloured Keys,
 W Touch Strip. No drops given; not judged: A-E, H, I, N, P-S (no screen from round 5 kept).
+
+## Concept round 7: synthesis of the keeps (28 October 2026, same board)
+
+X Layered Tray (F+G, carriage L on beam O with OLED J, controls curated to fader T, knob U, Play key V; strip W left
+out as a second volume control), Y Instrument Tray (G + full panel K, bullet carriage M, strip W for volume, knob U,
+key V; fader left out), Z Quiet Layers (F, beam O, carriage L with OLED J as the only readout; knob U and strip W only).
