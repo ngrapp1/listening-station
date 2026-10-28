@@ -180,3 +180,12 @@ body-colour frost, vertical legends) vs 14F Black Glass, Flush, 14G Label and Ru
 duration, hand-cut matrix, spindle), 14H Carriage and Tower (stepped-ring tower that cues, stadium carriage with
 stylus window and LED), 14I Status Rail and Side Keys (SOURCE, HDR, LIGHT, STANDBY; side keys L and S), 14J Wordmark
 and Glowing Grille (the Night layer shines through drilled holes), 14K Monochrome Object (Signal and Cobalt).
+
+**Round 13-14 verdicts (owner, 28 Oct 19:34-19:54):** keep 13A Clocked Torx **and** 13B None Visible, 13G Floating
+Plinth, 13I Maker's Mark; drop 13C Diamond-cut and 13D Soft Radius; 13E/13F unmarked. Keep 14C Knob Family, 14D Dusk
+Fader, 14E Frosted Dot Window, 14H Carriage and Tower, 14I Status Rail, 14J Wordmark and Grille, 14K Monochrome; drop
+14F Black Glass; 14A, 14B, 14G unmarked. Note on 13I, verbatim: "Love this idea and other markings in various different
+spaces on the object to make it feel like there are certifications and things like this that are met ISO standards,
+quality standards, precision standards, audio standards, speeds, connections, resolutions, etc. Information all over."
+Follow-up answers: fasteners (13A with 13B) and edges (both dropped) explored in round 15; keep 14A, 14B, 14G;
+engraving method left open; round 15 = the markings system plus edges and fasteners.
