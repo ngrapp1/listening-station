@@ -151,3 +151,13 @@ slow hero orbit, ±6° over 120 s).
 12G Camera Drift; drop 12B Re-press, 12C Exchange. Follow-up answers: between songs is a **quiet cut and relabel**
 (carriage lifts and returns, grooves and label cross-fade to the new pressing in about 1 s while the screens update);
 **12F dropped** (nothing reacts to the music beyond the readouts themselves).
+
+## Concept round 13: final details (28 October 2026, same board)
+
+Each as a macro and a measured section, drawn on the 10A Signal colourway: 13A Fasteners: Clocked Torx (ten M2.5
+countersunk T8, flush ±0.02 mm, every star at the same angle) vs 13B None Visible (fixed from below, 0.4 mm shadow gap
+round the plate); 13C Edges: Diamond-cut Chamfer (1.2 × 45°, bare bright aluminium after anodising) vs 13D Soft
+Radius (R3, anodised through); 13E Engraving: Paint-filled (0.15 mm 90° V-cut, graphite fill) vs 13F Tone on Tone
+(laser-etched 0.03 mm, 12 % darker, no fill); 13G Feet: Floating Plinth (hidden Ø30 feet, 46 mm in, 6 mm black
+recessed band) vs 13H Machined Cones (Ø30 to Ø18, 14 mm, visible, 24 mm in); 13I Maker's Mark and Edition (one
+engraved line on the front face: LISTENING STATION · {EDITION} · No. {serial}; the plate wordmark goes).

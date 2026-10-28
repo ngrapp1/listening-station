@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–12</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–13</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -746,6 +746,70 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         s += `<polyline points="${pts.map(([t, v]) => `${x0 + w * t / total},${base - v * amp}`).join(" ")}" fill="none" stroke="${hue}" stroke-width="2.4" stroke-linejoin="round"/>`;
       });
       for (let t = 0; t <= total; t += total > 30 ? 20 : total > 8 ? 2 : 1) s += `<text x="${x0 + w * t / total}" y="596" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#8a867e">${t} s</text>`;
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 13 helpers: macro details, sections, oblique views
+  const SIG = { frame: "#e8692b", frameDk: "#b9501d", frameSide: "#c95a22", chamfer: "#ffb58a", plate: "#c8ccd1", plateEdge: "#f2f4f6", engrave: "#3a3c41" };
+  const DET = {
+    defs(id) {
+      return `<defs>
+        <radialGradient id="scr${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c8ce"/><stop offset="1" stop-color="#5f646b"/></radialGradient>
+        <linearGradient id="cut${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ffd9c2"/><stop offset=".6" stop-color="#ffffff"/><stop offset="1" stop-color="#ffb58a"/></linearGradient>
+        <pattern id="hat${id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-opacity=".28" stroke-width="1.2"/></pattern>
+        <filter id="bead${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.18"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+        <filter id="soft${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+      </defs>`;
+    },
+    bg() { return `<rect width="760" height="610" fill="#17181b"/>`; },
+    t(x, y, t, a = "start", c = "#9a968e", fs = 17) { return `<text x="${x}" y="${y}" text-anchor="${a}" font-family="IBM Plex Mono, monospace" font-size="${fs}" letter-spacing="1" fill="${c}">${t}</text>`; },
+    // dimension line with end ticks and a label
+    dim(x1, y1, x2, y2, label, off = 20) {
+      const vx = x2 - x1, vy = y2 - y1, L = Math.hypot(vx, vy), nx = -vy / L * 8, ny = vx / L * 8;
+      let s = `<g stroke="#e8e4dc" stroke-width="1"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line x1="${x1 - nx}" y1="${y1 - ny}" x2="${x1 + nx}" y2="${y1 + ny}"/><line x1="${x2 - nx}" y1="${y2 - ny}" x2="${x2 + nx}" y2="${y2 + ny}"/></g>`;
+      return s + DET.t((x1 + x2) / 2 - vy / L * off, (y1 + y2) / 2 + vx / L * off + 4, label, "middle", "#e8e4dc");
+    },
+    lead(x1, y1, x2, y2, label) { return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8e4dc" stroke-width="1"/><circle cx="${x1}" cy="${y1}" r="2.5" fill="#e8e4dc"/>` + DET.t(x2 + (x2 >= x1 ? 6 : -6), y2 + 6, label, x2 >= x1 ? "start" : "end", "#e8e4dc"); },
+    torx(cx, cy, r, rot) {
+      const p = [];
+      for (let i = 0; i < 12; i++) { const a = (rot + i * 30) * Math.PI / 180, rr = i % 2 ? r * .62 : r; p.push(`${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`); }
+      return `<polygon points="${p.join(" ")}" fill="#26272b" stroke="#26272b" stroke-width="${r * .35}" stroke-linejoin="round"/>`;
+    },
+    screw(id, cx, cy, r, rot = 0) {
+      return `<circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#scr${id})"/>` + DET.torx(cx, cy, r * .36, rot);
+    },
+    // a macro of the top-left corner of the frame, about x8
+    corner(id, o) {
+      const x = 70, y = 70, cw = o.chamfer || 0;
+      let s = `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="${cw ? (o.soft ? SIG.frameDk : `url(#cut${id})`) : SIG.frame}"/>`;
+      if (o.soft) for (let i = 0; i < 9; i++) s += `<rect x="${x + i * 3}" y="${y + i * 3}" width="${1000 - i * 6}" height="${900 - i * 6}" rx="${110 - i * 3}" fill="${SIG.frame}" opacity="${.18 + i * .09}"/>`;
+      else if (cw) s += `<rect x="${x + cw}" y="${y + cw}" width="${1000 - 2 * cw}" height="${900 - 2 * cw}" rx="${110 - cw}" fill="${SIG.frame}"/>`;
+      s += `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="#fff" filter="url(#bead${id})" opacity=".55"/>`;
+      const px = x + 190, py = y + 190;
+      if (o.gap) s += `<rect x="${px - 5}" y="${py - 5}" width="900" height="900" rx="46" fill="#1a0c06"/>`;
+      s += `<rect x="${px}" y="${py}" width="900" height="900" rx="40" fill="${SIG.plate}" stroke="${o.gap ? "none" : SIG.plateEdge}" stroke-width="3"/>`;
+      s += `<rect x="${px}" y="${py}" width="900" height="900" rx="40" fill="#fff" filter="url(#bead${id})" opacity=".35"/>`;
+      if (o.screws) for (const [sx, sy] of [[x + 92, y + 92], [x + 92 + 520, y + 92], [x + 92, y + 92 + 420]]) s += DET.screw(id, sx, sy, 34, 15);
+      return s;
+    },
+    // section hatch: a filled polygon with hatching
+    sec(pts, fill, id) { const p = pts.map(q => q.join(",")).join(" "); return `<polygon points="${p}" fill="${fill}"/><polygon points="${p}" fill="url(#hat${id})" stroke="#0d0d0f" stroke-width="1.2"/>`; },
+    // an oblique view of the slab: u along the width, v into the depth (mm), sc px/mm
+    obl(o) {
+      const { x, y, sc, lift = 0 } = o, W = 640, D = 384, H = 34, kx = .45, ky = o.ky ?? -.35;
+      const m = (u, v, h = 0) => [x + (u + v * kx) * sc, y + (v * ky) * sc - (h + lift) * sc];
+      const poly = (pts, f, st) => `<polygon points="${pts.map(p => p.join(",")).join(" ")}" fill="${f}" stroke="${st || "none"}" stroke-width="1"/>`;
+      let s = "";
+      s += `<ellipse cx="${m(W / 2, D / 2)[0]}" cy="${m(W / 2, D / 2, -lift)[1] + 10 * sc}" rx="${W * .62 * sc}" ry="${D * .2 * sc}" fill="#000" opacity="${o.floatShadow ? .55 : .35}" filter="url(#soft${o.id})"/>`;
+      if (o.under) s += o.under(m, sc);
+      s += poly([m(0, 0), m(W, 0), m(W, 0, H), m(0, 0, H)], SIG.frameSide);                     // front face
+      s += poly([m(W, 0), m(W, D), m(W, D, H), m(W, 0, H)], SIG.frameDk);                       // side face
+      if (o.recess) s += poly([m(0, 0, 0), m(W, 0, 0), m(W, 0, 6), m(0, 0, 6)], "#2a1206");      // the dark recessed band at the base
+      s += poly([m(0, 0, H), m(W, 0, H), m(W, D, H), m(0, D, H)], SIG.frame, SIG.chamfer);       // top
+      const [a, b] = m(0, 0, H);
+      s += `<g transform="matrix(${sc},0,${kx * sc},${ky * sc},${a},${b})"><rect x="18" y="18" width="604" height="348" rx="12" fill="${SIG.plate}"/><circle cx="205" cy="196" r="151" fill="#0b0b0c"/><circle cx="205" cy="196" r="46" fill="#d9d4c9"/><rect x="452" y="66" width="160" height="286" rx="10" fill="#2e3035"/></g>`;
+      if (o.over) s += o.over(m, sc);
       return s;
     },
   };
@@ -2222,6 +2286,259 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return MOT.curves([["HERO CAMERA ANGLE (±6°)", pts], ["TOP VIEW", [[0, .5], [120, .5]]]], 120, hue);
       },
     },
+    // ============================================================ round 13: final details
+    {
+      round: 13, id: "d-torx", n: "13A", name: "Fasteners: Clocked Torx",
+      panelOnly: true,
+      hook: "Ten countersunk Torx screws around the frame, flush to within a few hundredths of a millimetre, bead-blasted like the frame, and every one clocked to the same angle.",
+      thesis: "Visible fasteners say the object was built and can be opened, and that is the honest hi-fi look. Clocking the screws is the craft signal: nobody notices it, but everyone feels it. A screw that sits proud or turns at a random angle reads as cheap from across the room.",
+      hero: "A row of identical screw heads catching the lamp at the same angle along the frame.",
+      builds: "the 10 screws already on 8B · authentic-detail (measured M2.5 countersunk Torx) · F1 craft review",
+      full: [
+        ["Screw", "M2.5 × 8 countersunk Torx T8, head Ø4.7, 90° countersink."],
+        ["Finish", "Stainless, bead-blasted to match the frame, not polished."],
+        ["Flush", "Head flush with the frame to ±0.02 mm; no step casts a shadow."],
+        ["Clocking", "Every Torx star at the same angle (one lobe pointing to the record centre)."],
+        ["Placement", "Ten: four corners, three along the front edge and three along the back, 160 mm pitch."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, frame corner (about ×8)", "Section through one screw"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += DET.corner(id, { chamfer: 10, screws: true });
+          s += DET.lead(162, 162, 330, 120, "M2.5 TORX T8 · FLUSH") + DET.lead(682, 162, 560, 270, "SAME ANGLE");
+          return s + LIT.note("EVERY STAR CLOCKED TO THE SAME ANGLE", true);
+        }
+        s += DET.sec([[60, 200], [286, 200], [330, 244], [330, 360], [60, 360]], SIG.frame, id) + DET.sec([[474, 200], [700, 200], [700, 360], [430, 360], [430, 244]], SIG.frame, id);
+        s += DET.sec([[60, 360], [330, 360], [330, 540], [60, 540]], "#8d9299", id) + DET.sec([[430, 360], [700, 360], [700, 540], [430, 540]], "#8d9299", id);
+        s += `<polygon points="286,200 474,200 430,244 330,244" fill="url(#scr${id})" stroke="#0d0d0f"/><rect x="330" y="244" width="100" height="276" fill="url(#scr${id})" stroke="#0d0d0f"/><rect x="352" y="200" width="56" height="24" fill="#26272b"/>`;
+        for (let yy = 372; yy < 516; yy += 12) s += `<line x1="330" y1="${yy}" x2="340" y2="${yy + 6}" stroke="#0d0d0f"/><line x1="430" y1="${yy}" x2="420" y2="${yy + 6}" stroke="#0d0d0f"/>`;
+        s += DET.dim(286, 170, 474, 170, "Ø4.7 HEAD") + DET.dim(720, 200, 720, 360, "4 MM SKIN", 40) + DET.dim(330, 570, 430, 570, "M2.5");
+        s += DET.lead(460, 222, 540, 110, "90° SINK") + DET.lead(300, 201, 250, 110, "FLUSH ±0.02 MM");
+        return s + DET.t(70, 380, "FRAME (ANODISED AL)", "start", "#1a0c06") + DET.t(70, 530, "CHASSIS", "start", "#2a2b2f");
+      },
+    },
+    {
+      round: 13, id: "d-hidden", n: "13B", name: "Fasteners: None Visible",
+      panelOnly: true,
+      hook: "No screws on top at all. The plate is fixed from underneath into blind threaded holes, and a shadow gap of 0.4 mm runs round it, so the plate reads as a separate, inset part.",
+      thesis: "The opposite answer: the top surface as a clean, uninterrupted instrument face, like a Braun or a B&O, where the craft is in the gaps, not the hardware. The shadow line does the work the screws did: it shows the object is assembled from precise parts.",
+      hero: "The plate floating in the orange frame on a thin dark line, nothing else on the surface.",
+      builds: "Teenage Engineering / B&O shadow gaps (refs) · 8B tray object · fewer parts on top",
+      full: [
+        ["Fixing", "M2.5 screws from below through the chassis into blind holes in the plate; 1.5 mm of material left above each hole."],
+        ["Gap", "0.4 mm shadow gap all round the plate, 2 mm deep, black anodised floor."],
+        ["Top", "Nothing on the frame or the plate but engraving, controls and the record."],
+        ["Cost", "Needs a thicker plate (4 mm) and tighter tolerances; the gap must be even to 0.05 mm or it looks wrong."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, frame corner (about ×8)", "Section: fixed from below"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += DET.corner(id, { chamfer: 10, gap: true });
+          s += DET.lead(258, 340, 300, 480, "0.4 MM SHADOW GAP") + DET.lead(420, 420, 560, 140, "NOTHING ON TOP");
+          return s + LIT.note("THE GAP DOES THE WORK THE SCREWS DID", true);
+        }
+        s += DET.sec([[60, 200], [300, 200], [300, 360], [60, 360]], SIG.frame, id);
+        s += `<rect x="300" y="200" width="16" height="80" fill="#050506"/>`;
+        s += DET.sec([[316, 200], [700, 200], [700, 360], [316, 360]], SIG.plate, id);
+        s += `<rect x="470" y="260" width="100" height="100" fill="#17181b"/>`;
+        s += DET.sec([[60, 380], [470, 380], [470, 540], [60, 540]], "#8d9299", id) + DET.sec([[570, 380], [700, 380], [700, 540], [570, 540]], "#8d9299", id);
+        s += `<rect x="470" y="262" width="100" height="270" fill="url(#scr${id})" stroke="#0d0d0f"/><rect x="440" y="532" width="160" height="26" fill="url(#scr${id})" stroke="#0d0d0f"/>`;
+        for (let yy = 270; yy < 352; yy += 12) s += `<line x1="470" y1="${yy}" x2="480" y2="${yy + 6}" stroke="#0d0d0f"/><line x1="570" y1="${yy}" x2="560" y2="${yy + 6}" stroke="#0d0d0f"/>`;
+        s += DET.lead(690, 230, 600, 140, "1.5 MM SKIN") + DET.dim(300, 170, 316, 170, "0.4") + DET.lead(308, 250, 330, 90, "GAP, BLACK FLOOR");
+        return s + DET.t(330, 230, "PLATE (SILVER AL)", "start", "#2a2b2f") + DET.t(70, 530, "CHASSIS", "start", "#2a2b2f");
+      },
+    },
+    {
+      round: 13, id: "d-bright", n: "13C", name: "Edges: Diamond-cut Chamfer",
+      panelOnly: true,
+      hook: "Every outer edge of the frame gets a 1.2 mm 45° chamfer cut with a diamond tool after anodising, so it shows bare, mirror-bright aluminium against the orange: a thin line of light drawn round the object.",
+      thesis: "The line of light defines the silhouette on a dark ground and catches the lamp as a moving glint when the camera drifts. It is the detail that makes an anodised block look machined rather than moulded, and it photographs well at 4K.",
+      hero: "A hairline of white light tracing the orange frame's outline, brightest on the edge facing the lamp.",
+      builds: "PANEL_CHAMFER 1.2 (model) · polished chamfers in 10A Signal · iPhone 5 / Leica diamond-cut edges",
+      full: [
+        ["Profile", "1.2 mm × 45° on every outer and plate-opening edge."],
+        ["Finish", "Diamond-cut after anodising: bare aluminium, mirror polish, no coating."],
+        ["Rest", "Faces bead-blasted 120 grit, then anodised Signal orange."],
+        ["Render", "Its own material: metallic 1, roughness 0.05, so it carries the HDR highlight."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, frame corner (about ×8)", "Edge profile (about ×120)"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += DET.corner(id, { chamfer: 14 });
+          s += DET.lead(100, 300, 160, 560, "MIRROR-BRIGHT CUT EDGE") + DET.lead(200, 140, 360, 120, "BEAD-BLASTED ANODISED FACE");
+          return s + LIT.note("A HAIRLINE OF LIGHT ROUND THE SILHOUETTE", true);
+        }
+        s += DET.sec([[140, 180], [520, 180], [664, 324], [664, 560], [140, 560]], SIG.frame, id);
+        s += `<line x1="520" y1="180" x2="664" y2="324" stroke="#ffffff" stroke-width="6"/>`;
+        s += DET.dim(520, 150, 664, 150, "1.2 MM") + DET.dim(700, 180, 700, 324, "1.2 MM", 30) + DET.lead(592, 252, 600, 90, "45°, DIAMOND-CUT");
+        return s + DET.lead(330, 180, 230, 110, "BEAD BLAST 120 + ANODISE");
+      },
+    },
+    {
+      round: 13, id: "d-soft", n: "13D", name: "Edges: Soft Radius",
+      panelOnly: true,
+      hook: "No chamfer: every edge is a 3 mm radius, bead-blasted and anodised continuous with the faces, so light rolls softly over the edge instead of breaking into a line.",
+      thesis: "Softer, warmer, more object than instrument: the frame reads as one piece of coloured material, like a pebble or a Teenage Engineering OB-4. The cost is crispness: the silhouette has no bright outline, so on a dark ground the edge is defined only by the gradient.",
+      hero: "A broad, soft gradient along the near edge where the lamp light wraps round it.",
+      builds: "OB-4 / Braun soft radii (refs) · option against 13C",
+      full: [
+        ["Profile", "R3 on every outer edge; R1 on the plate opening."],
+        ["Finish", "Bead-blasted and anodised over the radius; no bare metal anywhere."],
+        ["Render", "Same material as the faces; needs a bevel with enough segments (8) to stay smooth at 4K."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, frame corner (about ×8)", "Edge profile (about ×60)"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += DET.corner(id, { chamfer: 1, soft: true });
+          s += DET.lead(96, 300, 160, 560, "R3, LIGHT ROLLS OVER") + DET.lead(200, 140, 360, 120, "ONE CONTINUOUS FINISH");
+          return s + LIT.note("NO LINE OF LIGHT: THE EDGE IS A GRADIENT", true);
+        }
+        s += `<path d="M140,180 L484,180 A180,180 0 0 1 664,360 L664,560 L140,560 Z" fill="${SIG.frame}"/><path d="M140,180 L484,180 A180,180 0 0 1 664,360 L664,560 L140,560 Z" fill="url(#hat${id})" stroke="#0d0d0f" stroke-width="1.2"/>`;
+        s += DET.dim(484, 150, 664, 150, "3 MM") + DET.lead(611, 233, 600, 90, "R3, ANODISED THROUGH");
+        return s;
+      },
+    },
+    {
+      round: 13, id: "d-fill", n: "13E", name: "Engraving: Paint-filled",
+      panelOnly: true,
+      hook: "Legends cut 0.15 mm deep with a 90° V-cutter in Michroma, then filled flush with graphite paint: crisp, dark and readable from the sofa in any light.",
+      thesis: "The way engraved legends are done on precision instruments (Leica, Nagra, test gear): the paint gives contrast that does not depend on the light angle, and the V-cut gives a sharp edge that catches a hairline highlight at the camera's hero angle.",
+      hero: "SPEED and PLAY in graphite on the silver plate, a hair of light along each stroke edge.",
+      builds: "Michroma (locked, 9A) · Nagra / Leica engraving (refs) · engrave colour from 10A",
+      full: [
+        ["Cut", "90° V-cutter, 0.15 mm deep, stroke width 0.3 mm at the surface."],
+        ["Fill", "Graphite paint (#3A3C41) flush with the surface; on the orange frame, white."],
+        ["Type", "Michroma, caps, tracking +100; legend cap height 2.2 mm, wordmark 3.2 mm."],
+        ["Render", "Normal map for the V-cut edges plus a colour mask for the fill; normal strength in the registry."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, legend on the plate", "Section through one stroke (about ×600)"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="40" y="110" width="680" height="360" rx="20" fill="${SIG.plate}"/><rect x="40" y="110" width="680" height="360" rx="20" fill="#fff" filter="url(#bead${id})" opacity=".35"/>`;
+          s += `<text x="380" y="330" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="118" letter-spacing="12" fill="#ffffff" opacity=".85" transform="translate(-2,-2)">SPEED</text>`;
+          s += `<text x="380" y="330" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="118" letter-spacing="12" fill="${SIG.engrave}">SPEED</text>`;
+          return s + DET.lead(150, 300, 200, 530, "GRAPHITE FILL, FLUSH") + DET.lead(612, 238, 700, 500, "HAIRLINE ON THE V EDGE") + LIT.note("CONTRAST THAT DOES NOT DEPEND ON THE LIGHT", true);
+        }
+        s += DET.sec([[60, 220], [290, 220], [380, 310], [470, 220], [700, 220], [700, 520], [60, 520]], SIG.plate, id);
+        s += `<polygon points="290,220 470,220 380,310" fill="${SIG.engrave}"/>`;
+        s += DET.dim(290, 190, 470, 190, "0.3 MM") + DET.dim(560, 220, 560, 310, "0.15 MM", 50) + DET.lead(380, 250, 560, 120, "PAINT FILL, FLUSH");
+        return s + DET.lead(400, 290, 560, 400, "90° V-CUT");
+      },
+    },
+    {
+      round: 13, id: "d-laser", n: "13F", name: "Engraving: Tone on Tone",
+      panelOnly: true,
+      hook: "Legends laser-etched into the anodising with no fill: a slightly darker, matte mark in the plate's own colour, legible up close and nearly gone from across the room.",
+      thesis: "The quiet answer: the instrument face stays almost blank on the TV, the screens and the record carry all the information, and the legends appear only when the lamp grazes them. It suits an object that is watched more than it is used.",
+      hero: "The plate looks bare until the light rakes it and SPEED surfaces like a watermark.",
+      builds: "Apple / Bang & Olufsen tone-on-tone marks (refs) · option against 13E",
+      full: [
+        ["Mark", "Laser-etched, 0.03 mm deep, flat-bottomed; the etch darkens the surface 12 %."],
+        ["Type", "Same Michroma set as 13E."],
+        ["Render", "Roughness up and albedo down 12 % in the mask; legible only at grazing light. Contrast in the registry."],
+      ],
+      hue: "#ff9a5a", captions: ["Macro, legend on the plate", "Section through one stroke (about ×600)"],
+      panel(id, night) {
+        let s = DET.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="40" y="110" width="680" height="360" rx="20" fill="${SIG.plate}"/><rect x="40" y="110" width="680" height="360" rx="20" fill="#fff" filter="url(#bead${id})" opacity=".35"/>`;
+          s += `<text x="380" y="330" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="118" letter-spacing="12" fill="#a9aeb5">SPEED</text>`;
+          return s + DET.lead(150, 300, 200, 530, "DARKER, MATTE, NO FILL") + LIT.note("A WATERMARK THAT SURFACES IN RAKING LIGHT", true);
+        }
+        s += DET.sec([[60, 220], [320, 220], [320, 240], [440, 240], [440, 220], [700, 220], [700, 520], [60, 520]], SIG.plate, id);
+        s += `<line x1="320" y1="240" x2="440" y2="240" stroke="#5f646b" stroke-width="5"/>`;
+        s += DET.dim(320, 190, 440, 190, "0.3 MM") + DET.lead(440, 232, 560, 150, "0.03 MM DEEP");
+        return s + DET.lead(380, 240, 420, 400, "ETCHED FLOOR, 12 % DARKER");
+      },
+    },
+    {
+      round: 13, id: "d-float", n: "13G", name: "Feet: Floating Plinth",
+      panelOnly: true,
+      hook: "The feet are hidden: four Ø30 mm feet set 46 mm in from the edges, under a 6 mm black recessed band at the base, so the slab seems to hover over its own soft shadow.",
+      thesis: "The hero view's silhouette is the slab plus its shadow; with no visible feet the object reads as one clean block, and the dark band separates it from the ground in any colour. It is the standard trick of premium electronics (Mac mini, Devialet) and costs nothing in the top view.",
+      hero: "The orange slab floating on a dark line and a soft shadow, no feet in sight.",
+      builds: "FOOT_IN 46, FOOT_D 30, FOOT_H 6 (model) · 12G Camera Drift shows the underside edge",
+      full: [
+        ["Feet", "Four, Ø30 mm, 6 mm high, 46 mm in from each edge; graphite elastomer."],
+        ["Band", "The bottom 6 mm of the frame steps in 3 mm and is black anodised."],
+        ["Shadow", "A soft contact shadow and a wider ambient shadow; strength in the registry."],
+      ],
+      hue: "#ff9a5a", captions: ["Hero view", "Underside"],
+      panel(id, night) {
+        let s = DET.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        if (!night) {
+          s += DET.obl({ id, x: 90, y: 470, sc: .78, lift: 6, recess: true, floatShadow: true });
+          return s + DET.lead(300, 474, 300, 545, "6 MM BLACK RECESSED BAND") + LIT.note("THE SLAB HOVERS OVER ITS OWN SHADOW", true);
+        }
+        s += `<rect x="60" y="113" width="640" height="384" rx="16" fill="#2a1206" stroke="${SIG.frameDk}" stroke-width="6"/>`;
+        for (const [fx, fy] of [[106, 159], [654, 159], [106, 451], [654, 451]]) s += `<circle cx="${fx}" cy="${fy}" r="15" fill="#3a3c41" stroke="#55575c"/>`;
+        return s + DET.dim(60, 100, 106, 100, "46") + DET.dim(91, 520, 121, 520, "Ø30") + LIT.note("UNDERSIDE · FEET HIDDEN UNDER THE BAND", true);
+      },
+    },
+    {
+      round: 13, id: "d-cones", n: "13H", name: "Feet: Machined Cones",
+      panelOnly: true,
+      hook: "Four visible machined aluminium cones, Ø30 tapering to Ø18, lifting the slab 14 mm so a clear gap of light shows under it: the audiophile isolation foot as an honest, visible part.",
+      thesis: "Hi-fi turntables stand on their feet, and visible feet tell you it is a serious machine. The gap under the slab lets the coloured ground run under the object, which helps it sit in the scene rather than on it.",
+      hero: "The slab on four bright cones, the coloured ground showing through beneath.",
+      builds: "Linn / Rega / Technics isolation feet (refs) · option against 13G",
+      full: [
+        ["Feet", "Four cones, Ø30 to Ø18, 14 mm high, diamond-turned rings on the flank; set 24 mm in from the edges so they show in the hero view."],
+        ["Finish", "Bare bead-blasted aluminium with one bright-cut ring, matching 13C."],
+        ["Shadow", "Four small contact shadows plus a soft slab shadow lifted off the ground."],
+      ],
+      hue: "#ff9a5a", captions: ["Hero view", "One foot (about ×6)"],
+      panel(id, night) {
+        let s = DET.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        if (!night) {
+          const under = (m, sc) => {
+            let u = "";
+            for (const [fu, fv] of [[24, 24], [616, 24], [24, 360], [616, 360]]) {
+              const [a, b] = m(fu, fv, -14), [c, d] = m(fu, fv, 0);
+              u += `<ellipse cx="${a}" cy="${b + 2}" rx="${16 * sc}" ry="${5 * sc}" fill="#000" opacity=".5"/><polygon points="${a - 15 * sc},${b} ${a + 15 * sc},${b} ${c + 9 * sc},${d} ${c - 9 * sc},${d}" fill="#c3c8ce" stroke="#6d7279"/><line x1="${a - 12 * sc}" y1="${b - 4 * sc}" x2="${a + 12 * sc}" y2="${b - 4 * sc}" stroke="#fff" stroke-width="1.5"/>`;
+            }
+            return u;
+          };
+          s += DET.obl({ id, x: 50, y: 470, sc: .85, ky: -.22, lift: 14, under });
+          return s + DET.lead(70, 470, 120, 560, "MACHINED CONES, 14 MM") + LIT.note("THE GROUND RUNS UNDER THE OBJECT", true);
+        }
+        s += `<rect x="120" y="120" width="520" height="70" fill="${SIG.frameSide}"/>`;
+        s += `<polygon points="290,190 470,190 560,470 200,470" fill="url(#scr${id})" stroke="#0d0d0f"/>`;
+        for (let yy = 230; yy < 460; yy += 40) { const w = 90 + (yy - 190) * .32; s += `<line x1="${380 - w}" y1="${yy}" x2="${380 + w}" y2="${yy}" stroke="#ffffff" stroke-width="${yy === 430 ? 3 : 1}" opacity="${yy === 430 ? 1 : .35}"/>`; }
+        return s + DET.dim(200, 500, 560, 500, "Ø30") + DET.dim(290, 160, 470, 160, "Ø18") + DET.dim(600, 190, 600, 470, "14 MM", 40) + DET.lead(520, 430, 500, 560, "BRIGHT-CUT RING");
+      },
+    },
+    {
+      round: 13, id: "d-mark", n: "13I", name: "Maker's Mark and Edition",
+      panelOnly: true,
+      hook: "One line engraved along the front face of the frame, small and right-aligned: the name, the edition and a serial. LISTENING STATION · SIGNAL · No. 0001. Nothing else on the object is text that is not a control.",
+      thesis: "Every instrument worth framing has a signature somewhere, and the front face is where the hero camera sees it. With editions kept (10D), the mark tells you which one you are looking at, and it changes with the edition, which makes each colourway feel like a numbered object.",
+      hero: "In the hero view, the small white line of engraving along the orange front edge, read only when you lean in.",
+      builds: "10D Editions (kept) · Michroma wordmark · 13E engraving method",
+      full: [
+        ["Where", "Front face of the frame, right-aligned 20 mm from the corner, vertically centred."],
+        ["Text", "LISTENING STATION · {EDITION} · No. {serial}; Michroma, cap height 2.2 mm, white fill on orange."],
+        ["Remove", "The wordmark on the plate goes; the plate carries only control legends."],
+      ],
+      hue: "#ff9a5a", captions: ["Hero view: where it sits", "Macro of the front face"],
+      panel(id, night) {
+        let s = DET.defs(id);
+        if (!night) {
+          s += `<rect width="760" height="610" fill="#24496a"/>`;
+          const over = (m, sc) => { const [a, b] = m(620, 0, 17); return `<text x="${a}" y="${b + 3}" text-anchor="end" font-family="'Michroma', sans-serif" font-size="${4.4 * sc}" letter-spacing="1" fill="#fff">LISTENING STATION · SIGNAL · No. 0001</text><rect x="${a - 150 * sc}" y="${b - 10 * sc}" width="${156 * sc}" height="${18 * sc}" fill="none" stroke="#fff" stroke-dasharray="3 3"/>`; };
+          s += DET.obl({ id, x: 90, y: 470, sc: .78, lift: 0, over });
+          return s + LIT.note("ONE ENGRAVED LINE ON THE FRONT FACE", true);
+        }
+        s += DET.bg() + `<rect x="0" y="200" width="760" height="230" fill="${SIG.frameSide}"/><rect x="0" y="200" width="760" height="230" fill="#fff" filter="url(#bead${id})" opacity=".45"/><rect x="0" y="194" width="760" height="8" fill="url(#cut${id})"/>`;
+        s += `<text x="720" y="328" text-anchor="end" font-family="'Michroma', sans-serif" font-size="20" letter-spacing="3" fill="#fff">LISTENING STATION · SIGNAL · No. 0001</text>`;
+        return s + DET.dim(700, 470, 740, 470, "20") + DET.lead(400, 318, 420, 500, "WHITE FILL, CAP HEIGHT 2.2 MM");
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -2243,6 +2560,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 10, title: "Colour and editions", note: "Five colour systems on 8B’s object with one moving element, in the locked type (Michroma engraving, dot figures). Lit sits on a ground taken from the album’s colour, as your staging rule says; the light always carries the cover’s colour." },
     { n: 11, title: "Lighting and effects", note: "Three Lit rigs, each shown on the instrument and on the record close up (the light decides the bowtie’s heartbeat); three Night designs, with no visible point lights; and the dusk transition between them. Sketches show where light falls; the TV in HDR is the judge." },
     { n: 12, title: "Motion", note: "How everything moves, as storyboards and timing curves: the needle drop, two answers to what happens between songs (every song presses its own record), start-up, standby, a strict budget for what reacts to the music, and an optional camera drift." },
+    { n: 13, title: "Final details", note: "Down to the last detail, each as a macro and a section: fasteners (clocked Torx or none visible), edges (diamond-cut chamfer or soft radius), engraving (paint-filled or tone on tone), feet (floating plinth or machined cones), and the maker's mark with the edition." },
   ];
 
   function sketch(c, night) {
