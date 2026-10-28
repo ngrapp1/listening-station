@@ -96,3 +96,10 @@ Shaped screens: 8D Contour Dial (rings fill inward like grooves, the active ring
 
 Planned next (owner: down to the last detail, then build): round 9 typography, 10 colour and editions, 11 lighting
 and effects, 12 motion, 13 final details.
+
+## Concept round 9: typography (28 October 2026, same board)
+
+9A Space-age Wide (Michroma engraving, Chivo Mono screens), 9B Swiss Precision (Archivo, DM Mono), 9C Dot System
+(IBM Plex Mono engraving, Doto on every screen, pixel-aligned), 9D Machined Segments (custom seven-segment numerals with
+ghosts, Martian Mono for everything else). Each set on the session strip, the carriage OLED, the engraved panel and the
+micro type.

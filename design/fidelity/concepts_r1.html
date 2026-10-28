@@ -1,6 +1,6 @@
 <title>New Turntable Concepts</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Michroma&family=Chivo+Mono:wght@400;500&family=DM+Mono:wght@400;500&family=Doto:wght@700;800&family=Martian+Mono:wdth,wght@112,400;112,500&display=swap">
 <style>
 /* Layout: a light table. One column of argued concept cards; each card pairs its two sketches
    (Lit and Night, top view over a front elevation) with the argument, then a verdict. Single dark look. */
@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–8</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–9</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -575,6 +575,49 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         }
         s += foot("150 × 26 MM FLUSH SLOT · STATES: PLAYING · TRACK CHANGE · PAUSED");
       }
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 9 helper: a type specimen on the real parts
+  const TYPE = {
+    specimen(id, night, hue, f) {
+      const ff = (n) => `font-family="'${n}', 'IBM Plex Mono', monospace"`;
+      const scr = night ? "#efe3d2" : "#f4f1ea", eng = night ? "#3a3b40" : "#505359", micro = night ? "#2c2d31" : "#6b6e74";
+      let s = `<defs><linearGradient id="tm${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night ? "#1b1c1f" : "#eef0f2"}"/><stop offset="1" stop-color="${night ? "#141517" : "#c3c8ce"}"/></linearGradient>
+        <filter id="tg${id}" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>`;
+      s += `<rect width="760" height="610" fill="${night ? "#060607" : "#d7d3cb"}"/>`;
+      // 1 the session strip
+      s += `<rect x="30" y="34" width="700" height="150" rx="12" fill="url(#tm${id})"/><rect x="50" y="56" width="660" height="106" rx="8" fill="#050506"/>`;
+      s += `<text x="70" y="80" ${ff(f.screen)} font-size="12" letter-spacing="2" fill="#9a958b">MARE NUBIUM · THE LUNAR CHOIR</text>`;
+      const time = f.digits === "seg"
+        ? PARTS.sevenSeg(70, 92, 52, "02:14", night ? hue : scr, night ? "#1a100a" : "#1d1a17")
+        : `<text x="68" y="146" ${ff(f.screen)} font-size="54" font-weight="${f.screen === "Doto" ? 800 : 500}" fill="${night ? hue : scr}">02:14</text>`;
+      s += night ? `<g filter="url(#tg${id})" opacity=".7">${time}</g>${time}` : time;
+      s += `<text x="690" y="146" text-anchor="end" ${ff(f.screen)} font-size="28" font-weight="${f.screen === "Doto" ? 700 : 400}" fill="#8a857c">−1:52</text>`;
+      for (let i = 0; i < 46; i++) { const v = 2 + 12 * Math.abs(Math.sin(i * 0.41) * Math.cos(i * 0.17)); s += `<rect x="${300 + i * 6}" y="${124 - v}" width="3" height="${v * 2}" fill="${i < 26 ? hue : "#3f4045"}"/>`; }
+      // 2 the carriage OLED, at its real proportion (128 × 32)
+      s += `<rect x="30" y="214" width="236" height="112" rx="8" fill="url(#tm${id})" stroke="${night ? "#26272b" : "#8a9097"}"/><rect x="52" y="238" width="192" height="48" rx="3" fill="#050506"/>`;
+      const small = f.digits === "seg"
+        ? PARTS.sevenSeg(64, 244, 34, "2:14", night ? hue : scr, night ? "#1a100a" : "#1d1a17")
+        : `<text x="148" y="275" text-anchor="middle" ${ff(f.screen)} font-size="34" font-weight="${f.screen === "Doto" ? 800 : 500}" fill="${night ? hue : scr}">2:14</text>`;
+      s += small + `<text x="148" y="312" text-anchor="middle" ${ff(f.micro)} font-size="9" letter-spacing="1.6" fill="${micro}">CARRIAGE OLED 128 × 32</text>`;
+      // 3 the engraved panel: knob scale, fader scale, play, the name
+      s += `<rect x="296" y="214" width="434" height="300" rx="12" fill="url(#tm${id})" stroke="${night ? "#1d1e21" : "#f2f4f6"}"/>`;
+      const kx = 400, ky = 330;
+      s += `<circle cx="${kx}" cy="${ky}" r="46" fill="${night ? "#1d1e21" : "#e3e6e9"}" stroke="${night ? "#2c2d31" : "#8a9097"}"/><line x1="${kx}" y1="${ky}" x2="${kx - 26}" y2="${ky + 26}" stroke="${hue}" stroke-width="3"/>`;
+      for (let k = 0; k <= 20; k++) { const t = Math.PI * (1.25 - 1.5 * k / 20); s += `<line x1="${kx + 52 * Math.cos(t)}" y1="${ky - 52 * Math.sin(t)}" x2="${kx + (k % 10 ? 57 : 61) * Math.cos(t)}" y2="${ky - (k % 10 ? 57 : 61) * Math.sin(t)}" stroke="${eng}" stroke-width="${k % 10 ? .9 : 1.6}"/>`; }
+      s += `<text x="${kx - 62}" y="${ky + 62}" ${ff(f.legend)} font-size="12" fill="${eng}">33⅓</text><text x="${kx}" y="${ky - 70}" text-anchor="middle" ${ff(f.legend)} font-size="12" fill="${eng}">45</text><text x="${kx + 46}" y="${ky + 62}" ${ff(f.legend)} font-size="12" fill="${eng}">78</text>`;
+      s += `<text x="${kx}" y="${ky + 96}" text-anchor="middle" ${ff(f.legend)} font-size="11" letter-spacing="2.4" fill="${eng}">SPEED</text>`;
+      s += `<rect x="534" y="246" width="6" height="190" rx="3" fill="#050506"/><rect x="522" y="300" width="30" height="40" rx="4" fill="${night ? "#2a2a2e" : "#f4f5f6"}" stroke="#6d7279"/>`;
+      [["0", 256], ["−10", 300], ["−20", 344], ["−40", 388], ["−∞", 430]].forEach(([t, y]) => { s += `<text x="512" y="${y + 4}" text-anchor="end" ${ff(f.legend)} font-size="10" fill="${eng}">${t}</text>`; });
+      s += `<text x="537" y="464" text-anchor="middle" ${ff(f.legend)} font-size="11" letter-spacing="2.4" fill="${eng}">VOLUME</text>`;
+      s += `<rect x="618" y="300" width="70" height="56" rx="6" fill="#ff7a2a" opacity="${night ? .4 : 1}"/><text x="653" y="382" text-anchor="middle" ${ff(f.legend)} font-size="11" letter-spacing="2.4" fill="${eng}">PLAY</text>`;
+      s += `<text x="316" y="246" ${ff(f.legend)} font-size="13" letter-spacing="3" fill="${eng}">LISTENING STATION</text><text x="712" y="246" text-anchor="end" ${ff(f.legend)} font-size="22" fill="${eng}">01</text>`;
+      s += `<text x="316" y="500" ${ff(f.micro)} font-size="7.5" letter-spacing="1" fill="${micro}">LS-01 · 0001 · 100–240 V 50/60 Hz 18 W</text>`;
+      // the family, named
+      s += `<text x="30" y="560" ${ff(f.legend)} font-size="13" letter-spacing="1.5" fill="${night ? "#55565c" : "#3e4045"}">ENGRAVING: ${f.legend.toUpperCase()}</text>`;
+      s += `<text x="30" y="584" ${ff(f.screen)} font-size="13" letter-spacing="1" fill="${night ? "#55565c" : "#3e4045"}">SCREENS: ${f.digits === "seg" ? "CUSTOM SEVEN-SEGMENT + " : ""}${f.screen.toUpperCase()}</text>`;
       return s;
     },
   };
@@ -1537,6 +1580,79 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       hue: "#ff8a3d", captions: ["Playing", "Track change"],
       panel(id, night, hue) { return R8.screen(id, night, hue, "dynamic"); },
     },
+    // ============================================================ round 9: typography
+    {
+      round: 9, id: "t-wide", n: "9A", name: "Space-age Wide",
+      panelOnly: true,
+      hook: "A wide, extended capital face for everything engraved, the 1970s space-age voice, paired with a calm technical monospace for every number and title on the screens.",
+      thesis: "Extended capitals are the period’s signature (Braun, Brionvega, the Apollo panels) and they engrave beautifully: wide letters stay legible at 2 mm cap height because their counters stay open. The screens need the opposite, a quiet monospace with tabular figures so the time never jitters as digits change.",
+      hero: "SPEED · 33⅓ · 45 · 78 engraved in wide capitals round the knob; the time on the strip in a crisp mono beside it.",
+      builds: "64 65 67 · Braun, Brionvega, Apollo DSKY (kept canon) · Michroma + Chivo Mono",
+      full: [
+        ["Engraved legends", "Michroma, caps, tracking +12 %, cap height 2.2 mm (controls), 1.4 mm (secondary); engraved 0.25 mm deep, filled mid-grey on light bodies, left unfilled on dark ones."],
+        ["Screen numerals", "Chivo Mono, weight 500, tabular figures; time at full slot height; remaining time at 60 %, 55 % grey."],
+        ["Screen text", "Chivo Mono caps, tracking +8 %, for title and artist; never more than one line."],
+        ["Micro type", "Michroma at 0.9 mm on the base plate: model, serial, mains."],
+        ["Risks", "Wide faces eat space; long titles must scroll."],
+      ],
+      hue: "#ff8a3d", captions: ["On the metal, daylight", "On the screens, Night"],
+      fonts: { legend: "Michroma", screen: "Chivo Mono", micro: "Michroma", digits: "font" },
+      panel(id, night, hue) { return TYPE.specimen(id, night, hue, this.fonts); },
+    },
+    {
+      round: 9, id: "t-swiss", n: "9B", name: "Swiss Precision",
+      panelOnly: true,
+      hook: "A neutral grotesque for the engraving, in the Swiss instrument tradition, with a refined mono for the screens. Nothing styled: the precision is the style.",
+      thesis: "Revox and Studer (kept canon) engraved in plain grotesques; the panel looks like a measuring instrument, not a product. A neutral face lets the machining speak. DM Mono on the screens has softened terminals that sit well with a grotesque and reads beautifully at small OLED sizes.",
+      hero: "A row of small, perfectly spaced grotesque capitals under the fader, aligned to the same grid as the screws.",
+      builds: "64 65 67 · Revox, Rams (kept canon) · Archivo + DM Mono",
+      full: [
+        ["Engraved legends", "Archivo, semibold caps, tracking +6 %, cap height 2.0 mm; engraved and filled."],
+        ["Screen numerals", "DM Mono 500, tabular; time at full height."],
+        ["Screen text", "DM Mono caps for titles; sentence case allowed for long titles."],
+        ["Micro type", "Archivo regular 0.9 mm."],
+        ["Risks", "Neutral can read as generic; it relies entirely on spacing and alignment being perfect."],
+      ],
+      hue: "#ffae42", captions: ["On the metal, daylight", "On the screens, Night"],
+      fonts: { legend: "Archivo", screen: "DM Mono", micro: "Archivo", digits: "font" },
+      panel(id, night, hue) { return TYPE.specimen(id, night, hue, this.fonts); },
+    },
+    {
+      round: 9, id: "t-dots", n: "9C", name: "Dot System",
+      panelOnly: true,
+      hook: "Every screen speaks in dots: a dot-matrix face drawn on the pixel grid, from the session strip to the carriage OLED, so the screens feel like one family of instruments. The metal is engraved in a technical mono.",
+      thesis: "The dot-matrix was the one screen idea that survived from the Plate, and your pixel-aligned rule makes it crisp on the 4K panel: whole-pixel dots, integer pitch. A dot face also reads at a distance because each dot is a bright point. IBM Plex Mono on the metal keeps the engraving technical and calm.",
+      hero: "The title arriving dot by dot on the strip, the same dots counting on the carriage.",
+      builds: "dot-matrix (kept) · pixel-aligned rule · 64 65 · Doto + IBM Plex Mono",
+      full: [
+        ["Engraved legends", "IBM Plex Mono medium caps, tracking +10 %, cap height 2.0 mm."],
+        ["Screen numerals", "Doto at weight 700, drawn on an integer dot pitch (whole device pixels on the TV)."],
+        ["Screen text", "Doto caps; one line, scrolls at 5 columns per second."],
+        ["Micro type", "IBM Plex Mono 0.9 mm."],
+        ["Risks", "Dots everywhere can feel retro-novelty; restraint in size and brightness keeps it precise."],
+      ],
+      hue: "#ff8a3d", captions: ["On the metal, daylight", "On the screens, Night"],
+      fonts: { legend: "IBM Plex Mono", screen: "Doto", micro: "IBM Plex Mono", digits: "font" },
+      panel(id, night, hue) { return TYPE.specimen(id, night, hue, this.fonts); },
+    },
+    {
+      round: 9, id: "t-segments", n: "9D", name: "Machined Segments",
+      panelOnly: true,
+      hook: "The time is drawn, not typeset: custom seven-segment numerals with ghost segments, slanted 6°, as if cut into the glass. Everything else is a wide technical mono, engraved and on screen.",
+      thesis: "You dropped the VFD window but kept the seven-segment idea, and the instrument panel kept ghost segments. A drawn numeral we own outright, tuned to the session strip’s height and the carriage OLED’s pixels, becomes the instrument’s signature. Martian Mono is wide and technical, so legends and titles share one voice.",
+      hero: "02:14 in slanted segments, faint 8s behind it, the colon pulsing once a second.",
+      builds: "seven-segment (kept) · K ghosts · 64 65 67 · custom numerals + Martian Mono",
+      full: [
+        ["Engraved legends", "Martian Mono, caps, width 112, tracking +6 %, cap height 2.0 mm."],
+        ["Screen numerals", "Custom seven-segment, 6° slant, segment thickness 16 % of height, ghosts at 12 % brightness."],
+        ["Screen text", "Martian Mono caps for title and artist."],
+        ["Micro type", "Martian Mono 0.9 mm."],
+        ["Risks", "Seven-segment shapes are a strong period signal; drawn badly they look like a cheap clock. The segment geometry must be designed, not borrowed."],
+      ],
+      hue: "#ff7a2a", captions: ["On the metal, daylight", "On the screens, Night"],
+      fonts: { legend: "Martian Mono", screen: "Martian Mono", micro: "Martian Mono", digits: "seg" },
+      panel(id, night, hue) { return TYPE.specimen(id, night, hue, this.fonts); },
+    },
   ];
 
   const ROUNDS = [
@@ -1548,6 +1664,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 6, title: "Controls, close up", note: "A fader, a knob, keys and a touch strip, down to scales, detents, knurls and engraving." },
     { n: 7, title: "Your keeps, put together", note: "Three complete turntables made only from what you kept. Each curates the controls: all four on one object would be the naive panel again." },
     { n: 8, title: "Converging on the cantilever; screens shaped for their content", note: "Three complete designs on your strongest note (the cantilever with X’s arm screen, the boom as a light rail, the session strip as standard), then four screens whose content is drawn for their shape, and one that rearranges itself by state." },
+    { n: 9, title: "Typography", note: "Four complete type systems, each set on the real parts: the session strip, the carriage OLED, the engraved panel and the micro type. Left: the metal in daylight. Right: the screens at Night." },
   ];
 
   function sketch(c, night) {
