@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–9</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–10</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -619,6 +619,55 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       s += `<text x="30" y="560" ${ff(f.legend)} font-size="13" letter-spacing="1.5" fill="${night ? "#55565c" : "#3e4045"}">ENGRAVING: ${f.legend.toUpperCase()}</text>`;
       s += `<text x="30" y="584" ${ff(f.screen)} font-size="13" letter-spacing="1" fill="${night ? "#55565c" : "#3e4045"}">SCREENS: ${f.digits === "seg" ? "CUSTOM SEVEN-SEGMENT + " : ""}${f.screen.toUpperCase()}</text>`;
       return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 10 helpers: the 8B object in a colourway, locked type
+  const DOTG = { "0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111", "3": "11111000100010000010000011000101110",
+    "4": "00010001100101010010111110001000010", "5": "11111100001111000001000011000101110", "6": "00110010001000011110100011000101110", "7": "11111000010001000100010000100001000",
+    "8": "01110100011000101110100011000101110", "9": "01110100011000101111000010001001100", "-": "00000000000000011111000000000000000", ":": "0010100", " ": "0000000" };
+  function dotFigs(str, x, y, p, on, ghost) {           // Rewind's 5x7 round-dot figures, ghosts showing
+    let s = "", cx = x;
+    for (const ch of str) {
+      const g = DOTG[ch] || DOTG[" "], cols = (ch === ":" || ch === " ") ? 1 : 5;
+      for (let r = 0; r < 7; r++) for (let q = 0; q < cols; q++) {
+        const lit = g[r * cols + q] === "1";
+        s += `<circle cx="${(cx + q * p + p / 2).toFixed(1)}" cy="${(y + r * p + p / 2).toFixed(1)}" r="${(p * .38).toFixed(2)}" fill="${lit ? on : ghost}"/>`;
+      }
+      cx += (cols + 1) * p;
+    }
+    return s;
+  }
+  const COL = {
+    object(id, night, c) {
+      const hue = c.light;
+      let s = slab(0, 0, 640, PH, 16, night ? c.nFrame : c.frame, night ? c.nChamfer : c.chamfer);
+      const [px, py] = P(18, 366);
+      s += `<rect x="${px}" y="${py}" width="604" height="348" rx="12" fill="${night ? c.nPlate : c.plate}" stroke="${night ? "#1e1e22" : c.plateEdge}" stroke-width="1.5"/>`;
+      s += ring(id, night, hue) + record(id, night, hue, true);
+      s += R8.boom(id, night, hue, REC.x + 186).replace(/<line[^>]*stroke-dasharray[^>]*\/>/, "");   // one moving element: no parked ghost
+      // the session strip with dot figures
+      const [sx, sy] = P(452, 52);
+      s += `<rect x="${sx}" y="${sy}" width="160" height="28" rx="5" fill="#050506"/>` + dotFigs("2:14", sx + 8, sy + 7, 2, night ? hue : "#f4f1ea", "#1a1a1d");
+      for (let i = 0; i < 20; i++) { const v = 1.5 + 6 * Math.abs(Math.sin(i * 0.41) * Math.cos(i * 0.17)); s += `<rect x="${sx + 62 + i * 4.6}" y="${sy + 14 - v}" width="2" height="${v * 2}" fill="${i < 11 ? hue : "#3f4045"}"/>`; }
+      // the control pocket: big dot time, fader, knurled knob, the accent key
+      const [qx, qy] = P(452, 352);
+      s += `<rect x="${qx}" y="${qy}" width="160" height="286" rx="10" fill="${night ? "#0c0c0e" : c.pocket}" stroke="${night ? "#1d1d20" : c.plateEdge}" stroke-width="1.4"/>`;
+      s += `<rect x="${qx + 12}" y="${qy + 12}" width="136" height="50" rx="4" fill="#050506"/>` + dotFigs("2:14", qx + 22, qy + 22, 4.2, night ? hue : "#f4f1ea", "#1c1c1f");
+      s += `<rect x="${qx + 24}" y="${qy + 82}" width="6" height="150" rx="3" fill="#050506"/><rect x="${qx + 15}" y="${qy + 120}" width="24" height="30" rx="3" fill="${night ? "#2a2a2e" : c.cap}" stroke="#6d7279"/>`;
+      s += `<circle cx="${qx + 104}" cy="${qy + 130}" r="26" fill="${night ? "#1d1d20" : c.knob}" stroke="${night ? "#333" : "#9aa0a7"}"/><line x1="${qx + 104}" y1="${qy + 130}" x2="${qx + 90}" y2="${qy + 144}" stroke="${c.accent}" stroke-width="2.4"/>`;
+      s += `<rect x="${qx + 84}" y="${qy + 206}" width="40" height="34" rx="5" fill="${c.accent}" opacity="${night ? .45 : 1}"/><circle cx="${qx + 104}" cy="${qy + 196}" r="3" fill="${hue}"/>`;
+      s += `<text x="${qx + 104}" y="${qy + 176}" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="6.5" letter-spacing="1" fill="${night ? "#3a3a3f" : c.engrave}">SPEED</text>`;
+      s += `<text x="${qx + 104}" y="${qy + 258}" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="6.5" letter-spacing="1" fill="${night ? "#3a3a3f" : c.engrave}">PLAY</text>`;
+      s += `<text x="${qx + 27}" y="${qy + 250}" text-anchor="middle" font-family="'Michroma', sans-serif" font-size="6.5" letter-spacing="1" fill="${night ? "#3a3a3f" : c.engrave}">VOL</text>`;
+      const [lx, ly] = P(28, 360);
+      s += `<text x="${lx}" y="${ly + 12}" font-family="'Michroma', sans-serif" font-size="8" letter-spacing="2" fill="${night ? "#2c2c30" : c.engrave}">LISTENING STATION</text>`;
+      s += screws([[10, 10], [630, 10], [10, 374], [630, 374], [160, 6], [320, 6], [480, 6], [160, 378], [320, 378], [480, 378]], night);
+      return s;
+    },
+    elev(c, y, night) {
+      let s = `<rect x="${OX + 18}" y="${y(14 + 34 + 1)}" width="604" height="2" fill="${night ? "#1a1a1d" : c.plate}"/>`;
+      return s + R8.elevBoom(y, night, 14 + 34);
     },
   };
 
@@ -1653,7 +1702,99 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       fonts: { legend: "Martian Mono", screen: "Martian Mono", micro: "Martian Mono", digits: "seg" },
       panel(id, night, hue) { return TYPE.specimen(id, night, hue, this.fonts); },
     },
+    // ============================================================ round 10: colour and editions
+    {
+      round: 10, id: "c-signal", n: "10A", name: "Signal",
+      hook: "Signal orange through the whole frame, a silver machined plate, graphite details, and the cover’s colour only in light. The orange is the object; the album is the light.",
+      thesis: "Your kept colour language says one bold colour through the body (APEER2, CMF Flip, Teenage Engineering) and one accent used once (Rams). Here the frame is the bold colour, so the accent moves to light: the ring, the boom glow and the lamp all take the cover’s colour, and the orange never competes with it because it is matte and the light is luminous.",
+      hero: "An orange instrument on a deep blue ground (a blue album), the ring glowing blue inside the orange frame.",
+      builds: "30 · APEER2, CMF Flip, Teenage Engineering (kept) · Rams accent rule",
+      full: [
+        ["Frame", "Anodised aluminium, Signal orange (approx. #E8692B), bead-blasted, chamfers polished bright."],
+        ["Plate", "Clear-anodised aluminium, fine bead blast, pockets with polished stepped edges."],
+        ["Details", "Graphite: screws, fader slot, display surrounds. Knob silver with an orange index line."],
+        ["Accent", "The Play key, in a deeper orange (approx. #FF7A2A), the only coloured part you touch."],
+        ["Light", "Ring, boom glow, lamp, dot screens: the cover’s dominant colour, saturation capped at 60 %."],
+        ["Ground", "Lit: a saturated ground from the cover; Night: black."],
+      ],
+      light: "#5aa0ff", colors: { frame: "#e8692b", chamfer: "#ffb58a", plate: "#c8ccd1", plateEdge: "#f2f4f6", pocket: "#2e3035", cap: "#e9e7e2", knob: "#eceef0", accent: "#ff7a2a", engrave: "#4d5056", nFrame: "#120d0b", nChamfer: "#3a2418", nPlate: "#121214" },
+      ground: "#1f3f7a", captions: ["Lit, on a blue cover’s ground", "Night, the cover’s blue in the light"],
+    },
+    {
+      round: 10, id: "c-cream", n: "10B", name: "Cream and Cover",
+      hook: "A warm cream body and a champagne plate, quiet enough that the cover’s colour can live in the layer of light round the edge and in the ring. The calm, domestic edition: kissa warmth, not studio.",
+      thesis: "The hi-fi bar mood you named as the closest family (JAÇ, MOGO): warm materials, paper light. Cream lets every album’s colour read true, because a warm neutral doesn’t fight any hue. The single accent is the cover’s colour itself, so the instrument changes character with the record.",
+      hero: "A cream instrument on a deep green ground, a green line of light round its edge, the ring green.",
+      builds: "colour studies: cream bodies with one saturated accent (kept) · JAÇ, MOGO (kept)",
+      full: [
+        ["Frame", "Cream powder-coat or ceramic-coated aluminium (approx. #EBE6DC), soft bead blast."],
+        ["Plate", "Champagne anodised (approx. #D8CCB4), polished pocket edges."],
+        ["Details", "Warm graphite screws, a brushed brass index on the knob."],
+        ["Accent", "The Play key in the cover’s colour (it changes per album)."],
+        ["Light", "The cover’s colour in the ring, the boom and the glowing edge layer."],
+        ["Ground", "Lit: the cover’s colour, deep; Night: black with the warm glow."],
+      ],
+      light: "#5fd38a", colors: { frame: "#ebe6dc", chamfer: "#ffffff", plate: "#d8ccb4", plateEdge: "#f4eee2", pocket: "#3a3530", cap: "#f2ede4", knob: "#efe8da", accent: "#5fd38a", engrave: "#6b5f50", nFrame: "#0e0d0c", nChamfer: "#26221d", nPlate: "#141210" },
+      ground: "#1c4a32", captions: ["Lit, on a green cover’s ground", "Night"],
+    },
+    {
+      round: 10, id: "c-graphite", n: "10C", name: "Graphite Machine",
+      hook: "Graphite frame, a smoked-titanium plate, white engraving: a machine on black where the only colour anywhere is the cover’s light. The darkest and most nocturnal edition.",
+      thesis: "Your kept NETIC and 2001 references: a dark object with one bright part. In Lit it reads as precise and serious; at Night it nearly disappears, leaving the ring, the boom and the screens as drawings in light. The white engraving keeps it legible in daylight.",
+      hero: "Night: a black object you can barely see, a ring and a short line of red light, red dots counting.",
+      builds: "NETIC, 2001 (kept) · machine on black (look round 2)",
+      full: [
+        ["Frame", "Graphite hard anodise (approx. #26282C), bead-blasted, chamfers left matte."],
+        ["Plate", "Smoked titanium PVD (approx. #3A3C41), fine brushing in one direction."],
+        ["Details", "Black screws, black fader slot; white-filled engraving."],
+        ["Accent", "The Play key in white; the cover’s colour lights it when playing."],
+        ["Light", "Only the cover’s colour: ring, boom, dots."],
+        ["Ground", "Lit: the cover’s colour, dark and saturated; Night: black."],
+      ],
+      light: "#ff4a3a", colors: { frame: "#26282c", chamfer: "#4a4e55", plate: "#3a3c41", plateEdge: "#5a5e66", pocket: "#18191c", cap: "#d7d9dc", knob: "#4a4d53", accent: "#f4f4f4", engrave: "#e8e8e8", nFrame: "#0a0a0b", nChamfer: "#1a1b1e", nPlate: "#0d0d0f" },
+      ground: "#5a1410", captions: ["Lit, on a red cover’s ground", "Night"],
+    },
+    {
+      round: 10, id: "c-editions", n: "10D", name: "Editions",
+      hook: "One form in your own colour studies’ pairings: Cobalt and white, Sage and cream, Dusty rose and silver, Teal and cream. Chosen in settings, like buying a colourway.",
+      thesis: "Your colour folder paired two colours per object (teal and cream, dusty rose and sage, cobalt and white) and the Nothing Phone kept one body in four colourways. Editions let the instrument suit the room and the season while staying one design. Shown here: Cobalt and white.",
+      hero: "A cobalt frame with a white plate on a warm amber ground (an amber album): two strong colours that agree.",
+      builds: "colour studies (kept) · Nothing Phone colourways (kept) · md editions (kept)",
+      full: [
+        ["Cobalt and white", "Frame cobalt anodise (approx. #2F55B8), plate white powder-coat, silver knob."],
+        ["Sage and cream", "Frame sage (approx. #8FA48A), plate cream."],
+        ["Dusty rose and silver", "Frame dusty rose (approx. #D7A3A0), plate clear silver."],
+        ["Teal and cream", "Frame teal (approx. #2F7C7A), plate cream."],
+        ["Accent and light", "Accent: the frame colour, deeper. Light: the cover’s colour."],
+        ["Risks", "Four editions are four material finishes to get right in the renderer."],
+      ],
+      light: "#ffb347", colors: { frame: "#2f55b8", chamfer: "#8fb0ff", plate: "#f2f1ee", plateEdge: "#ffffff", pocket: "#22305c", cap: "#f2f1ee", knob: "#e6e8ea", accent: "#1f3e94", engrave: "#55607a", nFrame: "#0b0e16", nChamfer: "#1d2742", nPlate: "#121318" },
+      ground: "#7a4a12", captions: ["Lit, Cobalt and white on an amber cover’s ground", "Night"],
+    },
+    {
+      round: 10, id: "c-chameleon", n: "10E", name: "Cover-tinted Body",
+      hook: "The body itself takes a quiet, desaturated tint of each album’s colour, easing over a few seconds at the track change. Every record dresses the instrument.",
+      thesis: "The boldest reading of ‘the cover’s colour’: not just light, but the material. Kept low in saturation (15–25 %) so it reads as a tinted metal, not a toy. It joins the per-song pressing: every song presses its own record and tints its own instrument.",
+      hero: "A track change: the body’s faint lilac drifts to a faint sea green over four seconds while the new record drops.",
+      builds: "per-song pressing · cover colour ground (kept) · tinted materials (kept)",
+      full: [
+        ["Frame", "A neutral pale base, tinted by the cover’s hue at 18 % saturation, 85 % value."],
+        ["Plate", "Clear silver, untinted, so the tint reads against it."],
+        ["Transition", "4 s ease at the track change, the same timing as the ground."],
+        ["Accent", "The Play key at the cover’s full colour."],
+        ["Risks", "A body that changes colour can feel unstable or gimmicky; it must be slow and subtle, and it must be possible to turn off."],
+        ["Test", "Ten album changes on the TV: does it feel alive or restless?"],
+      ],
+      light: "#c27cff", colors: { frame: "#d9d0e6", chamfer: "#ffffff", plate: "#c8ccd1", plateEdge: "#f2f4f6", pocket: "#2e2b35", cap: "#ece9f0", knob: "#eceef0", accent: "#a560f0", engrave: "#5c5468", nFrame: "#0e0d10", nChamfer: "#2a2630", nPlate: "#121214" },
+      ground: "#3a1d5a", captions: ["Lit, a violet cover tints the body", "Night"],
+    },
   ];
+  // round 10 colourways draw the 8B object through COL
+  CONCEPTS.filter(c => c.colors).forEach(c => {
+    Object.assign(c, { hue: c.light, feet: 14, height: 34, erad: 6, side: c.colors.frame, nightBody: c.colors.nFrame, chamfer: c.colors.chamfer, nightEdge: c.colors.nChamfer });
+    c.plan = function (id, night) { return COL.object(id, night, { ...this.colors, light: this.light }); };
+    c.elev = function (y, night) { return COL.elev(this.colors, y, night); };
+  });
 
   const ROUNDS = [
     { n: 1, title: "Three architectures", note: "Bridge, Lid and Light Rail: three ways to carry a linear arm over the record." },
@@ -1665,12 +1806,13 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 7, title: "Your keeps, put together", note: "Three complete turntables made only from what you kept. Each curates the controls: all four on one object would be the naive panel again." },
     { n: 8, title: "Converging on the cantilever; screens shaped for their content", note: "Three complete designs on your strongest note (the cantilever with X’s arm screen, the boom as a light rail, the session strip as standard), then four screens whose content is drawn for their shape, and one that rearranges itself by state." },
     { n: 9, title: "Typography", note: "Four complete type systems, each set on the real parts: the session strip, the carriage OLED, the engraved panel and the micro type. Left: the metal in daylight. Right: the screens at Night." },
+    { n: 10, title: "Colour and editions", note: "Five colour systems on 8B’s object with one moving element, in the locked type (Michroma engraving, dot figures). Lit sits on a ground taken from the album’s colour, as your staging rule says; the light always carries the cover’s colour." },
   ];
 
   function sketch(c, night) {
     const id = c.id + (night ? "n" : "l");
     const hue = c.hue;
-    const bg = night ? "#060607" : "#cfcbc3";
+    const bg = night ? "#060607" : (c.ground || "#cfcbc3");
     return `<svg viewBox="0 0 ${W} 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(c.name)}, ${night ? "Night" : "Lit"}: top view over a front elevation">
       ${defs(id, night, hue)}<rect width="${W}" height="610" fill="${bg}"/>
       ${c.panelOnly ? c.panel(id, night, hue) : `<g>${c.plan(id, night, hue)}</g><g>${elevation(c, night)}</g>`}

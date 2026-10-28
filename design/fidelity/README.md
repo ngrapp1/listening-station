@@ -117,3 +117,11 @@ alternatives... Refer to the Universal Media Player Rewind".
 **Locked: typography (owner chose 9A + 9C, 28 Oct).** Engraving and printed legends: Michroma (9A). Screens: Doto 800
 for letters; figures and symbols from Rewind's 5x7 round-dot set with ghost dots (`dot_glyphs.json`, the same set as
 Rewind's Readout); pixel-aligned dot pitch. A quiet mono (Chivo Mono) only where dots get too small.
+
+## Concept round 10: colour and editions (28 October 2026, same board)
+
+On 8B's object with one moving element (no parked boom drawn), locked type, Lit on a cover-colour ground:
+10A Signal (orange frame, silver plate, cover colour only in light), 10B Cream and Cover (cream, champagne plate, accent
+= the cover's colour), 10C Graphite Machine (graphite, smoked titanium, white engraving), 10D Editions (Cobalt and white,
+Sage and cream, Dusty rose and silver, Teal and cream), 10E Cover-tinted Body (the body takes a desaturated tint of each
+album, eased over 4 s).
