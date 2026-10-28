@@ -133,3 +133,7 @@ cover hue capped 60 %, energy 0.6, specular 3.0), 11B Window Daylight, 11C Rakin
 (emissive surfaces only, no point lights), 11E Light from Within (a lantern: layer, cutaway, tower window), 11F Rim
 Light. Transition: 11G Dusk (4 s: keys 0-1.5 s, lamp warms and dims 0.5-3 s, layer and ring rise 1-3.5 s, screens
 2.5-4 s; reverse for Night to Lit).
+
+**Round 10-11 verdicts (owner, 28 Oct 17:30-17:36):** colour keep 10A Signal, 10D Editions, 10E Cover-tinted Body;
+drop 10B Cream, 10C Graphite. Lighting: keep all of 11A-11G. Reading: the Lit rigs (lamp, window, raking) and Night
+designs (layer, within, rim) become selectable light presets, with the 4 s dusk between Lit and Night.
