@@ -189,3 +189,16 @@ spaces on the object to make it feel like there are certifications and things li
 quality standards, precision standards, audio standards, speeds, connections, resolutions, etc. Information all over."
 Follow-up answers: fasteners (13A with 13B) and edges (both dropped) explored in round 15; keep 14A, 14B, 14G;
 engraving method left open; round 15 = the markings system plus edges and fasteners.
+
+## Concept round 15: markings, fasteners and edges (28 October 2026, same board)
+
+Markings, all true for this system: 15A Information Map (13 zones, one kind of fact per zone, Michroma at four sizes:
+6, 3.2, 2.2, 1.4 mm), 15B Spec Column (left margin spine: 33⅓ · 45 RPM, W&F DIN 45507, RIAA, 44.1 kHz / 24-bit,
+3840 × 2160 · 144 Hz, PQ 1500; display values read live), 15C Standards Row (back margin; our own marks naming real
+standards: RIAA, IEC 60098, DIN 45500, ISO 2768-f, ISO 7599, BT.2100), 15D Strobe and Scales (platter strobe locked to
+the refresh: dots = Hz × 60 / rpm, 216 and 160 at 120 Hz, moire risk to be flicker-checked; tower cue ring 0-30 s; boom
+mm scale), 15E Machinist's Marks (datums A and B, ISO 1302 Ra, GD&T frames at the tower), 15F The Signal Chain (side
+face, live values, no invented ports), 15G Test Record and Torque Seal (underside plate with self-measured speed and
+W&F; one torque-sealed screw). Fasteners: 15H Torx Frame, Clean Plate; 15I Only Where Hands Go (sides and underside);
+15J Screws as Information (rings, sequence, 0.6 N·m). Edges: 15K Crisp Break (0.3), 15L Anodised Chamfer (1.2), 15M
+Machined Shoulder (0.8 × 0.8 step).

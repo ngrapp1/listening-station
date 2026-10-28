@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–14</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–15</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -929,6 +929,35 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       s += T14.tile(p, id, X(0), Y(r4), (2 * cw + g) * k, 286 - r4 - m > 0 ? (286 - r4 - m) * k : 60 * k, { k: k * .9, led: "on", icon: "sun" });
       s += T14.fader(p, id, X(0) + 22 * k, Y(r4 + (286 - r4 - m) / 2), (2 * cw + g - 44) * k, o.dusk ?? .3, k * .62);
       s += T14.icon("moon", X(0) + (2 * cw + g - 11) * k, Y(286 - m - 11), 9 * k * .9, p.ink);
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 15 helpers: markings, fasteners, edges
+  const M15 = {
+    // a line of Michroma: engraved or printed legend
+    m(x, y, t, fs, col = "#fff", a = "start", rot = 0, ls = .12) {
+      return `<text x="${x}" y="${y}" text-anchor="${a}" font-family="'Michroma', sans-serif" font-size="${fs}" letter-spacing="${fs * ls}" fill="${col}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ""}>${t}</text>`;
+    },
+    // a compliance-style mark of our own drawing: outlined box, big code, small caption
+    badge(x, y, w, h, code, sub, col = "#fff") {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * .12}" fill="none" stroke="${col}" stroke-width="${Math.max(1, h * .03)}"/>` + M15.m(x + w / 2, y + h * .52, code, Math.min(h * .26, w * .8 / (code.length * .98)), col, "middle") + M15.m(x + w / 2, y + h * .82, sub, Math.min(h * .11, w * .82 / (sub.length * .98)), col, "middle");
+    },
+    // the frame corner macro in a palette, with edge, gap and screw options
+    corner(p, id, o = {}) {
+      const x = 70, y = 70;
+      let s = `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="${p.base}"/>`;
+      if (o.edge === "chamfer") s += `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="${p.hi}" opacity=".45"/><rect x="${x + 12}" y="${y + 12}" width="976" height="876" rx="98" fill="${p.base}"/>`;
+      if (o.edge === "crisp") s += `<rect x="${x + .5}" y="${y + .5}" width="999" height="899" rx="110" fill="none" stroke="${p.hi}" stroke-opacity=".55" stroke-width="2.5"/>`;
+      if (o.edge === "shoulder") s += `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="${p.lo}"/><rect x="${x + 9}" y="${y + 9}" width="982" height="882" rx="101" fill="${p.base}"/><rect x="${x + 9}" y="${y + 9}" width="982" height="882" rx="101" fill="none" stroke="${p.hi}" stroke-opacity=".5" stroke-width="2"/>`;
+      s += `<rect x="${x}" y="${y}" width="1000" height="900" rx="110" fill="#fff" filter="url(#bead${id})" opacity=".4"/>`;
+      const px = x + 190, py = y + 190;
+      if (o.gap !== false) s += `<rect x="${px - 5}" y="${py - 5}" width="900" height="900" rx="46" fill="${p.seam}"/>`;
+      s += `<rect x="${px}" y="${py}" width="900" height="900" rx="40" fill="${p.tile}"/><rect x="${px}" y="${py}" width="900" height="900" rx="40" fill="#fff" filter="url(#bead${id})" opacity=".25"/>`;
+      for (const [sx, sy, n] of o.screws || []) {
+        s += DET.screw(id, sx, sy, 30, 15);
+        if (o.torque) s += `<circle cx="${sx}" cy="${sy}" r="46" fill="none" stroke="#fff" stroke-width="1.4"/>` + M15.m(sx + 56, sy - 4, `${n}`, 20, "#fff") + M15.m(sx + 56, sy + 18, "0.6 N·M", 10, "#fff");
+      }
       return s;
     },
   };
@@ -2976,6 +3005,359 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s + T14.pocket(p, id, qx, qy, 1);
       },
     },
+    // ============================================================ round 15: markings, fasteners, edges
+    {
+      round: 15, id: "k-map", n: "15A", name: "Information Map",
+      panelOnly: true,
+      hook: "Every surface gets a job: the object as a field of precise information. Thirteen zones, each with one kind of marking at one size: specs down the left margin, standards across the back, the status rail on the right, wordmark and grille at the front, scales on the moving parts, the signal chain on the side, the test record underneath.",
+      thesis: "Your note asked for information all over. The danger is clutter; the answer is a system: each zone carries one kind of fact at one type size, and everything is true (real speeds, real standards, the real display and audio chain). Dense but ordered information is what makes test equipment and aerospace parts beautiful.",
+      hero: "Leaning in on the hero view and finding something true written on every edge.",
+      builds: "13I note (information all over) · 14I rail · 14J wordmark and grille · 14G label and run-out · ref 5700450c #13",
+      full: [
+        ["1 Front face", "Maker's line: LISTENING STATION · {EDITION} · No. {serial} (13I)."],
+        ["2 Front margin", "Wordmark and glowing grille (14J)."],
+        ["3 Right margin", "Status rail (14I)."],
+        ["4 Left margin", "Spec column (15B)."],
+        ["5 Back margin", "Standards row (15C)."],
+        ["6-8 Moving parts", "Platter strobe, tower cue ring, boom scale (15D)."],
+        ["9 Record", "Label and run-out (14G)."],
+        ["10 Corners", "Machinist's marks (15E)."],
+        ["11 Side face", "The signal chain (15F)."],
+        ["12 Underside", "Test record and serial plate (15G)."],
+        ["13 Screws", "Torque and sequence (15J), if fasteners show."],
+        ["Type", "Michroma throughout; four sizes only: 6, 3.2, 2.2 and 1.4 mm cap height."],
+      ],
+      hue: "#ff7a2a", captions: ["Plan: the thirteen zones", "Hero: density on the edges"],
+      panel(id, night) {
+        const p = MONO, c = { frame: p.base, chamfer: p.hi, plate: p.tile, plateEdge: p.hi, pocket: p.seam, cap: p.tile, knob: p.tile, accent: p.red, engrave: "#ffffff", nFrame: "#0e0d0c", nChamfer: "#26221d", nPlate: "#141210", light: "#5aa0ff" };
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const sc = .7, [ax, ay] = P(0, 384), tx = 22 - ax * sc, ty = 70 - ay * sc;
+          s += `<g transform="translate(${tx},${ty}) scale(${sc})">` + COL.object(id, false, c);
+          const [qx, qy] = P(452, 352); s += T14.pocket(p, id, qx, qy, 1);
+          [[500, -14, 1], [110, 9, 2], [631, 230, 3], [9, 230, 4], [300, 375, 5], [96, 304, 6], [391, 196, 7], [320, 196, 8], [205, 196, 9], [12, 372, 10], [650, 120, 11], [580, -14, 12], [160, 6, 13]].forEach(([u, v, n]) => {
+            const [a, b] = P(u, v);
+            s += `<circle cx="${a}" cy="${b}" r="17" fill="#fff" stroke="#000" stroke-width="2"/>` + `<text x="${a}" y="${b + 7}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="20" fill="#111">${n}</text>`;
+          });
+          s += `</g>`;
+          const L = ["FRONT FACE · MAKER", "FRONT · WORDMARK, GRILLE", "RIGHT · STATUS RAIL", "LEFT · SPEC COLUMN", "BACK · STANDARDS", "PLATTER · STROBE", "TOWER · CUE RING", "BOOM · SCALE", "RECORD · LABEL, RUN-OUT", "CORNERS · DATUMS, Ra", "SIDE · SIGNAL CHAIN", "UNDERSIDE · TEST RECORD", "SCREWS · TORQUE"];
+          L.forEach((t, i) => { s += DET.t(500, 92 + i * 38, `${i + 1}`, "start", "#ff7a2a", 15) + DET.t(528, 92 + i * 38, t, "start", "#e8e4dc", 13); });
+          return s;
+        }
+        s = T14.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        const over = (m, sc) => {
+          let o = "";
+          for (let i = 0; i < 5; i++) { const [a, b] = m(4 + i * 3, 60, 34), [c2, d] = m(4 + i * 3, 330 - i * 30, 34); o += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="#fff" stroke-width="${i === 0 ? 1.6 : .8}" opacity=".85"/>`; }
+          for (let i = 0; i < 6; i++) { const [a, b] = m(60 + i * 60, 372, 34); o += `<rect x="${a}" y="${b - 3}" width="${30 * sc}" height="6" fill="none" stroke="#fff" stroke-width=".8"/>`; }
+          const [fa, fb] = m(620, 0, 17); o += `<line x1="${fa - 150 * sc}" y1="${fb}" x2="${fa}" y2="${fb}" stroke="#fff" stroke-width="1.4"/>`;
+          for (let i = 0; i < 3; i++) { const [a, b] = m(640, 60 + i * 8, 24 - i * 6), [c2, d] = m(640, 300, 24 - i * 6); o += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="#fff" stroke-width=".9" opacity=".8"/>`; }
+          return o;
+        };
+        s += DET.obl({ id, x: 60, y: 480, sc: .78, over });
+        return s + DET.lead(70, 420, 90, 560, "SPEC COLUMN") + DET.lead(300, 210, 320, 120, "STANDARDS ROW") + DET.lead(500, 474, 470, 560, "MAKER'S LINE") + DET.lead(640, 400, 620, 540, "SIGNAL CHAIN");
+      },
+    },
+    {
+      round: 15, id: "k-specs", n: "15B", name: "Spec Column",
+      panelOnly: true,
+      hook: "Down the left frame margin, turned 90° like the spine of a book, a column of true specifications: speeds, wow and flutter, the RIAA curve, the audio format, the display mode and peak brightness. One bold line, then fine lines in descending importance.",
+      thesis: "Specs printed on the object are the honest boast of hi-fi and test gear. Every number here is real for this system: the Windows output is 44.1 kHz / 24-bit, the TV runs 3840 × 2160 at up to 144 Hz with a measured 1500-nit peak in PQ. The column gives the left margin the same weight as the rail on the right.",
+      hero: "A spine of fine white type along the left edge, readable only when you lean in.",
+      builds: "13I note · display-fidelity (4K, 144 Hz, 1499-nit peak measured) · CLAUDE.md output 44.1 kHz / 24-bit · RIAA · DIN 45507",
+      full: [
+        ["Line 1", "33⅓ · 45 RPM, 3.2 mm caps."],
+        ["Lines 2-6", "W&F ≤ 0.05 % WRMS (DIN 45507) · RIAA ±0.2 dB, 20 Hz–20 kHz · 44.1 kHz · 24 BIT · 3840 × 2160 · 144 HZ · PQ · 1500 CD/M²; 1.4 mm caps."],
+        ["Method", "Pad-printed white for the fine lines (engraving can't hold 1.4 mm cleanly); line 1 engraved and filled."],
+        ["Live", "The display values are read from the system at start-up, so the column tells the truth on any TV."],
+      ],
+      hue: "#ff7a2a", captions: ["The column, turned to read (about ×4)", "Where it sits: the left margin"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const lines = ["W&F ≤ 0.05 % WRMS · DIN 45507", "RIAA ±0.2 DB · 20 HZ – 20 KHZ", "44.1 KHZ · 24 BIT", "3840 × 2160 · 144 HZ", "PQ · 1500 CD/M²"];
+        if (!night) {
+          s += `<rect x="20" y="140" width="720" height="300" rx="10" fill="${MONO.base}"/><rect x="20" y="140" width="720" height="300" fill="#fff" filter="url(#bead${id})" opacity=".35"/>`;
+          s += M15.m(50, 210, "33⅓ · 45 RPM", 40);
+          lines.forEach((t, i) => { s += M15.m(52, 262 + i * 36, t, 17); });
+          return s + LIT.note("ONE BOLD LINE, FIVE FINE LINES · ALL TRUE FOR THIS SYSTEM", true);
+        }
+        s += `<rect x="40" y="20" width="420" height="570" fill="${MONO.base}"/><rect x="100" y="60" width="360" height="530" rx="12" fill="${MONO.tile}"/>`;
+        s += M15.m(78, 560, "33⅓ · 45 RPM", 14, "#fff", "start", -90);
+        s += M15.m(92, 560, lines.join("   ·   "), 5.4, "#fff", "start", -90);
+        return s + DET.lead(80, 300, 520, 300, "SPINE, READS UPWARD") + DET.dim(40, 10, 100, 10, "18 MM", -12);
+      },
+    },
+    {
+      round: 15, id: "k-standards", n: "15C", name: "Standards Row",
+      panelOnly: true,
+      hook: "Across the back margin, a row of compliance-style marks, each a small outlined box with a code and a caption, naming the real standards the instrument follows: RIAA, IEC 60098, DIN 45500, ISO 2768-f, ISO 7599, BT.2100 PQ.",
+      thesis: "This is the 'certifications' you asked for, made honest: every code is a real standard that genuinely applies (the RIAA curve every record is cut to, the IEC disc standard, the classic DIN hi-fi minimum, the ISO tolerance and anodising standards, the ITU HDR system). The marks are our own drawing, not anyone's logo, so they read as engineering, not as branding.",
+      hero: "A neat row of six small white boxes along the back edge, like the marks on a lab instrument.",
+      builds: "13I note · authentic-detail (real standards only) · 14K monochrome (white ink)",
+      full: [
+        ["RIAA", "Record equalisation curve (1954), used for every LP cut."],
+        ["IEC 60098", "Analogue audio disc records and reproducing equipment."],
+        ["DIN 45500", "The German hi-fi minimum performance standard."],
+        ["ISO 2768-f", "General machining tolerances, fine class."],
+        ["ISO 7599", "Anodic oxidation of aluminium (the anodised finish)."],
+        ["BT.2100", "ITU-R HDR television, the PQ curve the TV runs."],
+        ["Size", "Each box 14 × 9 mm, 0.2 mm line, 2 mm gaps; pad-printed white."],
+      ],
+      hue: "#ff7a2a", captions: ["The marks (about ×5)", "Where they sit: the back margin"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const B = [["RIAA", "EQ · 1954"], ["IEC 60098", "DISC REPRODUCTION"], ["DIN 45500", "HI-FI"], ["ISO 2768-F", "TOLERANCES"], ["ISO 7599", "ANODISED AL"], ["BT.2100", "PQ · HDR"]];
+        if (!night) {
+          s += `<rect x="20" y="130" width="720" height="350" rx="10" fill="${MONO.base}"/><rect x="20" y="130" width="720" height="350" fill="#fff" filter="url(#bead${id})" opacity=".35"/>`;
+          B.forEach(([a, b], i) => { s += M15.badge(50 + (i % 3) * 228, 160 + Math.floor(i / 3) * 160, 210, 130, a, b); });
+          return s + LIT.note("REAL STANDARDS ONLY · OUR OWN MARKS, NO LOGOS", true);
+        }
+        s += `<rect x="0" y="200" width="760" height="200" fill="${MONO.base}"/><rect x="0" y="290" width="760" height="110" fill="${MONO.tile}"/>`;
+        B.forEach(([a, b], i) => { s += M15.badge(110 + i * 92, 226, 84, 54, a, b); });
+        return s + DET.dim(110, 190, 194, 190, "14 MM") + DET.lead(380, 300, 380, 470, "PLATE BELOW");
+      },
+    },
+    {
+      round: 15, id: "k-strobe", n: "15D", name: "Strobe and Scales",
+      panelOnly: true,
+      hook: "The moving parts carry measuring marks: a strobe ring of fine dots round the platter edge (two rows, for 33⅓ and 45), a cue ring of seconds round the tower (one turn is 30 s), and a millimetre scale along the boom.",
+      thesis: "Strobe markings are the most authentic marking a turntable has: rows of bars that appear to stand still when the speed is exact. On a TV the 'lamp' is the display refresh: at 120 Hz, 216 dots stand still at 33⅓ and 160 at 45. That makes the strobe a live proof that the motion is locked to the frame rate. The cue ring and boom scale make the moving parts readable instruments.",
+      hero: "The platter's dot ring holding perfectly still at 120 Hz while the record turns.",
+      builds: "Technics-style strobe (authentic: bars = 2 × mains Hz × 60 / rpm) · 14H tower cues (one turn = 30 s) · 14H boom",
+      full: [
+        ["Strobe", "Two rows on the platter's side: 216 dots (33⅓ at 120 Hz) and 160 dots (45 at 120 Hz); row labels engraved."],
+        ["Rule", "Dots per row = refresh × 60 / rpm; at 144 Hz the rows are 259 and 192 and still stand still at that rate."],
+        ["Risk", "A fine periodic pattern can alias into moire on the TV; dot size and spacing get a burst flicker check before keeping (no-artifacts)."],
+        ["Cue ring", "Tower top ring: ticks every second, numbers every 5 s, 0–30."],
+        ["Boom", "Ticks every 5 mm, numbers every 50, 0–250, along the boom's top face."],
+      ],
+      hue: "#ff7a2a", captions: ["Platter edge strobe (about ×6)", "Cue ring and boom scale (about ×3)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="0" y="170" width="760" height="260" fill="#b9bec5"/><rect x="0" y="170" width="760" height="10" fill="#e8ecef"/>`;
+          for (let i = 0; i < 64; i++) s += `<circle cx="${8 + i * 12}" cy="250" r="3.6" fill="#1a1b1f"/>`;
+          for (let i = 0; i < 47; i++) s += `<circle cx="${8 + i * 16.3}" cy="340" r="4.6" fill="#1a1b1f"/>`;
+          s += M15.m(20, 222, "33⅓ · 120 HZ · 216", 13, "#1a1b1f") + M15.m(20, 312, "45 · 120 HZ · 160", 13, "#1a1b1f");
+          return s + `<rect x="0" y="430" width="760" height="40" fill="#0b0b0c"/>` + DET.t(20, 500, "RECORD ABOVE · PLATTER SIDE SHOWN FLAT", "start", "#9a968e", 13) + LIT.note("DOTS STAND STILL WHEN THE SPEED IS LOCKED TO THE FRAME RATE", true);
+        }
+        const cx = 560, cy = 300, R = 150;
+        s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${MONO.tile}"/>`;
+        for (let i = 0; i < 30; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 30, l = i % 5 ? 10 : 20; s += `<line x1="${cx + (R - 4) * Math.cos(a)}" y1="${cy + (R - 4) * Math.sin(a)}" x2="${cx + (R - 4 - l) * Math.cos(a)}" y2="${cy + (R - 4 - l) * Math.sin(a)}" stroke="#fff" stroke-width="${i % 5 ? 1.2 : 2}"/>`; if (!(i % 5)) s += M15.m(cx + (R - 42) * Math.cos(a), cy + (R - 42) * Math.sin(a) + 5, `${i}`, 13, "#fff", "middle"); }
+        s += `<circle cx="${cx}" cy="${cy}" r="${R - 70}" fill="${MONO.lo}"/>` + M15.m(cx, cy + 5, "SEC", 12, "#fff", "middle");
+        s += `<rect x="20" y="${cy - 22}" width="${cx - R - 20}" height="44" fill="${MONO.tile}"/>`;
+        for (let i = 0; i <= 50; i++) { const x = 30 + i * 7, l = i % 10 ? 8 : 16; s += `<line x1="${x}" y1="${cy - 22}" x2="${x}" y2="${cy - 22 + l}" stroke="#fff" stroke-width="${i % 10 ? 1 : 1.6}"/>`; if (!(i % 10)) s += M15.m(x, cy + 14, `${i * 5}`, 10, "#fff", "middle"); }
+        return s + DET.lead(cx, cy - R, 520, 80, "CUE RING · ONE TURN = 30 S") + DET.lead(120, cy - 22, 120, 120, "BOOM SCALE · MM");
+      },
+    },
+    {
+      round: 15, id: "k-gdt", n: "15E", name: "Machinist's Marks",
+      panelOnly: true,
+      hook: "Small engineering-drawing marks engraved where a machinist would put them: datum triangles A and B at two corners, surface-finish symbols with their Ra values, and a feature-control frame at the tower base calling its flatness and runout.",
+      thesis: "Drawing callouts on the part itself say that this object was specified to the hundredth, which is the precision your note asks for. They are real GD&T symbols with plausible values, placed only on datums and critical features, so they read as a technical grammar, not decoration.",
+      hero: "At the corner, a tiny triangle labelled A and a surface mark reading Ra 0.8.",
+      builds: "13I note (precision standards) · ISO 1101 GD&T, ISO 1302 surface texture (real) · 15C ISO 2768-f",
+      full: [
+        ["Datums", "Filled triangles, 2 mm, labelled A (back-left corner) and B (front-right), engraved and filled."],
+        ["Surface", "ISO 1302 tick symbol with Ra 0.8 on the frame, Ra 0.4 on the plate."],
+        ["Tower", "Feature-control frames: flatness 0.01; circular runout 0.02 to A."],
+        ["Size", "2.2 mm caps; engraved 0.1 mm, white fill."],
+      ],
+      hue: "#ff7a2a", captions: ["Frame corner (about ×8)", "Tower base (about ×6)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += M15.corner(MONO, id, { edge: "crisp" });
+          s += `<polygon points="150,150 190,150 170,120" fill="#fff"/><line x1="170" y1="150" x2="170" y2="176" stroke="#fff" stroke-width="2"/><rect x="152" y="176" width="36" height="34" fill="none" stroke="#fff" stroke-width="2"/>` + M15.m(170, 201, "A", 20, "#fff", "middle");
+          s += `<path d="M380,140 L392,170 L420,110 H470" fill="none" stroke="#fff" stroke-width="2.4"/>` + M15.m(400, 102, "RA 0.8", 18);
+          s += M15.m(500, 360, "RA 0.4", 18, "#4a1a06") + `<path d="M470,368 L480,392 L502,346" fill="none" stroke="#4a1a06" stroke-width="2.4" transform="translate(-40,10)"/>`;
+          return s + LIT.note("DATUM A AND THE SURFACE FINISH, AT THE CORNER", true);
+        }
+        s += `<circle cx="380" cy="420" r="260" fill="${MONO.base}"/><circle cx="380" cy="420" r="150" fill="url(#scr${id})"/>`;
+        const fcf = (x, y, cells) => { let o = "", cx = x; cells.forEach(([t, w]) => { o += `<rect x="${cx}" y="${y}" width="${w}" height="44" fill="none" stroke="#fff" stroke-width="2"/>` + M15.m(cx + w / 2, y + 30, t, 16, "#fff", "middle"); cx += w; }); return o; };
+        s += fcf(170, 120, [["▱", 54], ["0.01", 110]]) + fcf(170, 180, [["↗", 54], ["0.02", 110], ["A", 54]]);
+        return s + DET.lead(334, 164, 380, 290, "") + DET.t(450, 150, "FLATNESS 0.01", "start", "#e8e4dc", 15) + DET.t(450, 210, "RUNOUT 0.02 TO A", "start", "#e8e4dc", 15);
+      },
+    },
+    {
+      round: 15, id: "k-chain", n: "15F", name: "The Signal Chain",
+      panelOnly: true,
+      hook: "On the right side face, where the hero camera sees it, a one-line engraved diagram of the real signal chain: SOURCE → 44.1 kHz / 24-bit → STATION → HDMI 2.1 → 3840 × 2160 · 144 Hz · PQ. It is the instrument's 'connections' panel, without inventing ports it does not have.",
+      thesis: "A virtual turntable has no sockets, and drawing fake ones would be invented parts. What it does have is a real chain from the PC's audio to the TV's HDR panel, and engraving that chain is both true and the kind of connection information your note asked for. The values are read live, so the diagram is always right.",
+      hero: "In the hero view, a fine line of type and arrows running along the side face.",
+      builds: "13I note (connections, resolutions) · authentic-detail (no invented ports) · 15B live values",
+      full: [
+        ["Text", "SOURCE → 44.1 KHZ · 24 BIT → STATION → HDMI 2.1 → 3840 × 2160 · 144 HZ · PQ 1500"],
+        ["Place", "Right side face, vertically centred, starting 20 mm from the front."],
+        ["Method", "Laser-etched, white, 1.4 mm caps; arrows as 0.2 mm lines."],
+        ["Live", "Sample rate, resolution, refresh and HDR state come from the system at start-up."],
+      ],
+      hue: "#ff7a2a", captions: ["The side face (about ×3)", "Hero: where it sits"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="0" y="230" width="760" height="110" fill="${MONO.lo}"/><rect x="0" y="230" width="760" height="110" fill="#fff" filter="url(#bead${id})" opacity=".3"/>`;
+          const parts = ["SOURCE", "44.1 KHZ · 24 BIT", "STATION", "HDMI 2.1", "3840 × 2160 · 144 HZ · PQ"];
+          let x = 30, y = 276;
+          parts.forEach((t, i) => { if (i === 3) { x = 30; y = 318; } s += M15.m(x, y, t, 15); x += t.length * 13 + 12; if (i < parts.length - 1) { s += `<line x1="${x}" y1="${y - 5}" x2="${x + 22}" y2="${y - 5}" stroke="#fff" stroke-width="1.6"/><polygon points="${x + 22},${y - 10} ${x + 32},${y - 5} ${x + 22},${y}" fill="#fff"/>`; x += 46; } });
+          return s + LIT.note("THE REAL CHAIN, READ LIVE · NO INVENTED PORTS", true);
+        }
+        s = T14.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        const over = (m) => { const [a, b] = m(640, 30, 17), [c2, d] = m(640, 340, 17); return `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="#fff" stroke-width="1.2" stroke-dasharray="10 3 2 3"/>`; };
+        return s + DET.obl({ id, x: 60, y: 480, sc: .78, over }) + DET.lead(640, 400, 620, 540, "SIGNAL CHAIN ON THE SIDE FACE");
+      },
+    },
+    {
+      round: 15, id: "k-qc", n: "15G", name: "Test Record and Torque Seal",
+      panelOnly: true,
+      hook: "Underneath, a printed plate with the instrument's own test record (model, serial, edition, date, measured speed error, wow and flutter, inspector), and on one screw head a stripe of torque-seal paint across screw and frame, the mark that says it was tightened and checked.",
+      thesis: "Inspection records and torque seal are the marks of a thing that was built and checked by people, the opposite of a rendered object. The measured values can be real: the station measures its own speed against the frame clock and writes the error into the plate at first start.",
+      hero: "In the hero view, one screw with a short orange stripe across it, the only sign the plate underneath exists.",
+      builds: "13I note (quality standards) · 13G underside · 15J screws · motion timing (frame clock)",
+      full: [
+        ["Plate", "Underside, 80 × 50 mm: LISTENING STATION · LS-1 / SERIAL 0001 · SIGNAL / TESTED 28.10.2026 / SPEED 33.33 RPM +0.02 % / W&F 0.03 % WRMS / INSPECTOR 07; QC circle stamp."],
+        ["Measured", "Speed error and W&F measured by the station itself over the first minute, then fixed."],
+        ["Torque seal", "One frame screw (back-left) with a 2 mm stripe of paint, in the accent colour, across head and frame."],
+      ],
+      hue: "#ff7a2a", captions: ["The plate underneath (about ×5)", "Torque seal (about ×10)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          s += `<rect x="60" y="110" width="640" height="400" rx="12" fill="#d7dade"/><rect x="60" y="110" width="640" height="400" rx="12" fill="#fff" filter="url(#bead${id})" opacity=".3"/>`;
+          const L = [["LISTENING STATION · LS-1", 22], ["SERIAL 0001 · SIGNAL EDITION", 15], ["TESTED 28.10.2026", 15], ["SPEED 33.33 RPM +0.02 %", 15], ["W&F 0.03 % WRMS", 15], ["INSPECTOR 07", 15]];
+          L.forEach(([t, f], i) => { s += M15.m(96, 170 + i * 52, t, f, "#1a1b1f"); });
+          s += `<circle cx="590" cy="410" r="62" fill="none" stroke="${MONO.red}" stroke-width="3"/><circle cx="590" cy="410" r="50" fill="none" stroke="${MONO.red}" stroke-width="1.5"/>` + M15.m(590, 404, "QC", 22, MONO.red, "middle") + M15.m(590, 430, "28 · 10 · 26", 10, MONO.red, "middle");
+          return s + LIT.note("MEASURED BY THE STATION ITSELF AT FIRST START", true);
+        }
+        s += `<rect x="0" y="0" width="760" height="610" fill="${MONO.base}"/><rect x="0" y="0" width="760" height="610" fill="#fff" filter="url(#bead${id})" opacity=".35"/>` + DET.screw(id, 380, 305, 150, 15);
+        s += `<path d="M330,90 L350,86 L420,520 L398,526 Z" fill="${MONO.red}" opacity=".92"/><path d="M332,92 L352,88 L360,140 L338,144 Z" fill="${MONO.red}"/>`;
+        return s + DET.lead(410, 470, 560, 560, "PAINT ACROSS HEAD AND FRAME");
+      },
+    },
+    {
+      round: 15, id: "k-fx-frame", n: "15H", name: "Fasteners: Torx Frame, Clean Plate",
+      panelOnly: true,
+      hook: "Both of your keeps at once: the clocked Torx screws stay on the coloured frame margin, where they read as structure, and the plate and tile pocket sit in a 0.4 mm shadow gap with nothing on them.",
+      thesis: "The frame is the chassis, so showing how it is held is honest; the plate is the instrument face, so it stays pure. The two read as different parts: a fastened outer body and an inset precise face. It is also how real hi-fi is built: the case screws show, the panel does not.",
+      hero: "A ring of identical screws round the frame, and inside it a clean face on a dark line.",
+      builds: "13A Clocked Torx (kept) · 13B None Visible (kept) · 14A tiles",
+      full: [
+        ["Frame", "Ten M2.5 Torx, clocked, flush (13A), on the frame margin."],
+        ["Plate", "Fixed from below, 0.4 mm shadow gap (13B); tiles the same inside the pocket."],
+      ],
+      hue: "#ff7a2a", captions: ["Corner (about ×8)", "Plan: screws on the frame only"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + M15.corner(MONO, id, { edge: "crisp", screws: [[162, 162], [682, 162], [162, 582]] }) + DET.lead(162, 162, 330, 110, "TORX ON THE FRAME") + DET.lead(300, 255, 420, 480, "GAP ROUND THE PLATE");
+        s += `<rect x="60" y="113" width="640" height="384" rx="16" fill="${MONO.base}"/><rect x="74" y="127" width="612" height="356" rx="12" fill="${MONO.seam}"/><rect x="78" y="131" width="604" height="348" rx="10" fill="${MONO.tile}"/>`;
+        for (const [u, v] of [[10, 10], [630, 10], [10, 374], [630, 374], [160, 6], [320, 6], [480, 6], [160, 378], [320, 378], [480, 378]]) s += `<circle cx="${60 + u}" cy="${497 - v}" r="5" fill="url(#scr${id})" stroke="#000" stroke-width=".6"/>`;
+        return s + LIT.note("TEN ON THE FRAME · NONE INSIDE THE GAP", true);
+      },
+    },
+    {
+      round: 15, id: "k-fx-below", n: "15I", name: "Fasteners: Only Where Hands Go",
+      panelOnly: true,
+      hook: "The whole top stays clean (13B everywhere). The clocked Torx move to the side faces and underside: a row of five along each side face at mid-height, seen only in the hero view, and the base plate's screws round the feet.",
+      thesis: "The top view is the one the TV shows most, so it carries only controls and information; the screws become a detail you discover when the camera drifts, which suits 12G. It keeps 13A's craft without spending the face on it.",
+      hero: "As the camera drifts, a neat row of screw heads appearing along the side face.",
+      builds: "13A Clocked Torx (kept) · 13B None Visible (kept) · 12G Camera Drift · 13G underside",
+      full: [
+        ["Sides", "Five M2.5 Torx per side face, 120 mm pitch, at mid-height, clocked."],
+        ["Underside", "Eight M3 Torx round the base plate, two by each foot."],
+        ["Top", "Nothing; plate and pocket in shadow gaps."],
+      ],
+      hue: "#ff7a2a", captions: ["Hero: screws on the sides", "Underside"],
+      panel(id, night) {
+        let s = T14.defs(id) + `<rect width="760" height="610" fill="#24496a"/>`;
+        if (!night) {
+          const over = (m, sc) => { let o = ""; for (let i = 0; i < 5; i++) { const [a, b] = m(80 + i * 120, 0, 17); o += `<circle cx="${a}" cy="${b}" r="3.4" fill="url(#scr${id})" stroke="#000" stroke-width=".5"/>`; } for (let i = 0; i < 3; i++) { const [a, b] = m(640, 60 + i * 120, 17); o += `<circle cx="${a + 2}" cy="${b}" r="3" fill="url(#scr${id})" stroke="#000" stroke-width=".5"/>`; } return o; };
+          return s + DET.obl({ id, x: 60, y: 480, sc: .78, over }) + DET.lead(200, 467, 180, 560, "SCREWS ON THE SIDE FACES ONLY");
+        }
+        s += `<rect x="60" y="113" width="640" height="384" rx="16" fill="#2a1206" stroke="${MONO.lo}" stroke-width="6"/>`;
+        for (const [fx, fy] of [[106, 159], [654, 159], [106, 451], [654, 451]]) { s += `<circle cx="${fx}" cy="${fy}" r="15" fill="#3a3c41"/>`; for (const d of [-26, 26]) s += `<circle cx="${fx + d}" cy="${fy}" r="4" fill="url(#scr${id})"/>`; }
+        return s + LIT.note("UNDERSIDE · TWO SCREWS BY EACH FOOT", true);
+      },
+    },
+    {
+      round: 15, id: "k-fx-info", n: "15J", name: "Fasteners: Screws as Information",
+      panelOnly: true,
+      hook: "Screws visible on the frame, and each one carries its own marking: a fine engraved ring round the head, its number in the tightening sequence and its torque, 0.6 N·m. The fasteners join the information system.",
+      thesis: "Your note wanted precision standards everywhere; the screws are where precision is physical. A numbered tightening sequence (crossing corner to corner, like a cylinder head) is a real assembly practice, and showing it turns ten screws into a quiet diagram of how the object was built.",
+      hero: "Ten numbered rings round the frame, each screw with its number and torque in fine type.",
+      builds: "13A Clocked Torx (kept) · 13I note · 15G torque seal",
+      full: [
+        ["Ring", "0.2 mm engraved ring, Ø8 mm, round each head."],
+        ["Text", "Sequence number (2.2 mm caps) and 0.6 N·M (1.4 mm), to the right of the ring."],
+        ["Sequence", "Diagonal crossing from the centre out: 1 back-centre, 2 front-centre, then corners crossing, then the remaining edge screws."],
+      ],
+      hue: "#ff7a2a", captions: ["Corner (about ×8)", "Plan: the tightening sequence"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + M15.corner(MONO, id, { edge: "crisp", torque: true, screws: [[162, 162, 5], [600, 162, 7], [162, 582, 9]] });
+        s += `<rect x="60" y="113" width="640" height="384" rx="16" fill="${MONO.base}"/><rect x="78" y="131" width="604" height="348" rx="10" fill="${MONO.tile}"/>`;
+        const seq = [[320, 378, 1], [320, 6, 2], [10, 374, 3], [630, 10, 4], [630, 374, 5], [10, 10, 6], [160, 378, 7], [480, 6, 8], [480, 378, 9], [160, 6, 10]];
+        let prev = null;
+        for (const [u, v, n] of seq) { const x = 60 + u, y = 497 - v; if (prev) s += `<line x1="${prev[0]}" y1="${prev[1]}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/>`; prev = [x, y]; }
+        for (const [u, v, n] of seq) { const x = 60 + u, y = 497 - v; s += `<circle cx="${x}" cy="${y}" r="13" fill="#fff"/>` + `<text x="${x}" y="${y + 5}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="14" fill="#111">${n}</text>`; }
+        return s + LIT.note("1 TO 10 · CENTRES FIRST, THEN CORNERS CROSSING", true);
+      },
+    },
+    {
+      round: 15, id: "k-edge-crisp", n: "15K", name: "Edges: Crisp Break",
+      panelOnly: true,
+      hook: "Almost sharp: every edge broken by only 0.3 mm and anodised over, so the silhouette is a clean, hard line with the faintest lighter hairline, no bright metal and no softness.",
+      thesis: "With 13C (bright) and 13D (soft) dropped, this is the precise middle: the object reads as cut from a block with a sharp tool, which suits a monochrome object where form and seams carry everything. It is the edge of lab instruments and the cobalt reference itself.",
+      hero: "The orange slab's outline drawn as a hard edge against the coloured ground.",
+      builds: "13C and 13D dropped · 14K Monochrome · ref 5700450c #17",
+      full: [
+        ["Profile", "0.3 × 45° break on every edge, anodised in the body colour."],
+        ["Render", "A 0.3 mm bevel, 1 segment, same material: a faint lighter hairline only where the lamp hits it."],
+      ],
+      hue: "#ff7a2a", captions: ["Corner (about ×8)", "Edge profile (about ×120)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + M15.corner(MONO, id, { edge: "crisp" }) + DET.lead(72, 300, 160, 520, "HARD EDGE, FAINT HAIRLINE");
+        s += DET.sec([[140, 180], [628, 180], [664, 216], [664, 560], [140, 560]], MONO.base, id) + `<line x1="628" y1="180" x2="664" y2="216" stroke="${MONO.hi}" stroke-width="3"/>`;
+        return s + DET.dim(628, 150, 664, 150, "0.3") + DET.lead(646, 198, 560, 100, "ANODISED THROUGH");
+      },
+    },
+    {
+      round: 15, id: "k-edge-chamfer", n: "15L", name: "Edges: Anodised Chamfer",
+      panelOnly: true,
+      hook: "Keep the 1.2 mm chamfer for the light it catches, but anodise it with everything else: a soft band of lighter colour round the outline where the facet faces the lamp, never a line of bare silver.",
+      thesis: "The chamfer gives the silhouette a defined edge on dark grounds, which the crisp break cannot; anodising it keeps the object monochrome. The band changes with the light, so it animates gently when the camera drifts.",
+      hero: "A soft lighter band of orange along the edges facing the lamp.",
+      builds: "13C geometry without the bare metal · 14K Monochrome · PANEL_CHAMFER 1.2 (model)",
+      full: [
+        ["Profile", "1.2 × 45°, bead-blasted and anodised with the faces."],
+        ["Render", "Same material; the facet's angle alone gives the lighter band."],
+      ],
+      hue: "#ff7a2a", captions: ["Corner (about ×8)", "Edge profile (about ×120)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + M15.corner(MONO, id, { edge: "chamfer" }) + DET.lead(76, 300, 160, 520, "LIGHTER FACET, SAME COLOUR");
+        s += DET.sec([[140, 180], [520, 180], [664, 324], [664, 560], [140, 560]], MONO.base, id) + `<line x1="520" y1="180" x2="664" y2="324" stroke="${MONO.hi}" stroke-width="6" opacity=".7"/>`;
+        return s + DET.dim(520, 150, 664, 150, "1.2 MM") + DET.lead(592, 252, 560, 100, "ANODISED, NOT BARE");
+      },
+    },
+    {
+      round: 15, id: "k-edge-step", n: "15M", name: "Edges: Machined Shoulder",
+      panelOnly: true,
+      hook: "A new answer: a 0.8 × 0.8 mm step machined round the top edge, a tiny shoulder. In plan it draws a double line round the frame, one lit and one in shadow; in the hero view it reads as a precise lip.",
+      thesis: "A step is the most 'machined' edge there is: no hand can make it, and it catches light as two parallel lines, light over dark, at any angle. It also echoes the tile seams and the tower's stepped rings (14H), so edges, seams and moving parts share one detail.",
+      hero: "A fine double line, light over dark, running round the whole frame.",
+      builds: "14H stepped rings · 14A seams · new option after 13C and 13D",
+      full: [
+        ["Profile", "0.8 × 0.8 mm rebate round the top outer edge; outer vertical edge broken 0.2."],
+        ["Render", "Real geometry (two faces), so the shadow line comes from the light, not a texture."],
+      ],
+      hue: "#ff7a2a", captions: ["Corner (about ×8)", "Edge profile (about ×120)"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + M15.corner(MONO, id, { edge: "shoulder" }) + DET.lead(76, 300, 160, 520, "DOUBLE LINE: LIT LIP, SHADOW STEP");
+        s += DET.sec([[140, 180], [568, 180], [568, 276], [664, 276], [664, 560], [140, 560]], MONO.base, id);
+        return s + DET.dim(568, 150, 664, 150, "0.8") + DET.dim(700, 180, 700, 276, "0.8", -26) + DET.lead(616, 276, 560, 420, "SHOULDER");
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -2999,6 +3381,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 12, title: "Motion", note: "How everything moves, as storyboards and timing curves: the needle drop, two answers to what happens between songs (every song presses its own record), start-up, standby, a strict budget for what reacts to the music, and an optional camera drift." },
     { n: 13, title: "Final details", note: "Down to the last detail, each as a macro and a section: fasteners (clocked Torx or none visible), edges (diamond-cut chamfer or soft radius), engraving (paint-filled or tone on tone), feet (floating plinth or machined cones), and the maker's mark with the edition." },
     { n: 14, title: "Details from the cobalt tile reference", note: "Your reference 5700450c studied in full (idea scan r5, 17 numbered details) and pushed into controls, screens, the record, the carriage and the body: tiles with a corner system, cylinder keys, a knob family, the dusk fader, frosted dot windows against black glass, label and run-out, the tower and carriage, a status rail, a glowing grille, and a monochrome object." },
+    { n: 15, title: "Markings, fasteners and edges", note: "Your 13I note made into a system: information on every surface, all of it true (zones, a spec column, real standards, strobe and scales, machinist's marks, the live signal chain, a test record and torque seal); three ways to combine your two fastener keeps; three new edges after both edge options were dropped." },
   ];
 
   function sketch(c, night) {
