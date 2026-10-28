@@ -125,3 +125,11 @@ On 8B's object with one moving element (no parked boom drawn), locked type, Lit 
 = the cover's colour), 10C Graphite Machine (graphite, smoked titanium, white engraving), 10D Editions (Cobalt and white,
 Sage and cream, Dusty rose and silver, Teal and cream), 10E Cover-tinted Body (the body takes a desaturated tint of each
 album, eased over 4 s).
+
+## Concept round 11: lighting and effects (28 October 2026, same board)
+
+Lit rigs: 11A The Cover Lamp (locked 27 Oct; numbers fixed: 300 mm left, 220 mm forward, 450 mm up, 50 mm soft source,
+cover hue capped 60 %, energy 0.6, specular 3.0), 11B Window Daylight, 11C Raking Studio. Night: 11D the Glowing Layer
+(emissive surfaces only, no point lights), 11E Light from Within (a lantern: layer, cutaway, tower window), 11F Rim
+Light. Transition: 11G Dusk (4 s: keys 0-1.5 s, lamp warms and dims 0.5-3 s, layer and ring rise 1-3.5 s, screens
+2.5-4 s; reverse for Night to Lit).

@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–10</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–11</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -669,6 +669,39 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       let s = `<rect x="${OX + 18}" y="${y(14 + 34 + 1)}" width="604" height="2" fill="${night ? "#1a1a1d" : c.plate}"/>`;
       return s + R8.elevBoom(y, night, 14 + 34);
     },
+  };
+
+  // ---------------------------------------------------------------- round 11 helpers: light on the object and on the record
+  const CREAM = { frame: "#ebe6dc", chamfer: "#ffffff", plate: "#d8ccb4", plateEdge: "#f4eee2", pocket: "#3a3530", cap: "#f2ede4", knob: "#efe8da", accent: "#ff7a2a", engrave: "#6b5f50", nFrame: "#0e0d0c", nChamfer: "#26221d", nPlate: "#141210" };
+  const LIT = {
+    defs(id) {
+      return `<defs>
+        <radialGradient id="lamp${id}" cx="0" cy="0" r="1"><stop offset="0" stop-color="#ffd9a8" stop-opacity=".55"/><stop offset=".6" stop-color="#ffb070" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <linearGradient id="win${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eaf2ff" stop-opacity=".45"/><stop offset="1" stop-color="#eaf2ff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="rake${id}" x1="0" y1="1" x2="0.4" y2="0"><stop offset="0" stop-color="#fff4e4" stop-opacity=".5"/><stop offset=".35" stop-color="#fff4e4" stop-opacity="0"/></linearGradient>
+        <filter id="blur${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="bl6${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>`;
+    },
+    // a soft shadow of the slab and the tower on the ground, thrown away from the light
+    shadow(id, dx, dy, soft) {
+      const [a, b] = P(0, PH);
+      return `<rect x="${a + dx}" y="${b + dy}" width="640" height="${PH}" rx="18" fill="#000" opacity=".35" filter="url(#${soft ? "blur" : "bl6"}${id})"/>`;
+    },
+    object(id, night, hue) { return COL.object(id, night, { ...CREAM, light: hue }); },
+    // the record close up: the groove field, and the bowtie lobes the rig makes
+    record(id, night, hue, lobes) {
+      const cx = 380, cy = 305, R = 280;
+      let s = `<rect width="760" height="610" fill="${night ? "#060607" : "#d7d3cb"}"/><circle cx="${cx}" cy="${cy}" r="${R + 10}" fill="#2b2c30"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#0b0b0c"/>`;
+      for (let r = 110; r < R - 4; r += 5) s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#151518" stroke-width="1"/>`;
+      for (const [ang, spread, op, col] of lobes) {
+        const a0 = (ang - spread) * Math.PI / 180, a1 = (ang + spread) * Math.PI / 180;
+        s += `<path d="M${cx},${cy} L${cx + R * Math.cos(a0)},${cy + R * Math.sin(a0)} A${R},${R} 0 0 1 ${cx + R * Math.cos(a1)},${cy + R * Math.sin(a1)} Z" fill="${col}" opacity="${op}" filter="url(#bl6${id})"/>`;
+      }
+      s += `<circle cx="${cx}" cy="${cy}" r="104" fill="#0b0b0c"/><circle cx="${cx}" cy="${cy}" r="92" fill="${night ? "#141414" : "#d9d4c9"}"/><circle cx="${cx}" cy="${cy}" r="6" fill="#bbb"/>`;
+      return s;
+    },
+    note(t, night) { return `<text x="24" y="596" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.2" fill="${night ? "#55565c" : "#4a4c52"}">${t}</text>`; },
   };
 
   const CONCEPTS = [
@@ -1788,6 +1821,209 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
       light: "#c27cff", colors: { frame: "#d9d0e6", chamfer: "#ffffff", plate: "#c8ccd1", plateEdge: "#f2f4f6", pocket: "#2e2b35", cap: "#ece9f0", knob: "#eceef0", accent: "#a560f0", engrave: "#5c5468", nFrame: "#0e0d10", nChamfer: "#2a2630", nPlate: "#121214" },
       ground: "#3a1d5a", captions: ["Lit, a violet cover tints the body", "Night"],
     },
+    // ============================================================ round 11: lighting and effects
+    {
+      round: 11, id: "l-lamp", n: "11A", name: "The Cover Lamp",
+      panelOnly: true,
+      hook: "The rig you chose in Godot: a soft lamp close above-left of the record, tinted by the cover, with its warm falloff across the instrument and a long soft shadow to the lower right. It makes the bowtie’s heartbeat: one bright lobe toward the lamp, a dim one opposite.",
+      thesis: "Locked by you on 27 Oct (variant C, the warm lamp in the cover’s colour, highlight 3.0 in HDR). It is the Akari lamp of the hi-fi bars: one close, soft source whose falloff gives the object depth and the record its asymmetry. This card fixes its numbers so it can be built exactly.",
+      hero: "The bright bowtie lobe sweeping round the record in the cover’s colour as it turns, the far lobe a quiet echo.",
+      builds: "Godot Lit sprint (locked) · JAÇ Akari (kept) · vinyl-look heartbeat",
+      full: [
+        ["Position", "Above-left of the record: 300 mm left, 220 mm toward the viewer, 450 mm up from the deck."],
+        ["Source", "A soft sphere, 50 mm radius (larger sources over-widen highlights in Godot)."],
+        ["Colour", "The cover’s dominant hue, saturation capped at 60 %; warm 2700 K when a cover has no colour; eased over 2 s at a track change."],
+        ["Strength", "Energy 0.6; specular 3.0 so the bowtie peak sits above white in HDR (TV peak 1500 nits, white 240)."],
+        ["Shadows", "On, softened by blur 3."],
+        ["With it", "Two distant neutral keys for fill (0.94), a diffuse-only fill, a dim studio sky for the chrome."],
+      ],
+      hue: "#ff9a5a", captions: ["Lit: the lamp on the instrument", "The record: the heartbeat bowtie"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#5a2a14"/>` + LIT.shadow(id, 30, 22, true);
+          s += `<g transform="translate(0,0)">${LIT.object(id, false, hue)}</g>`;
+          s += `<defs><radialGradient id="lampU${id}" gradientUnits="userSpaceOnUse" cx="${OX - 20}" cy="${OY + 420}" r="560"><stop offset="0" stop-color="#ffd2a0" stop-opacity=".62"/><stop offset=".45" stop-color="#ffb070" stop-opacity=".22"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient></defs><rect width="760" height="610" fill="url(#lampU${id})"/>`;
+          s += `<circle cx="${OX - 20}" cy="${OY + 420}" r="9" fill="#fff1dc" stroke="#ffd9a8" stroke-width="3"/>`;
+          return s + LIT.note("LAMP ABOVE-LEFT · TINTED BY THE COVER · SHADOW TO THE LOWER RIGHT", false);
+        }
+        return LIT.defs(id) + LIT.record(id, false, hue, [[150, 16, .85, hue], [150, 4, .9, "#fff3e6"], [-30, 14, .25, "#ffffff"]]) + LIT.note("ONE BRIGHT LOBE TOWARD THE LAMP, A DIM ONE OPPOSITE: THE HEARTBEAT", false);
+      },
+    },
+    {
+      round: 11, id: "l-window", n: "11B", name: "Window Daylight",
+      panelOnly: true,
+      hook: "A tall, soft daylight from the left, as if from a window out of frame: cool, even, with long soft shadows across the plinth. The cover’s colour stays in the ground and the ring.",
+      thesis: "Your kept window light study. Daylight is the most believable rig for a product in a room, and it shows every material honestly: anodised colour, bead blast, chamfers. The bowtie becomes two broad, soft lobes rather than one sharp one: calmer, less dramatic.",
+      hero: "Morning: the instrument in cool side light, the record’s two soft lobes, a gentle gradient across the plate.",
+      builds: "light-window (kept) · Orion CD player in soft daylight (kept)",
+      full: [
+        ["Source", "A large rectangular area light, 1.2 × 0.8 m, 1.5 m to the left, 0.6 m up; 6000 K."],
+        ["Fill", "Sky from above at 15 %."],
+        ["Shadows", "Very soft, long, to the right."],
+        ["Bowtie", "Two broad lobes, left brighter; lower peak than the lamp."],
+        ["Cost", "One shadowed area light; in Godot an area light is approximated, so it may need a baked fill."],
+        ["Risk", "Calm can read flat: the heartbeat you asked for weakens."],
+      ],
+      hue: "#ffb347", captions: ["Lit: window light from the left", "The record: two broad, soft lobes"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#26405a"/>` + LIT.shadow(id, 46, 6, true) + LIT.object(id, false, hue);
+          s += `<rect x="0" y="0" width="760" height="610" fill="url(#win${id})"/>`;
+          s += `<rect x="4" y="80" width="10" height="320" fill="#eaf2ff" opacity=".9"/>`;
+          return s + LIT.note("WINDOW TO THE LEFT · COOL · LONG SOFT SHADOWS", false);
+        }
+        return LIT.defs(id) + LIT.record(id, false, hue, [[180, 26, .35, "#eaf2ff"], [0, 26, .2, "#eaf2ff"]]) + LIT.note("TWO BROAD LOBES, LOWER PEAK: CALM", false);
+      },
+    },
+    {
+      round: 11, id: "l-rake", n: "11C", name: "Raking Studio",
+      panelOnly: true,
+      hook: "A low, hard light grazing across the deck from the front left, the way product photographers reveal texture: every chamfer, ridge, engraving and screw head catches a line of light; the bowtie becomes a thin, bright streak near the record’s edge.",
+      thesis: "Your kept raking-light study. If the instrument’s craft is the point (chamfers, turned ridges, engraving), raking light is what makes it visible from the armchair. It is dramatic and graphic: the surface reads, the object reads less as a whole.",
+      hero: "Every engraved letter and chamfer edged in light, a sharp streak racing round the record.",
+      builds: "light-raking (kept) · 48 57 64 · Revox (kept)",
+      full: [
+        ["Source", "A small hard spot, 15° above the deck, front left, 1.2 m away; 4500 K."],
+        ["Fill", "Low: 10 %."],
+        ["Shadows", "Long and sharp, every relief casting a line."],
+        ["Bowtie", "A thin bright streak at the outer edge, no broad lobe."],
+        ["Risk", "Harsh; the record loses its soft sheen, and a low light can flicker on fine geometry (aliasing)."],
+      ],
+      hue: "#ffae42", captions: ["Lit: raking light from the front left", "The record: a thin streak at the edge"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#3a3530"/>` + LIT.shadow(id, 60, -30, false) + LIT.object(id, false, hue);
+          s += `<rect x="0" y="0" width="760" height="610" fill="url(#rake${id})"/>`;
+          s += `<rect x="0" y="0" width="760" height="610" fill="#000" opacity=".18"/>`;
+          return s + LIT.note("LOW HARD LIGHT FROM THE FRONT LEFT · EVERY EDGE CATCHES", false);
+        }
+        return LIT.defs(id) + LIT.record(id, false, hue, [[125, 3, .95, "#fff4e4"], [-55, 2, .4, "#fff4e4"]]) + LIT.note("A THIN STREAK, NO BROAD LOBE", false);
+      },
+    },
+    {
+      round: 11, id: "n-layer", n: "11D", name: "Night: the Glowing Layer",
+      panelOnly: true,
+      hook: "Night from your kept Layered Slab: the frosted middle layer glows evenly all round, the ring glows continuously, and the glossy top reflects both. No visible point lights anywhere.",
+      thesis: "The craft failure you named was seeing the light particles individually. Here every light is an emissive surface (a lit layer of frosted acrylic, a ring of light in a clear block) and the light that falls on the object comes from those surfaces through global illumination or a light shaped like them, never a row of point sources.",
+      hero: "The instrument outlined in the cover’s colour, floating on its own glow, the ring inside it.",
+      builds: "F 8A (kept) · 34 37 61 · owner: no visible point lights",
+      full: [
+        ["Layer", "8 mm frosted acrylic, lit from inside along its length; brightness 0.4 of the ring."],
+        ["Ring", "Continuous ring in a clear block; the source of the plinth spill."],
+        ["Spill", "From the emissive surfaces (Godot: SDFGI or baked lightmap from emissives), not point lights."],
+        ["Reflection", "Glossy top (clear coat 0.6) mirrors the ring."],
+        ["Screens", "Dot screens at 40 % so they don’t outshine the ring."],
+      ],
+      hue: "#ff9a5a", captions: ["Night: top view", "Night: from the front"],
+      panel(id, night, hue) {
+        const c = { ...CREAM, light: hue };
+        if (!night) {
+          const [a, b] = P(0, PH);
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/><defs><filter id="glow${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="soft${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
+          s += `<rect x="${a - 6}" y="${b - 6}" width="652" height="${PH + 12}" rx="20" fill="${hue}" opacity=".9" filter="url(#soft${id})"/><rect x="${a - 6}" y="${b - 6}" width="652" height="${PH + 12}" rx="20" fill="none" stroke="${hue}" stroke-width="14" filter="url(#blur${id})" opacity=".55"/>`;
+          return s + COL.object(id, true, c) + LIT.note("THE LAYER AND THE RING ARE THE ONLY LIGHTS · NO POINT SOURCES", true);
+        }
+        let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/>`;
+        s += `<rect x="60" y="300" width="640" height="16" fill="${hue}" opacity=".9" filter="url(#bl6${id})"/><rect x="60" y="300" width="640" height="16" fill="${hue}"/>`;
+        s += `<rect x="60" y="270" width="640" height="30" fill="#0d0d0e"/><rect x="60" y="316" width="640" height="24" fill="#0a0a0b"/>`;
+        s += `<ellipse cx="380" cy="350" rx="360" ry="22" fill="${hue}" opacity=".18" filter="url(#blur${id})"/>`;
+        s += `<rect x="130" y="262" width="320" height="8" fill="${hue}" opacity=".7" filter="url(#bl6${id})"/>`;
+        return s + LIT.note("FRONT: THE LAYER AS A LINE OF LIGHT · A SOFT POOL ON THE FLOOR", true);
+      },
+    },
+    {
+      round: 11, id: "n-inner", n: "11E", name: "Night: Light from Within",
+      panelOnly: true,
+      hook: "At Night the light comes from inside the instrument: through the frosted layer, through the cutaway window over the drive, through the tower’s cut window, spilling warmly onto the floor. The object is a lantern.",
+      thesis: "Your kept inner-light and acrylic-glow studies: light seen through material, never a bare bulb. A lantern reads as warm and domestic (the paper lamp of the kissa) rather than technical. The drive, lit from inside, becomes the Night’s quiet movement.",
+      hero: "The cutaway window glowing amber, the drive turning inside it, light leaking from the tower’s window.",
+      builds: "light-inner, light-acrylic (kept) · 27 60 70 · acrylic glow (kept)",
+      full: [
+        ["Sources", "One warm emissive volume inside the body, seen through three openings: the frosted layer, the cutaway, the tower window."],
+        ["Colour", "The cover’s colour mixed 50 % with 2700 K warm."],
+        ["Spill", "A soft pool on the floor in front of the instrument."],
+        ["Risk", "Needs the cutaway in the design (27), which we haven’t placed on the cantilever object yet."],
+      ],
+      hue: "#ffb066", captions: ["Night: top view", "Night: from the front"],
+      panel(id, night, hue) {
+        const c = { ...CREAM, light: hue };
+        if (!night) {
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/><defs><filter id="glow${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="soft${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
+          s += COL.object(id, true, c);
+          const [wx, wy] = P(30, 64);
+          s += `<rect x="${wx}" y="${wy}" width="140" height="40" rx="8" fill="${hue}" opacity=".85" filter="url(#bl6${id})"/><rect x="${wx}" y="${wy}" width="140" height="40" rx="8" fill="${hue}" opacity=".6"/>`;
+          return s + LIT.note("THE CUTAWAY, THE TOWER WINDOW AND THE LAYER GLOW FROM INSIDE", true);
+        }
+        let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/>`;
+        s += `<rect x="60" y="262" width="640" height="78" rx="6" fill="#0e0d0c"/>`;
+        s += `<rect x="90" y="292" width="170" height="28" rx="6" fill="${hue}" opacity=".9" filter="url(#bl6${id})"/><rect x="90" y="292" width="170" height="28" rx="6" fill="${hue}" opacity=".7"/>`;
+        s += `<ellipse cx="200" cy="356" rx="260" ry="26" fill="${hue}" opacity=".3" filter="url(#blur${id})"/>`;
+        return s + LIT.note("FRONT: A WARM WINDOW OVER THE DRIVE · LIGHT POOLS ON THE FLOOR", true);
+      },
+    },
+    {
+      round: 11, id: "n-rim", n: "11F", name: "Night: Rim Light",
+      panelOnly: true,
+      hook: "A thin rim of the cover’s colour traces the instrument’s silhouette from behind, like a backlit product shot: the object stays a crisp outline in the dark, the top dark and glossy, only the ring and screens lit on it.",
+      thesis: "Your kept rim-light study. Rim light is the most graphic Night: the shape reads instantly from the armchair, and the dark top stays calm so the ring and the record are the subject.",
+      hero: "A clean line of colour round the dark instrument, the ring floating inside.",
+      builds: "light-rim (kept) · 2001 (kept)",
+      full: [
+        ["Source", "A long strip light behind and below the back edge, the cover’s colour."],
+        ["Effect", "A bright edge on the back and sides; a faint halo on the wall behind."],
+        ["Risk", "From straight above, a rim light from behind shows only as a halo; it reads best in perspective."],
+      ],
+      hue: "#ff7a5a", captions: ["Night: top view", "Night: from the front"],
+      panel(id, night, hue) {
+        const c = { ...CREAM, light: hue };
+        if (!night) {
+          const [a, b] = P(0, PH);
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/><defs><filter id="glow${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="soft${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
+          s += `<rect x="${a - 3}" y="${b - 14}" width="646" height="${PH + 10}" rx="20" fill="none" stroke="${hue}" stroke-width="3" opacity=".9"/><rect x="${a - 3}" y="${b - 14}" width="646" height="40" rx="20" fill="${hue}" opacity=".35" filter="url(#blur${id})"/>`;
+          return s + COL.object(id, true, c) + LIT.note("A RIM OF COLOUR FROM BEHIND · THE TOP STAYS DARK", true);
+        }
+        let s = LIT.defs(id) + `<rect width="760" height="610" fill="#050506"/>`;
+        s += `<rect x="60" y="250" width="640" height="90" rx="6" fill="#0b0b0c"/><path d="M60,256 Q60,250 66,250 L694,250 Q700,250 700,256" fill="none" stroke="${hue}" stroke-width="3"/>`;
+        s += `<rect x="40" y="200" width="680" height="60" fill="${hue}" opacity=".22" filter="url(#blur${id})"/>`;
+        return s + LIT.note("FRONT: A BRIGHT TOP EDGE, A HALO ON THE WALL BEHIND", true);
+      },
+    },
+    {
+      round: 11, id: "x-dusk", n: "11G", name: "Dusk Transition",
+      panelOnly: true,
+      hook: "Lit to Night as a four-second dusk, in a fixed order: the keys dim first, the lamp warms and lowers, the layer and ring rise, the screens brighten last. Night to Lit runs it backwards.",
+      thesis: "The transition is a moment the owner sees every evening, so it is designed, not a crossfade. Each light has its own curve, so the instrument seems to settle into the dark like a room does, and the screens arrive last so the information is never lost.",
+      hero: "Halfway through dusk: the lamp amber and low, the layer just starting to glow, the room going blue.",
+      builds: "light.transition_s (4 s, registry) · MOGO day-to-amber (kept) · motion-soft (kept)",
+      full: [
+        ["0–1.5 s", "Keys fade to 0 (ease-in)."],
+        ["0.5–3 s", "Lamp warms toward 2200 K and dims to 30 %."],
+        ["1–3.5 s", "Layer and ring rise from 0 to Night strength (ease-out)."],
+        ["2.5–4 s", "Screens brighten from 40 % to Night level; the ground fades to black."],
+        ["Reverse", "Night to Lit runs the same curves backwards, screens dimming first."],
+      ],
+      hue: "#ff9a5a", captions: ["Halfway through dusk", "The curves, 0–4 s"],
+      panel(id, night, hue) {
+        if (!night) {
+          let s = LIT.defs(id) + `<rect width="760" height="610" fill="#2a1d2c"/>` + LIT.shadow(id, 30, 22, true) + COL.object(id, false, { ...CREAM, light: hue });
+          s += `<rect width="760" height="610" fill="#0b1630" opacity=".45"/>`;
+          const [a, b] = P(0, PH);
+          s += `<rect x="${a - 5}" y="${b - 5}" width="650" height="${PH + 10}" rx="20" fill="none" stroke="${hue}" stroke-width="5" opacity=".45" filter="url(#bl6${id})"/>`;
+          s += `<defs><radialGradient id="lampD${id}" gradientUnits="userSpaceOnUse" cx="${OX - 20}" cy="${OY + 440}" r="460"><stop offset="0" stop-color="#ff9a4a" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient></defs><rect width="760" height="610" fill="url(#lampD${id})"/>`;
+          return s + LIT.note("2 S INTO DUSK: LAMP AMBER AND LOW, LAYER RISING, ROOM GOING BLUE", false);
+        }
+        const x0 = 70, x1 = 700, w = x1 - x0, y = (v, row) => 110 + row * 110 - v * 70;
+        let s = `<rect width="760" height="610" fill="#111214"/>`;
+        const rows = [["KEYS", [[0, 1], [1.5, 0], [4, 0]]], ["LAMP", [[0, 1], [0.5, 1], [3, 0.3], [4, 0.3]]], ["LAYER + RING", [[0, 0], [1, 0], [3.5, 1], [4, 1]]], ["SCREENS", [[0, .4], [2.5, .4], [4, 1]]]];
+        rows.forEach(([name, pts], i) => {
+          s += `<text x="${x0}" y="${70 + i * 110}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="1.4" fill="#8a867e">${name}</text>`;
+          s += `<line x1="${x0}" y1="${y(0, i)}" x2="${x1}" y2="${y(0, i)}" stroke="#2a2b2f"/>`;
+          s += `<polyline points="${pts.map(([t, v]) => `${x0 + w * t / 4},${y(v, i)}`).join(" ")}" fill="none" stroke="${hue}" stroke-width="2.4"/>`;
+        });
+        for (let t = 0; t <= 4; t++) s += `<text x="${x0 + w * t / 4}" y="560" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#8a867e">${t} s</text>`;
+        return s;
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -1807,6 +2043,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 8, title: "Converging on the cantilever; screens shaped for their content", note: "Three complete designs on your strongest note (the cantilever with X’s arm screen, the boom as a light rail, the session strip as standard), then four screens whose content is drawn for their shape, and one that rearranges itself by state." },
     { n: 9, title: "Typography", note: "Four complete type systems, each set on the real parts: the session strip, the carriage OLED, the engraved panel and the micro type. Left: the metal in daylight. Right: the screens at Night." },
     { n: 10, title: "Colour and editions", note: "Five colour systems on 8B’s object with one moving element, in the locked type (Michroma engraving, dot figures). Lit sits on a ground taken from the album’s colour, as your staging rule says; the light always carries the cover’s colour." },
+    { n: 11, title: "Lighting and effects", note: "Three Lit rigs, each shown on the instrument and on the record close up (the light decides the bowtie’s heartbeat); three Night designs, with no visible point lights; and the dusk transition between them. Sketches show where light falls; the TV in HDR is the judge." },
   ];
 
   function sketch(c, night) {
