@@ -228,13 +228,19 @@ func step(dt: float) -> float:
 	var arm_z := num("motion.arm_damping", 1.0)
 	var light_w := 4.74 / num("light.transition_s", 4.0)
 	var light_want := 1.0 if light_state == "lit" else 0.0
+	# cantilever: the carriage tracks the groove; a jump (new song, seek) lifts it, moves it, lowers it
+	var want_mm := PIVOT.distance_to(SPINDLE) - (groove_r() if available else GROOVE_OUTER)
+	var car_tau := num("motion.carriage_s", 0.5)
 	sim_acc += dt
 	while sim_acc >= sim_dt:
 		sim_acc -= sim_dt
-		var far := absf(target - arm_x) * travel > num("motion.arm_seek", 0.012)
+		var car_far := cantilever and absf(want_mm - carriage_mm) > num("motion.carriage_seek_mm", 2.0)
+		var far := absf(target - arm_x) * travel > num("motion.arm_seek", 0.012) or car_far
 		var goal := 1.0 if want_lift or far else 0.0
 		var tau := num("motion.arm_raise_s", 0.35) if goal > lift else num("motion.arm_lower_s", 1.6)
 		lift += (goal - lift) * (1.0 - exp(-sim_dt / tau))
+		if cantilever and (not car_far or lift >= num("motion.arm_swing_lift", 0.85)):
+			carriage_mm += (want_mm - carriage_mm) * (1.0 - exp(-sim_dt / car_tau))
 		if not far or lift >= num("motion.arm_swing_lift", 0.85):
 			arm_v += (arm_w * arm_w * (target - arm_x) - 2.0 * arm_z * arm_w * arm_v) * sim_dt
 			arm_x += arm_v * sim_dt
@@ -242,9 +248,6 @@ func step(dt: float) -> float:
 			arm_v = 0.0
 		light_v += (light_w * light_w * (light_want - light_x) - 2.0 * light_w * light_v) * sim_dt
 		light_x += light_v * sim_dt
-	if cantilever:      # the carriage follows the groove (smoothed so seeks glide, not jump)
-		var want_mm := PIVOT.distance_to(SPINDLE) - (groove_r() if available else GROOVE_OUTER)
-		carriage_mm += (want_mm - carriage_mm) * (1.0 - exp(-dt / num("motion.carriage_s", 0.5)))
 	var floor_db := num("motion.meter_floor_db", -42.0)
 	var meter_want := clampf((rms_db - floor_db) / (num("motion.meter_ceiling_db", -8.0) - floor_db), 0.0, 1.0) if playing else 0.0
 	var mtau := num("motion.meter_attack_s", 0.08) if meter_want > meter else num("motion.meter_release_s", 0.7)

@@ -24,8 +24,8 @@ into the parameter registry. Where two kept ideas compete, the choice ships as a
 
 | Part | Spec | Source |
 |---|---|---|
-| Tower | At (391, 196). Ø64, four stepped rings (Ø64/60/56/52, 2.5 each) with diamond-turned edges and a concave Ø36 top. Turning it cues: one turn = 30 s, with a cue ring of seconds marked 0–30 | 14H, 15D |
-| Boom | 12 × 8 bar in the body colour with R4 edges. Millimetre scale on top (ticks every 5, numbers every 50). Ribbed light-rail glow in Night | 14H, 15D, C/8 |
+| Tower | At (406, 196), centred in the 91 mm between platter well and pocket. Ø64, four stepped rings (Ø64/60/56/52, 2.5 each) with diamond-turned edges and a concave Ø36 top. Turning it cues: one turn = 30 s, with a cue ring of seconds marked 0–30 | 14H, 15D |
+| Boom | 165 long, 12 × 8 bar in the body colour with R4 edges. Millimetre scale on top (ticks every 5, numbers every 50). Ribbed light-rail glow in Night | 14H, 15D, C/8 |
 | Carriage | Stadium 22 × 46 × 14, riding the boom. 6 × 10 frosted stylus window. Ø2.4 LED (white = on the record). Readout: see Open | 14H |
 | No arm | One element only, no arm-and-boom pair | 8B note |
 

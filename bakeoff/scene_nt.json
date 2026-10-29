@@ -15,7 +15,7 @@
   {
    "file": "bakeoff/models/nt/boom.glb",
    "pivot": [
-    0.071,
+    0.086,
     0.04,
     -0.004
    ],
@@ -243,14 +243,14 @@
  },
  "cantilever": {
   "tower": [
-   391.0,
+   406.0,
    196.0
   ],
   "spindle": [
    205.0,
    196.0
   ],
-  "boom_mm": 150.0,
+  "boom_mm": 165.0,
   "rest_deg": -90.0,
   "_note": "plinth mm; rest points the boom at the front edge; playing points it at the spindle and the carriage slides from r 146 to 60"
  }

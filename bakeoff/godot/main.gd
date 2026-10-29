@@ -598,7 +598,7 @@ func _send_stats() -> void:
 	var msg := {"cmd": "stats", "fps": frame_ms.size() / maxf(stat_t, 0.001), "p50": _pct(frame_ms, 0.5), "p999": _pct(frame_ms, 0.999),
 		"frames": frames, "dropped": 0, "renderer": "godot", "output": "native 100%", "width": int(sz.x), "height": int(sz.y),
 		"gpu_p50": _pct(gpu_ms, 0.5), "gpu_max": _pct(gpu_ms, 1.0)}
-	print("motion pos %.1f/%.1f rms %.1f meter %.2f lift %.2f arm %.1f light %.2f" % [st.position, st.duration, st.rms_db, st.meter, st.lift, rad_to_deg(-st.arm_x), st.light_x])
+	print("motion pos %.1f/%.1f rms %.1f meter %.2f lift %.2f arm %.1f carriage %.1f mm light %.2f" % [st.position, st.duration, st.rms_db, st.meter, st.lift, rad_to_deg(-st.arm_x), st.carriage_mm, st.light_x])
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		ws.send_text(JSON.stringify(msg))
 	frame_ms.clear()

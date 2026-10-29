@@ -25,4 +25,27 @@ func _init() -> void:
 	var tex := s.draw_screen(0.016)
 	print("screen %dx%d lit %d" % [tex.get_width(), tex.get_height(), s.lit.count(1)])
 	tex.get_image().save_png("C:/dev/listening-station/ls-data/frames/godot_screen_test.png")
+	# cantilever (new turntable): boom points at the spindle; a track change lifts the carriage before it travels
+	var c := Station.new()
+	c.configure({"tower": [406.0, 196.0], "spindle": [205.0, 196.0], "boom_mm": 165.0, "rest_deg": -90.0})
+	c.available = true
+	c.playing = true
+	c.duration = 200.0
+	c.position = 190.0
+	c.engine_position = 190.0
+	for i in 600:
+		c.step(1.0 / 60.0)
+	var end_mm := c.carriage_mm
+	print("cantilever arm %.1f carriage %.1f lift %.2f" % [rad_to_deg(-c.arm_x), end_mm, c.lift])
+	assert(absf(rad_to_deg(-c.arm_x) - -180.0) < 0.5 and c.lift < 0.05 and absf(end_mm - (201.0 - 64.3)) < 2.0)
+	c.position = 0.0                       # the next song: back to the lead-in
+	c.engine_position = 0.0
+	var moved_down := 0.0
+	for i in 600:
+		var before := c.carriage_mm
+		c.step(1.0 / 60.0)
+		if c.lift < 0.85:
+			moved_down = maxf(moved_down, absf(c.carriage_mm - before))
+	print("after change carriage %.1f lift %.2f max travel per frame while down %.3f mm" % [c.carriage_mm, c.lift, moved_down])
+	assert(absf(c.carriage_mm - 55.0) < 1.0 and c.lift < 0.05 and moved_down < 0.5)
 	quit()
