@@ -18,6 +18,7 @@ var ring_lights: Array[Light3D] = []
 var glow_mats := []                 # [material, scene key, table emission]
 var dot_mat: BaseMaterial3D
 var gel_body: Node3D
+var carriage: Node3D                 # the new turntable's carriage (scene_nt.json), child of the boom
 var gel_cap: Node3D
 var gel_cap_base := Vector3.ZERO
 var arm_base := Vector3.ZERO
@@ -61,11 +62,14 @@ void fragment() {
 
 
 func _ready() -> void:
-	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "bakeoff/scene.json"))
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
 			opts[kv[0]] = kv[1]
+	# -- scene=nt loads bakeoff/scene_nt.json (the new turntable); default the Plate
+	var scene_file := "bakeoff/scene%s.json" % ("_" + str(opts["scene"]) if opts.has("scene") else "")
+	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + scene_file))
+	st.configure(S.get("cantilever", {}))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
 	if str(opts.get("aa", "taa")) == "msaa":      # diagnosis: multisample instead of temporal AA
@@ -78,19 +82,25 @@ func _ready() -> void:
 	_hide_old(plate)
 	_style(plate)
 	for p in S["parts"]:
+		var part := _load(p["file"])
+		_style(part)
+		if p.get("rides_arm", false):          # the carriage: rides the boom, slid along its +x
+			carriage = Node3D.new()
+			arm.add_child(carriage)
+			carriage.add_child(part)
+			continue
 		var pivot := Node3D.new()
 		pivot.position = _v(p["pivot"])
 		add_child(pivot)
-		var part := _load(p["file"])
 		pivot.add_child(part)
-		_style(part)
 		if p.get("spin", false):
 			platter = pivot
 		if p.get("arm", false):
 			arm = pivot
 	gel_body = plate.find_child("gel_body__gel", true, false)
 	gel_cap = plate.find_child("gel_cap_r__gel", true, false)
-	gel_cap_base = gel_cap.position
+	if gel_cap:
+		gel_cap_base = gel_cap.position
 	arm_base = arm.position
 	_lights()
 	_cameras()
@@ -531,8 +541,11 @@ func _drive(dt: float) -> void:
 	arm.position = arm_base + Vector3(0, Station.CUE_MM / 1000.0 * st.lift, 0)
 	arm.rotation.y = -st.arm_x
 	var fill_v := maxf(st.meter, 0.002)
-	gel_body.scale.x = fill_v / Station.GEL_MODEL_FILL
-	gel_cap.position = gel_cap_base + Vector3(Station.GEL_CORE_MM * (fill_v - Station.GEL_MODEL_FILL) / 1000.0, 0, 0)
+	if gel_body:
+		gel_body.scale.x = fill_v / Station.GEL_MODEL_FILL
+		gel_cap.position = gel_cap_base + Vector3(Station.GEL_CORE_MM * (fill_v - Station.GEL_MODEL_FILL) / 1000.0, 0, 0)
+	if carriage:
+		carriage.position.x = st.carriage_mm / 1000.0
 	var ring := lerpf(RING.x, RING.y, l)
 	var rgb := RING_NIGHT_RGB.lerp(RING_LIT_RGB, l)
 	var bal := opt("balance", 0.0)          # uneven keys: the first brighter, the second dimmer

@@ -5,12 +5,14 @@
 extends RefCounted
 
 const PLINTH_D := 384.0
-const PIVOT := Vector2(420.0, 318.0)
-const SPINDLE := Vector2(190.0, 194.0)
-const ARM_LEN := 268.0
+var PIVOT := Vector2(420.0, 318.0)       # the Plate's arm; scene_nt.json's "cantilever" replaces these
+var SPINDLE := Vector2(190.0, 194.0)
+var ARM_LEN := 268.0
+var cantilever := false          # new turntable: the boom points at the spindle, the carriage slides along it
+var carriage_mm := 0.0           # carriage distance from the boom's pivot
 const GROOVE_OUTER := 146.0
 const GROOVE_INNER := 60.0
-const REST_DEG := -98.0
+var REST_DEG := -98.0
 const CUE_MM := 6.0
 const GEL_CORE_MM := 90.0
 const GEL_MODEL_FILL := 0.62
@@ -174,15 +176,33 @@ static func stylus_at(p: Vector2, s: Vector2, length: float, r: float) -> Varian
 	return Vector2(p.x + (a * d.x + h * d.y) / dl, p.y + (a * d.y - h * d.x) / dl)
 
 
+func configure(c: Dictionary) -> void:
+	if c.is_empty():
+		return
+	cantilever = true
+	PIVOT = Vector2(c["tower"][0], c["tower"][1])
+	SPINDLE = Vector2(c["spindle"][0], c["spindle"][1])
+	ARM_LEN = c["boom_mm"]
+	REST_DEG = c["rest_deg"]
+	arm_x = deg_to_rad(-REST_DEG)
+	carriage_mm = PIVOT.distance_to(SPINDLE) - GROOVE_OUTER
+
+
+func groove_r() -> float:
+	var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+	return GROOVE_OUTER - frac * (GROOVE_OUTER - GROOVE_INNER)
+
+
 func arm_target() -> Array:
 	var p := Vector2(PIVOT.x / PLINTH_D, (PLINTH_D - PIVOT.y) / PLINTH_D)
 	var s := Vector2(SPINDLE.x / PLINTH_D, (PLINTH_D - SPINDLE.y) / PLINTH_D)
 	var length := ARM_LEN / PLINTH_D
 	var rest := -deg_to_rad(REST_DEG)
 	var target := rest
-	if available:
-		var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
-		var r := (GROOVE_OUTER - frac * (GROOVE_OUTER - GROOVE_INNER)) / PLINTH_D
+	if available and cantilever:
+		target = atan2(s.y - p.y, s.x - p.x)
+	elif available:
+		var r := groove_r() / PLINTH_D
 		var t = stylus_at(p, s, length, r)
 		if t != null:
 			target = atan2(t.y - p.y, t.x - p.x)
@@ -222,6 +242,9 @@ func step(dt: float) -> float:
 			arm_v = 0.0
 		light_v += (light_w * light_w * (light_want - light_x) - 2.0 * light_w * light_v) * sim_dt
 		light_x += light_v * sim_dt
+	if cantilever:      # the carriage follows the groove (smoothed so seeks glide, not jump)
+		var want_mm := PIVOT.distance_to(SPINDLE) - (groove_r() if available else GROOVE_OUTER)
+		carriage_mm += (want_mm - carriage_mm) * (1.0 - exp(-dt / num("motion.carriage_s", 0.5)))
 	var floor_db := num("motion.meter_floor_db", -42.0)
 	var meter_want := clampf((rms_db - floor_db) / (num("motion.meter_ceiling_db", -8.0) - floor_db), 0.0, 1.0) if playing else 0.0
 	var mtau := num("motion.meter_attack_s", 0.08) if meter_want > meter else num("motion.meter_release_s", 0.7)

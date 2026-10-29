@@ -9,7 +9,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 PLATE_IMPORT = True                       # build parts here, not plate_model's own report
-exec(open(r"C:/dev/listening-station/design/plate_model.py", encoding="utf-8").read())
+exec(open(os.environ.get("LS_MODEL", r"C:/dev/listening-station/design/plate_model.py"), encoding="utf-8").read())   # LS_MODEL: another model's GROUPS (nt_model.py)
 OUT = os.environ.get("LS_PARTS_OUT", r"C:/dev/listening-station/unreal/parts")
 os.makedirs(OUT, exist_ok=True)
 
