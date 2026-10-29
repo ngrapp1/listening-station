@@ -261,7 +261,7 @@ def fillet_top(z1, r):
     return [(r - r * math.cos(math.pi / 2 * i / n), z1 - r + r * math.sin(math.pi / 2 * i / n)) for i in range(n + 1)]
 
 
-def solid(name, path, z0, z1, top_r=0.0, bottom_r=0.0, mat=None):
+def solid(name, path, z0, z1, top_r=0.0, bottom_r=0.0, mat=None, uv_box=None):
     """A slab (disc, rounded plate) with rounded top and bottom edges: the
     workhorse for platters, panels, buttons, bezels."""
     b = Builder()
@@ -270,7 +270,7 @@ def solid(name, path, z0, z1, top_r=0.0, bottom_r=0.0, mat=None):
     rings = b.sweep(path, prof)
     b.cap(rings[-1], _inset(path, prof[-1][0]), z1, up=True)
     b.cap(rings[0], _inset(path, prof[0][0]), z0, up=False)
-    return b.finish(name, mat)
+    return b.finish(name, mat, uv_box)
 
 
 def _inset(path, inset):

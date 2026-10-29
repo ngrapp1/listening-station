@@ -48,4 +48,14 @@ func _init() -> void:
 			moved_down = maxf(moved_down, absf(c.carriage_mm - before))
 	print("after change carriage %.1f lift %.2f max travel per frame while down %.3f mm" % [c.carriage_mm, c.lift, moved_down])
 	assert(absf(c.carriage_mm - 55.0) < 1.0 and c.lift < 0.05 and moved_down < 0.5)
+	c.position = 134.0                     # 2:14 on the time window
+	c.duration = 200.0
+	c.title = "TEST"
+	var tg := c.nt_time_grid()
+	var sg := c.nt_strip_grid()
+	var rowt := ""
+	for k in Station.NT_TIME.x:
+		rowt += "#" if tg[3 * Station.NT_TIME.x + k] == 255 else "."
+	print("time grid row 3 ", rowt, "  lit ", tg.count(255), "  strip lit ", sg.count(255), " dim ", sg.count(60))
+	assert(tg.count(255) > 30 and sg.count(255) > 40 and sg.count(60) > 20)
 	quit()

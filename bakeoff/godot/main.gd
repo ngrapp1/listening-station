@@ -19,6 +19,7 @@ var glow_mats := []                 # [material, scene key, table emission]
 var dot_mat: BaseMaterial3D
 var gel_body: Node3D
 var carriage: Node3D                 # the new turntable's carriage (scene_nt.json), child of the boom
+var screens := {}                    # new turntable dot windows: material key -> [ShaderMaterial, grid size, last bytes]
 var gel_cap: Node3D
 var gel_cap_base := Vector3.ZERO
 var arm_base := Vector3.ZERO
@@ -39,6 +40,32 @@ var frame_ms: Array[float] = []
 var gpu_ms: Array[float] = []
 var frames := 0
 var stat_t := 0.0
+
+# The new turntable's frosted dot windows (SPEC 4, 14E): one data texel per dot, round dots
+# (radius 0.38 pitch), ghosts at 7.5 %, a small halo on the dot emission only.
+const DOTS_SHADER := """
+shader_type spatial;
+uniform sampler2D data : filter_nearest;
+uniform vec2 grid = vec2(26.0, 10.0);
+uniform float aspect = 1.0;           // cell width over height
+uniform vec3 frost = vec3(0.80, 0.40, 0.18);     // the body colour, lightened (14E): white dots must read against it
+uniform float night = 0.0;
+uniform float energy = 2.0;
+void fragment() {
+	vec2 g = UV * grid;
+	vec2 cell = floor(g);
+	vec2 f = (fract(g) - 0.5) * vec2(aspect, 1.0);
+	float v = texture(data, (cell + 0.5) / grid).r;
+	float d = length(f) / 0.38;
+	float aa = fwidth(d);
+	float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, d);
+	vec3 base = mix(frost, vec3(0.012), night);
+	vec3 ghost = mix(base, vec3(1.0), 0.075);
+	ALBEDO = mix(base, mix(ghost, vec3(1.0), v), disc);
+	ROUGHNESS = 0.5;
+	EMISSION = vec3(1.0) * energy * v * (disc + 0.3 * exp(-d * d * 1.5));
+}
+"""
 
 const RADIAL := """
 shader_type spatial;
@@ -139,6 +166,18 @@ func _style(n: Node) -> void:
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i)
 			var key := m.resource_name if m else ""
+			if key == "dot_time" or key == "dot_strip":
+				var sm := ShaderMaterial.new()
+				var sh := Shader.new()
+				sh.code = DOTS_SHADER
+				sm.shader = sh
+				var gs: Vector2i = Station.NT_TIME if key == "dot_time" else Station.NT_STRIP
+				var mm := Vector2(122.0, 46.0) if key == "dot_time" else Vector2(154.0, 22.0)
+				sm.set_shader_parameter("grid", Vector2(gs))
+				sm.set_shader_parameter("aspect", (mm.x / gs.x) / (mm.y / gs.y))
+				mi.set_surface_override_material(i, sm)
+				screens[key] = [sm, gs, PackedByteArray()]
+				continue
 			var t = S["materials"].get(key)
 			if t == null:
 				_finish(mi, i, m, key)
@@ -579,6 +618,14 @@ func _drive(dt: float) -> void:
 			_:
 				m.emission_energy_multiplier = g[2] * ring / RING.y * lerpf(RING_EMISSION_NIGHT, 1.0, l)
 				m.emission = rgb
+	for key in screens:
+		var sc: Array = screens[key]
+		var bytes := st.nt_time_grid() if key == "dot_time" else st.nt_strip_grid()
+		if bytes != sc[2]:                 # redraw only on change
+			sc[2] = bytes
+			sc[0].set_shader_parameter("data", ImageTexture.create_from_image(Image.create_from_data(sc[1].x, sc[1].y, false, Image.FORMAT_L8, bytes)))
+		sc[0].set_shader_parameter("night", 1.0 - l)
+		sc[0].set_shader_parameter("energy", lerpf(DOTS.x, DOTS.y, l) * 0.5)
 	if dot_mat:
 		var tex := st.draw_screen(dt)
 		dot_mat.emission_texture = tex

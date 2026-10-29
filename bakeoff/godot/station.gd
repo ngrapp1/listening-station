@@ -364,3 +364,69 @@ func draw_screen(dt: float) -> ImageTexture:
 	else:
 		screen_tex.update(screen_image)
 	return screen_tex
+
+
+# ---------------------------------------------------------------- new turntable screens (SPEC 4)
+# Two frosted dot windows, one byte per dot (255 lit, 0 ghost); main.gd's dot shader draws them.
+const NT_TIME := Vector2i(26, 10)      # time window, 122 x 46 mm at ~4.6 mm pitch
+const NT_STRIP := Vector2i(77, 11)     # session strip, 154 x 22 mm at 2 mm pitch
+var _dotg := {}
+
+
+func _dot_glyphs() -> Dictionary:
+	if _dotg.is_empty():
+		var j = JSON.parse_string(FileAccess.get_file_as_string("C:/dev/listening-station/design/fidelity/dot_glyphs.json"))
+		_dotg = j["glyphs"]
+	return _dotg
+
+
+func _figs_cols(s: String) -> int:
+	var n := 0
+	for ch in s:
+		n += (1 if ch == ":" or ch == "." or ch == " " else 5) + 1
+	return n - 1
+
+
+# Stamps Rewind's dot figures into a grid of width w at (c0, r0).
+func _figs(g: PackedByteArray, w: int, s: String, c0: int, r0: int) -> void:
+	var G := _dot_glyphs()
+	var c := c0
+	for ch in s:
+		var bits: String = G.get(ch, G[" "])
+		var n := 1 if bits.length() == 7 else 5
+		for r in 7:
+			for k in n:
+				if bits[r * n + k] == "1" and c + k >= 0 and c + k < w:
+					g[(r0 + r) * w + c + k] = 255
+		c += n + 1
+
+
+func nt_time_grid() -> PackedByteArray:
+	var g := PackedByteArray()
+	g.resize(NT_TIME.x * NT_TIME.y)
+	if available:
+		var t := fmt_time(position)
+		_figs(g, NT_TIME.x, t, (NT_TIME.x - _figs_cols(t)) / 2, (NT_TIME.y - 7) / 2)
+	return g
+
+
+# Duration at the left, then a two-channel waveform: played columns lit, the rest ghosts.
+func nt_strip_grid() -> PackedByteArray:
+	var w := NT_STRIP.x
+	var g := PackedByteArray()
+	g.resize(w * NT_STRIP.y)
+	if not available:
+		return g
+	var t := fmt_time(duration)
+	_figs(g, w, t, 1, 2)
+	var c0 := _figs_cols(t) + 3
+	var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+	var seed := float(hash(title) % 1000) * 0.01
+	var mid := NT_STRIP.y / 2
+	for c in range(c0, w):
+		var i := c - c0
+		var played := float(i) / float(w - c0) < frac
+		var h := 1 + int(4.0 * absf(sin(i * 0.71 + seed) * cos(i * 0.23 + seed * 0.3)))
+		for r in range(mid - h, mid + h + 1):
+			g[r * w + c] = 255 if played else 60      # unplayed: the shape, dim
+	return g

@@ -46,7 +46,8 @@ def M():
         red=mat("accent", (1.0, 0.18, 0.08), 0.0, 0.4),
         led=mat("led_white", (1.0, 1.0, 1.0), 0.0, 0.3),
         frost=mat("frost_window", (0.95, 0.62, 0.45), 0.0, 0.55),
-        dots=mat("dot_matrix", (1.0, 1.0, 1.0), 0.0, 0.08),
+        time_dots=mat("dot_time", (0.95, 0.62, 0.45), 0.0, 0.55),     # live dot windows (14E): Godot draws them
+        strip_dots=mat("dot_strip", (0.95, 0.62, 0.45), 0.0, 0.55),
     )
 
 
@@ -97,7 +98,8 @@ def pocket_tiles(m):
         parts.append(disc(f"tile_led_{row}_{i}", (b2 - 9, b1 - 9), 2.4, TOP - 0.1, TOP + 0.05, m["led"] if (row, i) in (("time", 0), ("knobs", 1), ("fader", 0)) else m["recess"]))
         cx, cy = (a + b2) / 2, (b0 + b1) / 2
         if row == "time":
-            parts.append(solid("time_window", rr(a + 8, b0 + 8, b2 - 22, b1 - 8, 2.0), TOP - 0.6, TOP + 0.01, mat=m["frost"]))
+            box = (*C(a + 8, b0 + 8), *C(b2 - 22, b1 - 8))
+            parts.append(solid("time_window", rr(a + 8, b0 + 8, b2 - 22, b1 - 8, 2.0), TOP - 0.6, TOP + 0.01, mat=m["time_dots"], uv_box=box))
         elif row == "keys":
             parts.append(disc(f"key_{i}", (cx, cy), 42, TOP, TOP + 9, m["tile"], top_r=2.0))
             if i == 1:
@@ -125,7 +127,8 @@ def build_body():
     strip = rr(*STRIP, 4.0)
     parts.append(tray("plate", rr(PLATE_IN, PLATE_IN, W - PLATE_IN, D - PLATE_IN, 12.0), [(well, 8.0), (pocket, 3.0), (strip, 1.0)],
                       TOP - PLATE_T, TOP, [m["tile"], m["recess"]]))
-    parts.append(solid("strip_window", rr(STRIP[0] + 3, STRIP[1] + 3, STRIP[2] - 3, STRIP[3] - 3, 2.0), TOP - 1.0, TOP - 0.2, mat=m["frost"]))
+    box = (*C(STRIP[0] + 3, STRIP[1] + 3), *C(STRIP[2] - 3, STRIP[3] - 3))
+    parts.append(solid("strip_window", rr(STRIP[0] + 3, STRIP[1] + 3, STRIP[2] - 3, STRIP[3] - 3, 2.0), TOP - 1.0, TOP - 0.2, mat=m["strip_dots"], uv_box=box))
     parts += pocket_tiles(m)
     # the tower's fixed stepped rings (14H), the boom hub turns on top
     z = TOP
