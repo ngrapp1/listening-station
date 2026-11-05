@@ -104,3 +104,11 @@ The fidelity push on the Plate stopped: "we're finicking with a lot of little th
 Carry into the new design brief:
 - **Night ring light must be continuous**: individual point lights read as "amateur and poor level of craft" (owner). Use an emissive surface lighting the object (GI or a light shaped like the ring), never visible discrete sources.
 - Lessons from the Plate in Godot: screen-space reflections smear chrome; chrome needs something to reflect; Godot's light size over-widens highlights; HDR works on D3D12; the lamp tinted by the cover's colour; ribbed glass.
+
+## New turntable: parked from the Night build (5 November 2026)
+
+- The base layer (16B) glows but does not light the ground under the floating slab: Godot emissive surfaces cast no
+  light without SDFGI/GI. Options: a soft area-like light under the slab (no visible source), or GI on.
+- Paint-filled engraving is flat ink (Label3D); the V-cut edge highlight (13E) needs a normal-mapped legend texture.
+- Screw sockets are dark discs, not Torx stars; the tower cue ring (15D) is not drawn yet.
+- Windows output is 48 kHz; CLAUDE.md asks for 44.1 kHz (the spec column reports what the system really runs).

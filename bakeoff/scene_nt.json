@@ -750,5 +750,42 @@
  "fonts": {
   "engrave": "design/media/fonts/Michroma-Regular.ttf",
   "fallback": "C:/Windows/Fonts/seguisym.ttf"
+ },
+ "night": {
+  "grille": {
+   "on": true,
+   "level": 0.66,
+   "energy": 4.0
+  },
+  "layer": {
+   "on": true,
+   "level": 0.33,
+   "energy": 3.0
+  },
+  "tower": {
+   "on": true,
+   "level": 1.0,
+   "energy": 3.0
+  },
+  "halo": {
+   "on": true,
+   "level": 1.0,
+   "energy": 3.0
+  },
+  "_keys": "G grille, Y layer, T tower rings + boom rail, H halo; levels from 17E"
+ },
+ "atmosphere": {
+  "default": "cover",
+  "fixed_glow": [
+   0.75,
+   0.85,
+   1.0
+  ],
+  "fixed_ground": [
+   0.11,
+   0.2,
+   0.31
+  ],
+  "_key": "A: follows the cover / fixed (owner, round 17: only the label art changes when fixed)"
  }
 }

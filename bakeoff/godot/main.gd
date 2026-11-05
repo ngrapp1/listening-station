@@ -51,6 +51,7 @@ uniform float aspect = 1.0;           // cell width over height
 uniform vec3 frost = vec3(0.80, 0.40, 0.18);     // the body colour, lightened (14E): white dots must read against it
 uniform float night = 0.0;
 uniform float energy = 2.0;
+uniform float halo = 0.3;
 void fragment() {
 	vec2 g = UV * grid;
 	vec2 cell = floor(g);
@@ -63,7 +64,7 @@ void fragment() {
 	vec3 ghost = mix(base, vec3(1.0), 0.075);
 	ALBEDO = mix(base, mix(ghost, vec3(1.0), v), disc);
 	ROUGHNESS = 0.5;
-	EMISSION = vec3(1.0) * energy * v * (disc + 0.3 * exp(-d * d * 1.5));
+	EMISSION = vec3(1.0) * energy * v * (disc + halo * exp(-d * d * 1.5));
 }
 """
 
@@ -132,6 +133,7 @@ func _ready() -> void:
 	_lights()
 	_cameras()
 	_markings()
+	_night_build()
 	ws.inbound_buffer_size = 16 << 20      # the hello carries the whole registry
 	ws.outbound_buffer_size = 64 << 20     # a 4K PNG frame for bursts
 	ws.connect_to_url(URL)
@@ -201,6 +203,8 @@ func _style(n: Node) -> void:
 				mi.set_surface_override_material(i, sm)
 			else:
 				var bm := (m.duplicate() if m is BaseMaterial3D else StandardMaterial3D.new()) as BaseMaterial3D
+				if key.begins_with("anod_"):
+					look_mats.append(bm)
 				bm.albedo_color = Color(t[0], t[1], t[2])
 				bm.metallic = t[3]
 				bm.roughness = t[4]
@@ -256,8 +260,9 @@ uniform float rough = 0.22;
 uniform sampler2D refl : filter_linear, repeat_disable;   // the planar reflection (mirrored camera)
 uniform float refl_strength = 0.3;
 uniform float blur = 0.004;
+uniform vec3 ground : source_color = vec3(0.022);    // the new turntable's ground (17O): cover colour or fixed
 void fragment() {
-	ALBEDO = vec3(0.022);
+	ALBEDO = ground;
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
 	// the mirrored camera's image is flipped left-right; a small blur softens it
@@ -449,6 +454,8 @@ func _cameras() -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
+		if _night_key(e.keycode):
+			return
 		if e.keycode == KEY_V:
 			var to_hero: bool = cams["top"].current
 			cams["hero" if to_hero else "top"].current = true
@@ -602,12 +609,14 @@ func _drive(dt: float) -> void:
 	studio.set_shader_parameter("horizon", opt("horizon", HORIZON))
 	# the lamp takes on the ambient colour (owner, 27 Oct): the cover's hue, warm 2700 K without one
 	var want := LAMP_WARM
-	if st.art_hsv.x >= 0.0 and opt("lamp_art", 1.0) > 0.5:
-		want = Color.from_hsv(st.art_hsv.x / 360.0, minf(st.art_hsv.y, LAMP_SAT), 1.0)
+	if st.art_hsv.x >= 0.0 and opt("lamp_art", 1.0) > 0.5 and atmosphere_follows:     # Atmosphere fixed: the lamp stays warm
+		want = Color.from_hsv(st.art_hsv.x / 360.0, minf(st.art_hsv.y, st.num("nt.lamp_sat", LAMP_SAT)), 1.0)
 	if opts.has("lamp_hue"):          # preview a cover colour: -- lamp_hue=210
 		want = Color.from_hsv(opt("lamp_hue", 0.0) / 360.0, LAMP_SAT, 1.0)
 	lamp.light_color = lamp.light_color.lerp(want, 1.0 - exp(-dt / st.num("light.ground_transition_s", 2.0)))
 	lamp.visible = lamp.light_energy > 0.0
+	_night_drive(l, dt)
+	_look(l)
 	for r in ring_lights:
 		r.light_energy = opt("ring_spill", RING_LIGHT_NIGHT) * ring / RING.x * 0.25      # same total as the old 12 lights
 		r.light_color = rgb
@@ -878,3 +887,209 @@ func _measure(dt: float) -> void:
 	live["speed_err"] = "+0.00 %"        # the drive is the frame clock: no speed error by construction
 	wf_done = true
 	_fill_marks()
+
+
+# ---------------------------------------------------------------- new turntable Night bus and Atmosphere (SPEC rounds 16-17)
+# Emissive only, no point lights: grille (G), base layer (Y), tower rings + boom rail (T), record halo (H),
+# each on/off with a level; A switches the atmosphere between following the cover and a fixed palette.
+var night_parts := {}                # name -> [StandardMaterial3D, ...]
+var night_on := {}                   # name -> bool
+var atmosphere_follows := true
+var glow_rgb := Color(0.75, 0.85, 1.0)
+
+
+func _glow_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.03, 0.03, 0.03)
+	m.roughness = 0.5
+	m.emission_enabled = true
+	m.emission = Color(0, 0, 0)
+	m.emission_energy_multiplier = 0.0
+	return m
+
+
+func _add_night(name: String, node: Node3D, parent: Node3D, mat: StandardMaterial3D) -> void:
+	if node is MeshInstance3D:
+		node.material_override = mat
+	elif node is MultiMeshInstance3D:
+		node.material_override = mat
+	parent.add_child(node)
+	if not night_parts.has(name):
+		night_parts[name] = []
+	night_parts[name].append(mat)
+
+
+func _ring(r_mm: float, thick_mm: float, at: Vector3) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = (r_mm - thick_mm) / 1000.0
+	tm.outer_radius = r_mm / 1000.0
+	tm.rings = 256
+	var mi := MeshInstance3D.new()
+	mi.mesh = tm
+	mi.scale = Vector3(1, 0.5, 1)
+	mi.position = at
+	return mi
+
+
+# A vertical band round a rounded rectangle (the slab's outline), plinth mm, facing outward.
+func _band(w: float, d: float, r: float, z0: float, z1: float, off: float) -> MeshInstance3D:
+	var pts: Array[Vector2] = []
+	var corners := [[w - r, d - r, 0.0], [r, d - r, 90.0], [r, r, 180.0], [w - r, r, 270.0]]
+	for c in corners:
+		for i in 13:
+			var a := deg_to_rad(c[2] + 90.0 * i / 12.0)
+			pts.append(Vector2(c[0] + (r + off) * cos(a), c[1] + (r + off) * sin(a)))
+	var sft := SurfaceTool.new()
+	sft.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var n := Vector3(b.y - a.y, 0, b.x - a.x).normalized()
+		var p := [_pm(a.x, a.y, z0), _pm(b.x, b.y, z0), _pm(b.x, b.y, z1), _pm(a.x, a.y, z1)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			sft.set_normal(n)
+			sft.add_vertex(p[k])
+	sft.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = sft.commit()
+	return mi
+
+
+func _night_build() -> void:
+	if not S.has("night"):
+		return
+	var N = S["night"]
+	for k in N:
+		if not str(k).begins_with("_"):         # "_keys" is a note
+			night_on[k] = bool(N[k].get("on", true))
+	# grille: one emitter per drilled hole (14J)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0011
+	cm.bottom_radius = 0.0011
+	cm.height = 0.00006
+	cm.radial_segments = 20
+	mm.mesh = cm
+	mm.instance_count = 96
+	var i := 0
+	for r in 4:
+		for k in 24:
+			mm.set_instance_transform(i, Transform3D(Basis(), _pm(620.0 - k * 4.0, 3.0 + r * 4.0, 40.02)))
+			i += 1
+	var gi := MultiMeshInstance3D.new()
+	gi.multimesh = mm
+	_add_night("grille", gi, self, _glow_mat())
+	# base layer: a 3 mm frosted band at the bottom of the frame (16B)
+	var lm := _glow_mat()
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED      # the band's winding faced inward: it rendered nothing
+	_add_night("layer", _band(640.0, 384.0, 16.0, 12.0, 15.0, 0.1), self, lm)
+	# tower: the top edge of each fixed step, and the boom's light rail (17C)
+	var tw := _pm(406.0, 196.0, 0.0)
+	for e in [[32.0, 59.5], [30.0, 62.5], [28.0, 65.5]]:
+		_add_night("tower", _ring(e[0], 0.6, Vector3(tw.x, e[1] / 1000.0, tw.z)), self, _glow_mat())
+	if arm:
+		var rail := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.134, 0.00006, 0.001)
+		rail.mesh = bm
+		rail.position = Vector3(0.093, 0.0336, 0.0)
+		_add_night("tower", rail, arm, _glow_mat())
+	# halo: a continuous ring in the gap between platter and tray (17D)
+	var rc := _pm(205.0, 196.0, 39.2)
+	_add_night("halo", _ring(155.0, 1.2, rc), self, _glow_mat())
+	atmosphere_follows = str(S.get("atmosphere", {}).get("default", "cover")) == "cover"
+
+
+# Called every frame from _drive with the light mix (1 Lit, 0 Night) and the cover's colour.
+func _night_drive(l: float, dt: float) -> void:
+	if night_parts.is_empty():
+		return
+	var A = S.get("atmosphere", {})
+	var want := Color(A.get("fixed_glow", [0.75, 0.85, 1.0])[0], A.get("fixed_glow", [0.75, 0.85, 1.0])[1], A.get("fixed_glow", [0.75, 0.85, 1.0])[2])
+	if atmosphere_follows and st.art_hsv.x >= 0.0:
+		want = Color.from_hsv(st.art_hsv.x / 360.0, _n("glow_sat", 0.6), 1.0)
+	glow_rgb = glow_rgb.lerp(want, 1.0 - exp(-dt / 2.0))
+	var n := 1.0 - l
+	for k in night_parts:
+		var e: float = _n("night_master", 3.0) * _n("night_" + k, float(S["night"][k].get("level", 1.0))) * n * (1.0 if night_on.get(k, true) else 0.0)
+		for m in night_parts[k]:
+			m.emission = glow_rgb
+			m.emission_energy_multiplier = e
+	if floor_mat:                    # the ground (17O): the cover's colour in Lit, dark at Night, or the fixed one
+		var g := Color(A.get("fixed_ground", [0.11, 0.2, 0.31])[0], A.get("fixed_ground", [0.11, 0.2, 0.31])[1], A.get("fixed_ground", [0.11, 0.2, 0.31])[2])
+		if atmosphere_follows and st.art_hsv.x >= 0.0:
+			g = Color.from_hsv(st.art_hsv.x / 360.0, _n("ground_sat", 0.65), _n("ground_value", 0.38))
+		var cur: Color = floor_mat.get_shader_parameter("ground") if floor_mat.get_shader_parameter("ground") != null else Color(0.022, 0.022, 0.022)
+		var tgt := g.lerp(Color(0.012, 0.012, 0.012), n)
+		floor_mat.set_shader_parameter("ground", cur.lerp(tgt, 1.0 - exp(-dt / 2.0)))
+
+
+func _night_key(k: int) -> bool:
+	var names := {KEY_G: "grille", KEY_Y: "layer", KEY_T: "tower", KEY_H: "halo"}
+	if names.has(k) and night_on.has(names[k]):
+		night_on[names[k]] = not night_on[names[k]]
+		print("night %s %s" % [names[k], "on" if night_on[names[k]] else "off"])
+		return true
+	if k == KEY_A:
+		atmosphere_follows = not atmosphere_follows
+		print("atmosphere %s" % ("follows the cover" if atmosphere_follows else "fixed"))
+		return true
+	return false
+
+
+# ---------------------------------------------------------------- new turntable look: live sliders (registry group "nt")
+# Every frame, the nt.* registry values override the built-in look, so moving a slider in Station's
+# panel (http://127.0.0.1:47800/) changes the picture at once. Switches also answer their letter keys.
+var look_mats: Array = []            # the anodised body and tile materials
+var last_switch := {}                # registry switch id -> last value seen (a change there wins over the key)
+var last_env := Vector2(-1, -1)      # room, exposure last written (environment writes are not free)
+
+
+func _n(id: String, d: float) -> float:
+	return st.num("nt." + id, d)
+
+
+func _switch(id: String, current: bool) -> bool:
+	var v := _n(id, 1.0 if current else 0.0) > 0.5
+	if not last_switch.has(id) or last_switch[id] != v:
+		last_switch[id] = v
+		return v
+	return current
+
+
+func _look(l: float) -> void:
+	if not S.has("night"):
+		return
+	var c := _v(S["record_centre"])
+	lamp.light_energy = _n("lamp_energy", 0.6) * l
+	lamp.light_specular = _n("lamp_spec", 3.0)
+	lamp.light_size = _n("lamp_size_m", 0.05)
+	lamp.position = c + Vector3(-_n("lamp_left_mm", 300.0), _n("lamp_up_mm", 450.0), _n("lamp_fwd_mm", 220.0)) / 1000.0
+	lamp.visible = lamp.light_energy > 0.0
+	var bal := _n("key_balance", 0.0)
+	for i in keys.size():
+		keys[i].light_energy = _n("key_energy", 0.94) * l * (1.0 + bal if i == 0 else 1.0 - bal)
+	fill.light_energy = _n("fill_energy", 0.6) * l
+	var env_now := Vector2(_n("room", 0.03) * l, _n("exposure", 0.0))
+	if not env_now.is_equal_approx(last_env):
+		last_env = env_now
+		env.background_color = Color.WHITE * env_now.x
+		env.tonemap_exposure = pow(2.0, env_now.y)
+	if cams.has("hero"):
+		cams["hero"].fov = _n("hero_fov", 38.0)
+	atmosphere_follows = _switch("atmosphere_follow", atmosphere_follows)
+	for k in ["grille", "layer", "tower", "halo"]:
+		if night_on.has(k):
+			night_on[k] = _switch(k + "_on", night_on[k])
+	for m in look_mats:
+		m.metallic = _n("body_metallic", 0.25)
+		m.roughness = _n("body_rough", 0.5)
+	for key in screens:
+		var sm: ShaderMaterial = screens[key][0]
+		sm.set_shader_parameter("frost", Vector3(0.80, 0.40, 0.18) * _n("frost_bright", 1.0))
+		sm.set_shader_parameter("halo", _n("dot_halo", 0.3))
+		sm.set_shader_parameter("energy", lerpf(DOTS.x, DOTS.y, l) * 0.5 * _n("dot_energy", 1.0))
+	var ink := _n("ink", 0.96)
+	for p in mark_labels:
+		p[0].modulate = Color(ink, ink * 0.99, ink * 0.97)

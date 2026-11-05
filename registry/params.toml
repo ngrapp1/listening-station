@@ -21,6 +21,10 @@
 # fall back to the default or are clamped, so presets are safe to hand-edit.
 
 [[group]]
+id = "nt"
+label = "New turntable look"
+
+[[group]]
 id = "scale"
 label = "Scale and layout"
 
@@ -3315,3 +3319,369 @@ step = 1
 default = 0
 unit = ""
 preset = false
+
+# ---------------------------------------------------------------- new turntable look (bakeoff/godot, scene_nt.json): live sliders
+
+[[param]]
+id = "nt.lamp_energy"
+label = "Lamp: strength"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.02
+default = 0.6
+unit = "x"
+
+[[param]]
+id = "nt.lamp_spec"
+label = "Lamp: highlight (bowtie peak)"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 6.0
+step = 0.1
+default = 3.0
+unit = "x"
+
+[[param]]
+id = "nt.lamp_size_m"
+label = "Lamp: source size (softness)"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.01
+max = 0.3
+step = 0.01
+default = 0.05
+unit = "m"
+
+[[param]]
+id = "nt.lamp_left_mm"
+label = "Lamp: left of the record"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 800.0
+step = 10
+default = 300.0
+unit = "mm"
+
+[[param]]
+id = "nt.lamp_fwd_mm"
+label = "Lamp: toward the viewer"
+group = "nt"
+scope = "global"
+type = "float"
+min = -400.0
+max = 600.0
+step = 10
+default = 220.0
+unit = "mm"
+
+[[param]]
+id = "nt.lamp_up_mm"
+label = "Lamp: height"
+group = "nt"
+scope = "global"
+type = "float"
+min = 100.0
+max = 1200.0
+step = 10
+default = 450.0
+unit = "mm"
+
+[[param]]
+id = "nt.lamp_sat"
+label = "Lamp: cover tint saturation"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 0.6
+unit = ""
+
+[[param]]
+id = "nt.key_energy"
+label = "Keys: strength"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 3.0
+step = 0.02
+default = 0.94
+unit = "x"
+
+[[param]]
+id = "nt.key_balance"
+label = "Keys: balance (first brighter +)"
+group = "nt"
+scope = "global"
+type = "float"
+min = -1.0
+max = 1.0
+step = 0.05
+default = 0.0
+unit = ""
+
+[[param]]
+id = "nt.fill_energy"
+label = "Fill: strength"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.02
+default = 0.6
+unit = "x"
+
+[[param]]
+id = "nt.room"
+label = "Room: ambient light"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 0.3
+step = 0.005
+default = 0.03
+unit = ""
+
+[[param]]
+id = "nt.exposure"
+label = "Camera: exposure"
+group = "nt"
+scope = "global"
+type = "float"
+min = -2.0
+max = 2.0
+step = 0.05
+default = 0.0
+unit = "EV"
+
+[[param]]
+id = "nt.hero_fov"
+label = "Camera: hero field of view"
+group = "nt"
+scope = "global"
+type = "float"
+min = 15.0
+max = 70.0
+step = 1
+default = 38.0
+unit = "deg"
+
+[[param]]
+id = "nt.night_master"
+label = "Night: overall glow"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 10.0
+step = 0.1
+default = 3.0
+unit = "x"
+
+[[param]]
+id = "nt.night_grille"
+label = "Night: grille level"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 0.66
+unit = ""
+
+[[param]]
+id = "nt.night_layer"
+label = "Night: base layer level"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 0.33
+unit = ""
+
+[[param]]
+id = "nt.night_tower"
+label = "Night: tower rings + boom rail level"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 1.0
+unit = ""
+
+[[param]]
+id = "nt.night_halo"
+label = "Night: record halo level"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 1.0
+unit = ""
+
+[[param]]
+id = "nt.glow_sat"
+label = "Night: glow saturation (cover colour)"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 0.6
+unit = ""
+
+[[param]]
+id = "nt.ground_value"
+label = "Ground: brightness (Lit)"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.38
+unit = ""
+
+[[param]]
+id = "nt.ground_sat"
+label = "Ground: saturation (Lit)"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.65
+unit = ""
+
+[[param]]
+id = "nt.body_metallic"
+label = "Body: metallic"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.25
+unit = ""
+
+[[param]]
+id = "nt.body_rough"
+label = "Body: roughness"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.01
+default = 0.5
+unit = ""
+
+[[param]]
+id = "nt.frost_bright"
+label = "Screens: frost brightness"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 2.0
+step = 0.02
+default = 1.0
+unit = "x"
+
+[[param]]
+id = "nt.dot_energy"
+label = "Screens: dot brightness"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 4.0
+step = 0.05
+default = 1.0
+unit = "x"
+
+[[param]]
+id = "nt.dot_halo"
+label = "Screens: dot halo"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.0
+step = 0.02
+default = 0.3
+unit = ""
+
+[[param]]
+id = "nt.ink"
+label = "Markings: ink brightness"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 1.5
+step = 0.02
+default = 0.96
+unit = ""
+
+[[param]]
+id = "nt.atmosphere_follow"
+label = "Atmosphere follows the cover (off = fixed palette)"
+group = "nt"
+scope = "global"
+type = "bool"
+default = true
+
+[[param]]
+id = "nt.grille_on"
+label = "Night: grille on"
+group = "nt"
+scope = "global"
+type = "bool"
+default = true
+
+[[param]]
+id = "nt.layer_on"
+label = "Night: base layer on"
+group = "nt"
+scope = "global"
+type = "bool"
+default = true
+
+[[param]]
+id = "nt.tower_on"
+label = "Night: tower + rail on"
+group = "nt"
+scope = "global"
+type = "bool"
+default = true
+
+[[param]]
+id = "nt.halo_on"
+label = "Night: record halo on"
+group = "nt"
+scope = "global"
+type = "bool"
+default = true
