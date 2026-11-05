@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–15</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–16</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -3358,6 +3358,118 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s + DET.dim(568, 150, 664, 150, "0.8") + DET.dim(700, 180, 700, 276, "0.8", -26) + DET.lead(616, 276, 560, 420, "SHOULDER");
       },
     },
+    // ============================================================ round 16: the four open choices in SPEC.md (A left, B right)
+    {
+      round: 16, id: "o-carriage", n: "16A", name: "Carriage Readout",
+      panelOnly: true,
+      hook: "A: the carriage carries only its pinhole LED and the frosted stylus window (14H). B: a small dot strip on the carriage's top shows the time left in the song, riding with the stylus across the record.",
+      thesis: "A keeps the moving part pure: one light that says 'on the record', and all reading happens on the fixed screens. B puts information where the eye already is (you watch the carriage), which is the Cantilever note's 'arm screen executions from concept X'; it costs a busier moving part and a third screen to keep legible.",
+      hero: "B: the remaining time counting down on the carriage as it creeps toward the label.",
+      builds: "14H carriage · J On the Arm (kept) · Cantilever note: arm screen executions from X",
+      full: [
+        ["A", "Ø2.4 LED (white on the record) and a 6 × 10 frosted stylus window. Nothing else."],
+        ["B", "A 34 × 8 mm frosted dot strip across the carriage top at 1.2 mm pitch: remaining time, e.g. −1:24; the LED stays. The carriage grows to 26 × 46."],
+      ],
+      hue: "#ff7a2a", captions: ["A · LED only", "B · Dot strip on the carriage"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const cx = 330, cy = 300, w = night ? 156 : 140, h = 300;
+        s += `<rect x="20" y="${cy - 34}" width="${cx - 20}" height="68" rx="34" fill="${MONO.lo}"/><rect x="20" y="${cy - 37}" width="${cx - 20}" height="64" rx="32" fill="${MONO.tile}"/>`;
+        s += `<rect x="${cx + w / 2 - 10}" y="${cy - 34}" width="${720 - cx}" height="68" rx="34" fill="${MONO.lo}"/><rect x="${cx + w / 2 - 10}" y="${cy - 37}" width="${720 - cx}" height="64" rx="32" fill="${MONO.tile}"/>`;
+        s += `<rect x="${cx - w / 2 + 6}" y="${cy - h / 2 + 12}" width="${w}" height="${h}" rx="${w / 2}" fill="#000" opacity=".35" filter="url(#sh${id})"/><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${w / 2}" fill="${MONO.lo}"/><rect x="${cx - w / 2}" y="${cy - h / 2 - 5}" width="${w - 2}" height="${h - 4}" rx="${w / 2 - 1}" fill="${MONO.tile}"/>`;
+        s += `<rect x="${cx - 22}" y="${cy + 40}" width="44" height="66" rx="8" fill="${MONO.hi}" opacity=".6"/>` + T14.led(MONO, id, cx, cy + 128, 7, "on");
+        if (night) s += `<rect x="${cx - 62}" y="${cy - 116}" width="124" height="104" rx="8" fill="${MONO.hi}" opacity=".45"/>` + `<g transform="rotate(90 ${cx} ${cy - 64})">` + dotFigs("-1:24", cx - 52, cy - 64 - 18, 5.2, "#ffffff", "rgba(255,255,255,.12)") + `</g>`;
+        s += DET.lead(cx, cy + 73, 520, 520, "STYLUS WINDOW") + DET.lead(cx, cy + 128, 160, 540, "LED");
+        if (night) s += DET.lead(cx + 40, cy - 64, 560, 110, "TIME LEFT, DOTS");
+        return s + LIT.note(night ? "B · THE TIME LEFT RIDES WITH THE STYLUS" : "A · ONE LIGHT ON THE MOVING PART", true);
+      },
+    },
+    {
+      round: 16, id: "o-night", n: "16B", name: "Night Layer",
+      panelOnly: true,
+      hook: "A: at Night only the grille in the front margin glows, a field of dots in the cover's colour, plus the screens. B: a thin frosted layer between the black band and the frame glows all round the slab, and the grille glows above it.",
+      thesis: "A is the quietest Night: one dot field echoing the screens, the object nearly gone. B is 8A's glowing layer: the whole silhouette drawn as a line of coloured light that also washes the ground under the floating slab, so the object stays present in the dark. Both are emissive only: no visible point lights (the Night brief).",
+      hero: "B: a ring of the cover's colour floating just above the ground, the grille dots above it.",
+      builds: "14J glowing grille (kept) · 8A Cantilever Layers, 11D Glowing Layer (kept) · 13G floating plinth",
+      full: [
+        ["A", "Grille: 4 × 24 holes over a diffuser lit in the cover's colour. Nothing else on the body glows."],
+        ["B", "Adds a 3 mm frosted acrylic layer at the base of the frame (z 12–15), edge-lit all round, in the cover's colour; it lights the ground under the slab softly."],
+      ],
+      hue: "#5aa0ff", captions: ["A · Grille only", "B · Glowing layer + grille"],
+      panel(id, night) {
+        let s = T14.defs(id) + `<rect width="760" height="610" fill="#050507"/>`;
+        const x = 60, y = 470, sc = .78, kx = .45, ky = -.35, lift = 6;
+        const m = (u, v, h = 0) => [x + (u + v * kx) * sc, y + (v * ky) * sc - (h + lift) * sc];
+        s += DET.obl({ id, x, y, sc, lift, recess: true }) + `<rect width="760" height="610" fill="#050507" opacity=".9"/>`;
+        const hue = "#5aa0ff";
+        if (night) {
+          const [a, b] = m(0, 0, 3), [c, d] = m(640, 0, 3), [e, f] = m(640, 384, 3);
+          s += `<ellipse cx="${(a + e) / 2}" cy="${b + 14}" rx="330" ry="46" fill="${hue}" opacity=".22" filter="url(#dsoft${id})"/>`;
+          s += `<polyline points="${a},${b} ${c},${d} ${e},${f}" fill="none" stroke="${hue}" stroke-width="10" opacity=".45" filter="url(#gl${id})"/><polyline points="${a},${b} ${c},${d} ${e},${f}" fill="none" stroke="#cfe2ff" stroke-width="2.4"/>`;
+        }
+        for (let r = 0; r < 4; r++) for (let k = 0; k < 24; k++) { const [gx, gy] = m(620 - k * 4, 3 + r * 4, 34); s += `<circle cx="${gx}" cy="${gy}" r="2.6" fill="${hue}" opacity=".5" filter="url(#gl${id})"/><circle cx="${gx}" cy="${gy}" r="1.1" fill="#dbe9ff"/>`; }
+        const [sx, sy] = m(480, 34, 34); s += `<rect x="${sx}" y="${sy - 8}" width="${120 * sc}" height="${18 * sc}" fill="#000"/>` + dotFigs("4:03", sx + 8, sy - 6, 2.4, "#fff", "#15161a");
+        const [g1, g2] = m(574, 9, 34);
+        s += DET.lead(g1, g2, 600, 560, "GRILLE GLOWS") + (night ? DET.lead(...m(200, 0, 3), 160, 560, "GLOWING LAYER") : "");
+        return s + LIT.note(night ? "B · THE SILHOUETTE AS A LINE OF THE COVER'S COLOUR" : "A · ONLY THE GRILLE AND THE SCREENS", true);
+      },
+    },
+    {
+      round: 16, id: "o-screens", n: "16C", name: "Screen Content",
+      panelOnly: true,
+      hook: "A: fixed layouts, as built: the time window shows elapsed time, the strip shows the song's length and its waveform. B: a dynamic strip whose layout changes with the state: the waveform while playing, the title and artist in Doto while paused, and the next song's title during the cut between songs.",
+      thesis: "A is calm and always legible: the same figures in the same places. B is 8G Dynamic Slot: the strip says what matters now, which answers your Tile Grid note ('organized and laid out dynamically and cleverly'), at the cost of layouts that move. The time window stays fixed in both.",
+      hero: "B: pause, and the waveform folds away into the title in Doto letters.",
+      builds: "Session Strip (standard) · 8G Dynamic Slot (kept) · Tile Grid note · Doto letters (locked)",
+      full: [
+        ["A", "Time window: elapsed m:ss. Strip: duration, then a two-channel waveform, played lit, unplayed dim."],
+        ["B", "Strip by state: PLAYING duration + waveform; PAUSED title · artist (Doto, scrolling if long); BETWEEN SONGS 'NEXT' + title for the 1 s cut; STANDBY blank, the clock on the time window."],
+      ],
+      hue: "#ff7a2a", captions: ["A · Fixed", "B · Changes with the state"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const strip = (y, inner, label) => {
+          let o = `<rect x="40" y="${y}" width="680" height="96" rx="10" fill="${MONO.base}"/><rect x="56" y="${y + 14}" width="648" height="68" rx="6" fill="${MONO.hi}" opacity=".55"/>` + inner;
+          return o + DET.t(40, y - 10, label, "start", "#e8e4dc", 15);
+        };
+        const wave = (y, frac) => { let o = ""; for (let c = 0; c < 46; c++) { const hh = 1 + Math.floor(4 * Math.abs(Math.sin(c * .71) * Math.cos(c * .23))); for (let r = -hh; r <= hh; r++) o += `<circle cx="${290 + c * 9}" cy="${y + 48 + r * 8}" r="3.2" fill="#fff" opacity="${c / 46 < frac ? 1 : .25}"/>`; } return o; };
+        const words = (y, t) => `<text x="80" y="${y + 60}" font-family="'Doto', monospace" font-weight="800" font-size="40" letter-spacing="4" fill="#fff">${t}</text>`;
+        if (!night) {
+          s += strip(110, `<g>${dotFigs("4:03", 72, 138, 6, "#fff", "rgba(255,255,255,.12)")}</g>` + wave(110, .4), "PLAYING");
+          s += strip(290, `<g>${dotFigs("4:03", 72, 318, 6, "#fff", "rgba(255,255,255,.12)")}</g>` + wave(290, .4), "PAUSED");
+          s += strip(470, `<g>${dotFigs("4:03", 72, 498, 6, "#fff", "rgba(255,255,255,.12)")}</g>` + wave(470, 0), "BETWEEN SONGS");
+          return s + LIT.note("A · THE SAME LAYOUT IN EVERY STATE", true);
+        }
+        s += strip(110, `<g>${dotFigs("4:03", 72, 138, 6, "#fff", "rgba(255,255,255,.12)")}</g>` + wave(110, .4), "PLAYING");
+        s += strip(290, words(290, "BOOK OF JOB · NNEKA"), "PAUSED");
+        s += strip(470, words(470, "NEXT  MIDNIGHT CITY"), "BETWEEN SONGS");
+        return s + LIT.note("B · THE STRIP SAYS WHAT MATTERS NOW", true);
+      },
+    },
+    {
+      round: 16, id: "o-lamp", n: "16D", name: "Lamp Knob",
+      panelOnly: true,
+      hook: "14C designed a third knob, a dome for the lamp, but 14A's grid has no tile for it. A: drop it; light is the dusk fader and the L key. B: the Lamp dome takes the left key tile, so the keys row becomes Lamp and Play (Prev moves to a long press on Play).",
+      thesis: "A keeps the pocket as you approved it: Prev and Play, Speed and Volume, the fader. B gives the lamp, the one light you chose and tuned, a physical control of its own, which makes the lighting feel like part of the instrument; the price is losing Prev as its own key.",
+      hero: "B: turning the dome and watching the cover-coloured lamp brighten across the record.",
+      builds: "14A Control Tiles · 14C Knob Family (Lamp dome) · 11A Cover Lamp",
+      full: [
+        ["A", "Keys row: Prev, Play. Lamp energy only from presets and the registry."],
+        ["B", "Keys row: Lamp (Ø43 dome, lamp energy 0–1), Play. Prev = hold Play 0.6 s; Next = double-press Play."],
+      ],
+      hue: "#ff7a2a", captions: ["A · Drop the Lamp knob", "B · Lamp replaces Prev"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const k = 1.9, x = 230, y = 34;
+        s += T14.pocket(MONO, id, x, y, k);
+        if (night) {
+          const cw = (160 - 8 - 1.6) / 2, tx = x + 4 * k, ty = y + (4 + 62 + 1.6) * k;
+          s += T14.tile(MONO, id, tx, ty, cw * k, 64 * k, { k: k * .9, led: "on", icon: "sun" }) + T14.knobDome(MONO, id, tx + cw * k / 2, ty + 30 * k, 23 * k);
+          s += DET.lead(tx + 20, ty + 40, 120, 120, "LAMP");
+        } else s += DET.lead(x + 60, y + 190, 120, 120, "PREV");
+        return s + LIT.note(night ? "B · THE LAMP GETS ITS OWN DOME" : "A · THE POCKET AS APPROVED", true);
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -3382,6 +3494,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 13, title: "Final details", note: "Down to the last detail, each as a macro and a section: fasteners (clocked Torx or none visible), edges (diamond-cut chamfer or soft radius), engraving (paint-filled or tone on tone), feet (floating plinth or machined cones), and the maker's mark with the edition." },
     { n: 14, title: "Details from the cobalt tile reference", note: "Your reference 5700450c studied in full (idea scan r5, 17 numbered details) and pushed into controls, screens, the record, the carriage and the body: tiles with a corner system, cylinder keys, a knob family, the dusk fader, frosted dot windows against black glass, label and run-out, the tower and carriage, a status rail, a glowing grille, and a monochrome object." },
     { n: 15, title: "Markings, fasteners and edges", note: "Your 13I note made into a system: information on every surface, all of it true (zones, a spec column, real standards, strobe and scales, machinist's marks, the live signal chain, a test record and torque seal); three ways to combine your two fastener keeps; three new edges after both edge options were dropped." },
+    { n: 16, title: "The four open choices", note: "The choices SPEC.md left open, each as A (left) and B (right): the carriage readout, the Night layer, the screen content, and the Lamp knob." },
   ];
 
   function sketch(c, night) {

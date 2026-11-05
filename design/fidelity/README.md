@@ -206,3 +206,10 @@ Machined Shoulder (0.8 × 0.8 step).
 **Round 15 verdicts (owner, 28 Oct 20:03-20:19):** keep 13E Paint-filled (drop 13F); keep 15B, 15C, 15D, 15E, 15F,
 15G ("No torque seal."), 15H and 15J fasteners (drop 15I), 15K Crisp Break and 15M Machined Shoulder (drop 15L);
 15A unmarked (its zones are all kept). Then: lock and build. **Locked spec: `SPEC.md`.**
+
+## Blockout on the TV (owner, 5 November 2026)
+
+"Everything is acceptable right now. I think we can still very much improve things, both from materials,
+performance, readouts, qualities, etcetera. I can see this is still relatively a blockout." Owner chose to settle the
+four open SPEC items now: round 16 on the board draws each as A/B (16A carriage readout, 16B Night layer, 16C screen
+content, 16D Lamp knob).
