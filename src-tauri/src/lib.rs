@@ -100,7 +100,9 @@ fn init_logging() {
 
 /// Starts the bundled Godot turntable (new turntable, SPEC.md). It finds Station on port 47800 and
 /// quits by itself 10 s after Station is gone (`owned=1`).
-fn launch_turntable(root: &std::path::Path) {
+static TURNTABLE_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn launch_turntable(root: &std::path::Path) -> Option<std::process::Child> {
     let r = root.to_string_lossy().replace('\\', "/");
     let r = r.trim_start_matches("//?/").to_string();
     let res = std::process::Command::new(root.join("godot").join("Godot.exe"))
@@ -112,8 +114,14 @@ fn launch_turntable(root: &std::path::Path) {
         .arg(format!("root={r}/"))
         .spawn();
     match res {
-        Ok(c) => log::info!("turntable started: pid {} from {}", c.id(), r),
-        Err(e) => log::error!("turntable failed to start from {r}: {e}"),
+        Ok(c) => {
+            log::info!("turntable started: pid {} from {}", c.id(), r);
+            Some(c)
+        }
+        Err(e) => {
+            log::error!("turntable failed to start from {r}: {e}");
+            None
+        }
     }
 }
 
@@ -121,6 +129,9 @@ pub fn run() {
     init_logging();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if TURNTABLE_MODE.load(std::sync::atomic::Ordering::Relaxed) {
+                return; // the beta's Station window stays hidden (it holds the older faces)
+            }
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.show();
             }
@@ -142,8 +153,22 @@ pub fn run() {
             if std::env::var("LS_WINDOWED").is_err() && turntable.is_none() {
                 place_window(&win, monitor, hide_cursor);
             }
-            if let Some(root) = &turntable {
-                launch_turntable(root);
+            // The beta shows only the new turntable: Station's own window (the older built-in faces) stays
+            // hidden, and closing the turntable closes Station too.
+            if let Some(mut child) = turntable.as_deref().and_then(launch_turntable) {
+                let _ = win.hide();
+                // Hidden, the old face still drew at ~48 fps on the same GPU (and its stats overwrote the
+                // turntable's): give the window a blank page so it draws nothing.
+                if let Ok(blank) = "about:blank".parse() {
+                    let _ = win.navigate(blank);
+                }
+                TURNTABLE_MODE.store(true, std::sync::atomic::Ordering::Relaxed);
+                let h = app.handle().clone();
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                    log::info!("turntable closed: exiting");
+                    h.exit(0);
+                });
             }
             sync_autostart(app.handle(), autostart);
 
