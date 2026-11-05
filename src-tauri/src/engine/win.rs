@@ -195,6 +195,22 @@ fn read_session(sess: &Session, prev: &MediaState, fetch_art: bool) -> windows::
     let tl = sess.GetTimelineProperties()?;
     let status = pb.PlaybackStatus()?;
     let start = secs(tl.StartTime());
+    // Spotify refreshes the timeline only every few seconds; Position is as of LastUpdatedTime, not
+    // now. Bring it to now, or the clock snaps back at every poll and leaps when Spotify updates.
+    let playing = status == PlaybackStatus::Playing;
+    let mut position_s = (secs(tl.Position()) - start).max(0.0);
+    if playing {
+        if let Ok(at) = tl.LastUpdatedTime() {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| (d.as_nanos() / 100) as i64 + 116_444_736_000_000_000) // 100 ns ticks since 1601
+                .unwrap_or(0);
+            let age = (now - at.UniversalTime) as f64 / 1e7;
+            if (0.0..30.0).contains(&age) {
+                position_s += age;
+            }
+        }
+    }
     let mut st = MediaState {
         available: true,
         app: hstr(sess.SourceAppUserModelId()),
@@ -202,8 +218,8 @@ fn read_session(sess: &Session, prev: &MediaState, fetch_art: bool) -> windows::
         artist: hstr(props.Artist()),
         album: hstr(props.AlbumTitle()),
         duration_s: (secs(tl.EndTime()) - start).max(0.0),
-        position_s: (secs(tl.Position()) - start).max(0.0),
-        playing: status == PlaybackStatus::Playing,
+        position_s,
+        playing,
         artwork: None,
     };
     st.artwork = if fetch_art || !st.same_track(prev) { read_artwork(&props) } else { prev.artwork.clone() };

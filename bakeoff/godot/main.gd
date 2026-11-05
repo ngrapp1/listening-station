@@ -269,7 +269,7 @@ const FLOOR_REFL := 0.0
 const FLOOR = """
 shader_type spatial;
 uniform float rough = 0.22;
-uniform sampler2D refl : filter_linear, repeat_disable;   // the planar reflection (mirrored camera)
+uniform sampler2D refl : hint_default_black, filter_linear, repeat_disable;   // the planar reflection (mirrored camera); black when off
 uniform float refl_strength = 0.3;
 uniform float blur = 0.004;
 uniform vec3 ground : source_color = vec3(0.022);    // the new turntable's ground (17O): cover colour or fixed
@@ -357,7 +357,7 @@ func _environment() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 0.8
-	env.sdfgi_enabled = true
+	env.sdfgi_enabled = opt("sdfgi", 1.0) > 0.5     # -- sdfgi=0 to measure its cost
 	env.ssr_enabled = opt("ssr", 0.0) > 0.5      # off: smeared and ghosted the chrome, sparkled the record (27 Oct)
 	env.ssao_enabled = true
 	env.glow_enabled = true
@@ -377,12 +377,14 @@ func _environment() -> void:
 	fm.shader = fs
 	fm.set_shader_parameter("rough", opt("floor_rough", FLOOR_ROUGH))
 	ground.material_override = fm
-	ground.position.y = FLOOR_Y                           # the plinth stands on its feet (FOOT_H 6 mm + pads)
+	floor_mat = fm                                        # kept even without the reflection (the ground colour needs it)
+	ground.position.y = 0.0 if S.has("night") else FLOOR_Y    # the new turntable's feet stand at z 0; the Plate's 6.7 mm lower
 	ground.layers = 2                                     # the reflection camera does not see the floor
 	add_child(ground)
 	# Idea 13: a planar reflection. A second camera, mirrored in the floor, renders the scene at
 	# half resolution; the floor shows it softly. Light stays correct (it is the real scene).
 	if opt("floor_refl", FLOOR_REFL) <= 0.0:              # off by default: subtle here, ~17 fps
+		fm.set_shader_parameter("refl_strength", 0.0)     # an unassigned texture read white: the floor glowed grey (5 Nov)
 		return
 	refl_vp = SubViewport.new()
 	refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -551,7 +553,13 @@ func _mirror() -> void:
 	refl_cam.global_transform = Transform3D(Basis.looking_at(fwd, up), pos)
 
 
+var prof := {}                       # -- prof=1: microseconds per frame by section
+func _pt(k: String, t0: int) -> void:
+	prof[k] = prof.get(k, 0.0) * 0.98 + (Time.get_ticks_usec() - t0) * 0.02
+
+
 func _process(dt: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	ws.poll()
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		while ws.get_available_packet_count() > 0:
@@ -565,7 +573,14 @@ func _process(dt: float) -> void:
 		station_gone = 0.0 if ws.get_ready_state() == WebSocketPeer.STATE_OPEN else station_gone + dt
 		if station_gone > 10.0:
 			get_tree().quit()
+	if opts.has("prof"):
+		_pt("ws", t0)
+	var t1 := Time.get_ticks_usec()
 	_drive(dt)
+	if opts.has("prof"):
+		_pt("drive", t1)
+		if Engine.get_process_frames() % 240 == 0:
+			print("prof ", prof)
 	if mark_labels:
 		_measure(dt)
 	if refl_vp:
@@ -662,14 +677,16 @@ func _drive(dt: float) -> void:
 			_:
 				m.emission_energy_multiplier = g[2] * ring / RING.y * lerpf(RING_EMISSION_NIGHT, 1.0, l)
 				m.emission = rgb
+	var ts := Time.get_ticks_usec()
 	for key in screens:
 		var sc: Array = screens[key]
 		var bytes := st.nt_time_grid() if key == "dot_time" else st.nt_strip_grid()
 		if bytes != sc[2]:                 # redraw only on change
 			sc[2] = bytes
 			sc[0].set_shader_parameter("data", ImageTexture.create_from_image(Image.create_from_data(sc[1].x, sc[1].y, false, Image.FORMAT_L8, bytes)))
-		sc[0].set_shader_parameter("night", 1.0 - l)
-		sc[0].set_shader_parameter("energy", lerpf(DOTS.x, DOTS.y, l) * 0.5)
+		sc[0].set_shader_parameter("night", 1.0 - l)     # energy: _look (with the dot-brightness slider)
+	if opts.has("prof"):
+		_pt("screens", ts)
 	if dot_mat:
 		var tex := st.draw_screen(dt)
 		dot_mat.emission_texture = tex
@@ -926,6 +943,7 @@ func _measure(dt: float) -> void:
 # each on/off with a level; A switches the atmosphere between following the cover and a fixed palette.
 var night_parts := {}                # name -> [StandardMaterial3D, ...]
 var night_on := {}                   # name -> bool
+var night_lights := {}               # name -> [OmniLight3D, energy per light]: the glows' cast light and shadow
 var atmosphere_follows := true
 var glow_rgb := Color(0.75, 0.85, 1.0)
 
@@ -1031,6 +1049,30 @@ func _night_build() -> void:
 	var rc := _pm(205.0, 196.0, 39.2)
 	_add_night("halo", _ring(155.0, 1.2, rc), self, _glow_mat())
 	atmosphere_follows = str(S.get("atmosphere", {}).get("default", "cover")) == "cover"
+	# cast light and soft shadow from each glow (owner, 5 Nov: the glows must light the scene)
+	# Only where a light can't show as a point: the layer's wash on the ground from outside the slab, and one
+	# light above the tower. Halo and grille stay pure glows (8 halo lights read as blobs; 14 shadowed lights: 28 fps).
+	var spots := {"layer": [], "tower": []}
+	for e in [[320.0, -30.0], [320.0, 414.0], [-30.0, 192.0], [670.0, 192.0]]:
+		spots["layer"].append(_pm(e[0], e[1], 13.0))
+	spots["tower"].append(_pm(406.0, 196.0, 110.0))
+	var per := {"layer": [0.35, 0.5], "tower": [0.1, 0.3]}     # energy, range (m)
+	for k in spots:
+		night_lights[k] = []
+		for p in spots[k]:
+			var o := SpotLight3D.new()                  # one shadow pass each (an omni renders six); aimed down
+			o.position = p
+			o.rotation = Vector3(-PI / 2, 0, 0)
+			o.spot_angle = 75.0
+			o.spot_range = per[k][1]
+			o.light_energy = 0.0
+			o.light_size = 0.0                          # soft shadows (PCSS) cost too much here
+			o.shadow_enabled = true
+			o.shadow_blur = 2.5
+			o.light_specular = 0.3
+			o.visible = false
+			add_child(o)
+			night_lights[k].append([o, per[k][0]])
 
 
 # Called every frame from _drive with the light mix (1 Lit, 0 Night) and the cover's colour.
@@ -1048,12 +1090,17 @@ func _night_drive(l: float, dt: float) -> void:
 		for m in night_parts[k]:
 			m.emission = glow_rgb
 			m.emission_energy_multiplier = e
+		for pair in night_lights.get(k, []):
+			var o: Light3D = pair[0]
+			o.light_color = glow_rgb
+			o.light_energy = pair[1] * _n("night_light", 1.0) * e / 3.0
+			o.visible = o.light_energy > 0.001
 	if floor_mat:                    # the ground (17O): the cover's colour in Lit, dark at Night, or the fixed one
 		var g := Color(A.get("fixed_ground", [0.11, 0.2, 0.31])[0], A.get("fixed_ground", [0.11, 0.2, 0.31])[1], A.get("fixed_ground", [0.11, 0.2, 0.31])[2])
 		if atmosphere_follows and st.art_hsv.x >= 0.0:
 			g = Color.from_hsv(st.art_hsv.x / 360.0, _n("ground_sat", 0.65), _n("ground_value", 0.38))
 		var cur: Color = floor_mat.get_shader_parameter("ground") if floor_mat.get_shader_parameter("ground") != null else Color(0.022, 0.022, 0.022)
-		var tgt := g.lerp(Color(0.012, 0.012, 0.012), n)
+		var tgt := g.lerp(Color(0.0015, 0.0015, 0.0015), n)     # Night: near black, darker than the object (owner, 5 Nov)
 		floor_mat.set_shader_parameter("ground", cur.lerp(tgt, 1.0 - exp(-dt / 2.0)))
 
 
@@ -1076,6 +1123,7 @@ func _night_key(k: int) -> bool:
 var look_mats: Array = []            # the anodised body and tile materials
 var last_switch := {}                # registry switch id -> last value seen (a change there wins over the key)
 var last_env := Vector2(-1, -1)      # room, exposure last written (environment writes are not free)
+var last_bg := Color(-1, -1, -1)
 
 
 func _n(id: String, d: float) -> float:
@@ -1088,6 +1136,16 @@ func _switch(id: String, current: bool) -> bool:
 		last_switch[id] = v
 		return v
 	return current
+
+
+var look_last := {}                  # last values written by _look (writes are not free: labels re-shape)
+
+
+func _changed(k: String, v) -> bool:
+	if look_last.has(k) and look_last[k] == v:
+		return false
+	look_last[k] = v
+	return true
 
 
 func _look(l: float) -> void:
@@ -1104,9 +1162,11 @@ func _look(l: float) -> void:
 		keys[i].light_energy = _n("key_energy", 0.94) * l * (1.0 + bal if i == 0 else 1.0 - bal)
 	fill.light_energy = _n("fill_energy", 0.6) * l
 	var env_now := Vector2(_n("room", 0.03) * l, _n("exposure", 0.0))
-	if not env_now.is_equal_approx(last_env):
+	var bg: Color = floor_mat.get_shader_parameter("ground") if floor_mat and floor_mat.get_shader_parameter("ground") != null else Color(0.02, 0.02, 0.02)
+	if not env_now.is_equal_approx(last_env) or not bg.is_equal_approx(last_bg):
 		last_env = env_now
-		env.background_color = Color.WHITE * env_now.x
+		last_bg = bg
+		env.background_color = bg * 0.7 + Color.WHITE * env_now.x       # the room beyond the floor follows the ground (Lit / Night)
 		env.tonemap_exposure = pow(2.0, env_now.y)
 	if cams.has("hero"):
 		cams["hero"].fov = _n("hero_fov", 38.0)
@@ -1114,14 +1174,17 @@ func _look(l: float) -> void:
 	for k in ["grille", "layer", "tower", "halo"]:
 		if night_on.has(k):
 			night_on[k] = _switch(k + "_on", night_on[k])
-	for m in look_mats:
-		m.metallic = _n("body_metallic", 0.25)
-		m.roughness = _n("body_rough", 0.5)
-	for key in screens:
-		var sm: ShaderMaterial = screens[key][0]
-		sm.set_shader_parameter("frost", Vector3(0.80, 0.40, 0.18) * _n("frost_bright", 1.0))
-		sm.set_shader_parameter("halo", _n("dot_halo", 0.3))
-		sm.set_shader_parameter("energy", lerpf(DOTS.x, DOTS.y, l) * 0.5 * _n("dot_energy", 1.0))
-	var ink := _n("ink", 0.96)
-	for p in mark_labels:
-		p[0].modulate = Color(ink, ink * 0.99, ink * 0.97)
+	if _changed("body", Vector2(_n("body_metallic", 0.25), _n("body_rough", 0.5))):
+		for m in look_mats:
+			m.metallic = look_last["body"].x
+			m.roughness = look_last["body"].y
+	if _changed("screens", Vector3(_n("frost_bright", 1.0), _n("dot_halo", 0.3), snappedf(lerpf(DOTS.x, DOTS.y, l) * 0.5 * _n("dot_energy", 1.0), 0.001))):
+		for key in screens:
+			var sm: ShaderMaterial = screens[key][0]
+			sm.set_shader_parameter("frost", Vector3(0.80, 0.40, 0.18) * look_last["screens"].x)
+			sm.set_shader_parameter("halo", look_last["screens"].y)
+			sm.set_shader_parameter("energy", look_last["screens"].z)
+	if _changed("ink", _n("ink", 0.96)):
+		var ink: float = look_last["ink"]
+		for p in mark_labels:
+			p[0].modulate = Color(ink, ink * 0.99, ink * 0.97)

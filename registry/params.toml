@@ -3685,3 +3685,15 @@ group = "nt"
 scope = "global"
 type = "bool"
 default = true
+
+[[param]]
+id = "nt.night_light"
+label = "Night: cast light and shadow from the glows"
+group = "nt"
+scope = "global"
+type = "float"
+min = 0.0
+max = 5.0
+step = 0.05
+default = 1.0
+unit = "x"
