@@ -98,6 +98,25 @@ fn init_logging() {
     }));
 }
 
+/// Starts the bundled Godot turntable (new turntable, SPEC.md). It finds Station on port 47800 and
+/// quits by itself 10 s after Station is gone (`owned=1`).
+fn launch_turntable(root: &std::path::Path) {
+    let r = root.to_string_lossy().replace('\\', "/");
+    let r = r.trim_start_matches("//?/").to_string();
+    let res = std::process::Command::new(root.join("godot").join("Godot.exe"))
+        .arg("--path")
+        .arg(root.join("bakeoff").join("godot"))
+        .arg("--windowed")
+        .args(["--resolution", "1920x1080", "--"])
+        .args(["scene=nt", "cam=hero", "owned=1"])
+        .arg(format!("root={r}/"))
+        .spawn();
+    match res {
+        Ok(c) => log::info!("turntable started: pid {} from {}", c.id(), r),
+        Err(e) => log::error!("turntable failed to start from {r}: {e}"),
+    }
+}
+
 pub fn run() {
     init_logging();
     tauri::Builder::default()
@@ -117,8 +136,14 @@ pub fn run() {
                 let st = core.store.lock().unwrap();
                 (st.get("system.monitor").and_then(|v| v.as_i64()).unwrap_or(-1), st.bool("system.hide_cursor"), st.bool("system.autostart"))
             };
-            if std::env::var("LS_WINDOWED").is_err() {
+            // Beta: the new turntable ships beside Station (bundle resource "turntable/"). When it is
+            // there, Station stays windowed and starts it windowed (the owner presses F for full screen).
+            let turntable = app.path().resource_dir().ok().map(|r| r.join("turntable")).filter(|r| r.join("godot").join("Godot.exe").exists());
+            if std::env::var("LS_WINDOWED").is_err() && turntable.is_none() {
                 place_window(&win, monitor, hide_cursor);
+            }
+            if let Some(root) = &turntable {
+                launch_turntable(root);
             }
             sync_autostart(app.handle(), autostart);
 

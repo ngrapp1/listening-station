@@ -42,6 +42,7 @@ const GLYPHS := {
 }
 const ADV := 6
 
+var root := "C:/dev/listening-station/"     # set by main.gd from -- root=
 var P := {}                   # registry values from the engine
 var playing := false
 var available := false
@@ -375,7 +376,7 @@ var _dotg := {}
 
 func _dot_glyphs() -> Dictionary:
 	if _dotg.is_empty():
-		var j = JSON.parse_string(FileAccess.get_file_as_string("C:/dev/listening-station/design/fidelity/dot_glyphs.json"))
+		var j = JSON.parse_string(FileAccess.get_file_as_string(root + "design/fidelity/dot_glyphs.json"))
 		_dotg = j["glyphs"]
 	return _dotg
 

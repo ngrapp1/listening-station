@@ -4,7 +4,7 @@ extends Node3D
 
 const Station := preload("res://station.gd")
 
-const ROOT := "C:/dev/listening-station/"
+var ROOT := "C:/dev/listening-station/"     # -- root=<folder> (the installed beta passes its own)
 const URL := "ws://127.0.0.1:47800/ws?frames=1"
 
 var S: Dictionary
@@ -19,6 +19,7 @@ var glow_mats := []                 # [material, scene key, table emission]
 var dot_mat: BaseMaterial3D
 var gel_body: Node3D
 var carriage: Node3D                 # the new turntable's carriage (scene_nt.json), child of the boom
+var station_gone := 0.0              # seconds without Station (owned launches quit after 10)
 var screens := {}                    # new turntable dot windows: material key -> [ShaderMaterial, grid size, last bytes]
 var gel_cap: Node3D
 var gel_cap_base := Vector3.ZERO
@@ -94,6 +95,9 @@ func _ready() -> void:
 		var kv := a.split("=")
 		if kv.size() == 2:
 			opts[kv[0]] = kv[1]
+	if opts.has("root"):
+		ROOT = str(opts["root"]).replace("\\", "/").trim_suffix("/") + "/"
+		st.root = ROOT
 	# -- scene=nt loads bakeoff/scene_nt.json (the new turntable); default the Plate
 	var scene_file := "bakeoff/scene%s.json" % ("_" + str(opts["scene"]) if opts.has("scene") else "")
 	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + scene_file))
@@ -456,6 +460,13 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if _night_key(e.keycode):
 			return
+		if e.keycode == KEY_L:                       # Lit <-> Night (the dusk runs its 4 s)
+			st.light_state = "night" if st.light_state == "lit" else "lit"
+			print("light %s" % st.light_state)
+			return
+		if e.keycode == KEY_Q:
+			get_tree().quit()
+			return
 		if e.keycode == KEY_V:
 			var to_hero: bool = cams["top"].current
 			cams["hero" if to_hero else "top"].current = true
@@ -541,6 +552,11 @@ func _process(dt: float) -> void:
 				_on_message(d)
 	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		ws.connect_to_url(URL)
+	# launched by Station (-- owned=1): quit once Station has been gone for 10 s
+	if opts.has("owned"):
+		station_gone = 0.0 if ws.get_ready_state() == WebSocketPeer.STATE_OPEN else station_gone + dt
+		if station_gone > 10.0:
+			get_tree().quit()
 	_drive(dt)
 	if mark_labels:
 		_measure(dt)
