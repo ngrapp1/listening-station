@@ -131,6 +131,7 @@ func _ready() -> void:
 	arm_base = arm.position
 	_lights()
 	_cameras()
+	_markings()
 	ws.inbound_buffer_size = 16 << 20      # the hello carries the whole registry
 	ws.outbound_buffer_size = 64 << 20     # a 4K PNG frame for bursts
 	ws.connect_to_url(URL)
@@ -534,6 +535,8 @@ func _process(dt: float) -> void:
 	elif ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		ws.connect_to_url(URL)
 	_drive(dt)
+	if mark_labels:
+		_measure(dt)
 	if refl_vp:
 		_mirror()
 	# stats, the same shape the Unreal driver sends
@@ -660,3 +663,218 @@ func _capture() -> void:
 	burst_index += 1
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(ROOT + "ls-data/frames/bake_godot_%02d.png" % idx)
+
+
+# ---------------------------------------------------------------- new turntable markings (SPEC 5, round 15)
+# Michroma legends laid on their surfaces, live system values filled in, compliance boxes, screw rings,
+# the refresh-locked platter strobe and the boom scale. All data in scene_nt.json.
+var mark_labels: Array = []          # [Label3D, template]
+var live := {}                       # token -> value
+var strobe_rows: Array = []          # [MultiMeshInstance3D, rpm, r_mm]
+var wf_dt: Array[float] = []         # frame times while playing: the station's own W&F measurement
+var wf_done := false
+var wf_sum := 0.0
+var mark_font: FontFile
+
+
+func _pm(x: float, y: float, z: float) -> Vector3:      # plinth mm to scene metres
+	return Vector3((x - 320.0) / 1000.0, z / 1000.0, -(y - 192.0) / 1000.0)
+
+
+func _engrave_font() -> FontFile:
+	var f := FontFile.new()
+	f.load_dynamic_font(ROOT + S["fonts"]["engrave"])
+	var fb := FontFile.new()
+	fb.load_dynamic_font(S["fonts"]["fallback"])
+	f.fallbacks = [fb]
+	return f
+
+
+func _ink() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.96, 0.95, 0.93)
+	m.roughness = 0.6
+	return m
+
+
+func _flat_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+
+
+# A flat legend: cap height in mm (Michroma cap height is ~0.72 em).
+func _legend(parent: Node3D, text: String, cap_mm: float, align: int) -> Label3D:
+	var l := Label3D.new()
+	l.font = mark_font
+	l.font_size = 64
+	l.pixel_size = cap_mm / 1000.0 / 0.72 / 64.0
+	l.shaded = true
+	l.double_sided = false
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	l.modulate = Color(0.96, 0.95, 0.93)
+	l.outline_size = 0
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC     # fine print shimmered without mipmaps
+	l.horizontal_alignment = align
+	l.text = text
+	parent.add_child(l)
+	return l
+
+
+func _markings() -> void:
+	if not S.has("markings"):
+		return
+	mark_font = _engrave_font()
+	var ink := _ink()
+	var aligns := {"left": HORIZONTAL_ALIGNMENT_LEFT, "center": HORIZONTAL_ALIGNMENT_CENTER, "right": HORIZONTAL_ALIGNMENT_RIGHT}
+	for d in S["markings"]:
+		var l := _legend(self, "", d["cap_mm"], aligns[d["align"]])
+		var a: Array = d["at"]
+		match str(d["face"]):
+			"top":
+				l.position = _pm(a[0], a[1], a[2])
+				l.basis = Basis(Vector3.UP, deg_to_rad(d["yaw"])) * Basis(Vector3.RIGHT, -PI / 2)
+			"front":                                # at = [x, height]
+				l.position = _pm(a[0], -0.05, a[1])
+			"right":
+				l.position = _pm(a[0], a[1], a[2])
+				l.basis = Basis(Vector3.UP, PI / 2)
+			"bottom":
+				l.position = _pm(a[0], a[1], a[2])
+				l.basis = Basis(Vector3.RIGHT, PI / 2)
+		mark_labels.append([l, str(d["text"])])
+	for b in S.get("marking_boxes", []):           # compliance boxes: four 0.2 mm lines each
+		var x: float = b["at"][0]
+		var y: float = b["at"][1]
+		var w: float = b["w"]
+		var h: float = b["h"]
+		for e in [[x + w / 2, y, w, 0.2], [x + w / 2, y + h, w, 0.2], [x, y + h / 2, 0.2, h], [x + w, y + h / 2, 0.2, h]]:
+			_flat_box(self, _pm(e[0], e[1], 40.03), Vector3(e[2] / 1000.0, 0.00004, e[3] / 1000.0), ink)
+	for r in S.get("screw_rings", []):             # 15J: ring, sequence number, torque
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.0039
+		tm.outer_radius = 0.0041
+		var mi := MeshInstance3D.new()
+		mi.mesh = tm
+		mi.material_override = ink
+		mi.scale = Vector3(1, 0.02, 1)
+		mi.position = _pm(r["at"][0], r["at"][1], 40.02)
+		add_child(mi)
+		var sx: float = r["at"][0] + (5.5 if r["at"][0] < 600 else -14.0)
+		for t in [[str(int(r["n"])), 1.6, 0.0], ["0.6 N·M", 1.0, -2.6]]:
+			var l := _legend(self, t[0], t[1], HORIZONTAL_ALIGNMENT_LEFT)
+			l.position = _pm(sx, r["at"][1] + 0.6 + t[2], 40.05)
+			l.basis = Basis(Vector3.RIGHT, -PI / 2)
+	if S.has("strobe") and platter:
+		for row in S["strobe"]["rows"]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			var cm := CylinderMesh.new()
+			cm.top_radius = S["strobe"]["dot_mm"] / 2000.0
+			cm.bottom_radius = cm.top_radius
+			cm.height = 0.00005
+			cm.radial_segments = 16
+			var dm := StandardMaterial3D.new()
+			dm.albedo_color = Color(0.03, 0.03, 0.03)
+			dm.roughness = 0.7
+			cm.material = dm
+			mm.mesh = cm
+			var inst := MultiMeshInstance3D.new()
+			inst.multimesh = mm
+			platter.add_child(inst)
+			strobe_rows.append([inst, float(row["rpm"]), float(row["r_mm"])])
+		_strobe_counts()
+	if S.has("boom_scale") and arm:
+		var bs = S["boom_scale"]
+		var d: float = bs["from_mm"]
+		while d <= float(bs["to_mm"]) + 0.01:
+			var major := roundi(d) % int(bs["label_every"]) == 0
+			_flat_box(arm, Vector3(d / 1000.0, bs["top_mm"] / 1000.0 + 0.00002, 0.003 if major else 0.0035), Vector3(0.0002, 0.00004, 0.003 if major else 0.002), ink)
+			if major:
+				var l := _legend(arm, str(roundi(d)), 1.4, HORIZONTAL_ALIGNMENT_CENTER)
+				l.position = Vector3(d / 1000.0, bs["top_mm"] / 1000.0 + 0.00004, -0.0025)
+				l.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI / 2)      # reads upright with the boom over the record (180°)
+			d += float(bs["tick_mm"])
+	var id = S.get("identity", {})
+	for k in id:
+		live[k] = str(id[k])
+	live["speed_err"] = "MEASURING"
+	live["wf"] = "MEASURING"
+	_display_live()
+	_fill_marks()
+	var hr := HTTPRequest.new()                    # the audio format, from Station
+	add_child(hr)
+	hr.request_completed.connect(_on_format)
+	hr.request("http://127.0.0.1:47800/api/state")
+
+
+func _on_format(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if code != 200:
+		return
+	var j = JSON.parse_string(body.get_string_from_utf8())
+	if not (j is Dictionary):
+		return
+	var fm = j.get("engine", {}).get("format", {})
+	if fm is Dictionary and fm.has("sample_rate"):
+		var sr := int(fm["sample_rate"])
+		live["rate"] = str(sr / 1000) if sr % 1000 == 0 else "%.1f" % (sr / 1000.0)
+		live["bits"] = str(int(fm["device_bits"])) if fm.get("device_bits") != null else "--"
+		_fill_marks()
+
+
+func _display_live() -> void:
+	var sz := DisplayServer.screen_get_size()
+	live["w"] = str(sz.x)
+	live["h"] = str(sz.y)
+	live["hz"] = str(roundi(DisplayServer.screen_get_refresh_rate()))
+	var on := DisplayServer.window_is_hdr_output_enabled()
+	live["peak"] = str(roundi(DisplayServer.window_get_hdr_output_current_max_luminance())) if on else "SDR"
+	live["hdr"] = ("PQ " + live["peak"]) if on else "SDR"
+	for k in ["rate", "bits"]:
+		if not live.has(k):
+			live[k] = "--"
+
+
+func _fill_marks() -> void:
+	for p in mark_labels:
+		var t: String = p[1]
+		for k in live:
+			t = t.replace("{" + k + "}", live[k])
+		p[0].text = t
+
+
+# Dots per row = refresh x 60 / rpm, so each row stands still at its speed (15D).
+func _strobe_counts() -> void:
+	var hz := DisplayServer.screen_get_refresh_rate()
+	if hz <= 0.0:
+		hz = 120.0
+	for row in strobe_rows:
+		var n := roundi(hz * 60.0 / row[1])
+		var mm: MultiMesh = row[0].multimesh
+		mm.instance_count = n
+		var r: float = row[2] / 1000.0
+		for i in n:
+			var t := TAU * i / n
+			mm.set_instance_transform(i, Transform3D(Basis(), Vector3(cos(t) * r, 0.004 + 0.00003, sin(t) * r)))
+
+
+# The test record's W&F: rms of frame-time deviation over the first 60 s of playing (the visual flutter).
+func _measure(dt: float) -> void:
+	if wf_done or not st.playing:
+		return
+	wf_dt.append(dt)
+	wf_sum += dt
+	if wf_sum < 60.0:
+		return
+	var mean := wf_sum / wf_dt.size()
+	var acc := 0.0
+	for v in wf_dt:
+		acc += (v - mean) * (v - mean)
+	live["wf"] = "%.2f %%" % (100.0 * sqrt(acc / wf_dt.size()) / mean)
+	live["speed_err"] = "+0.00 %"        # the drive is the frame clock: no speed error by construction
+	wf_done = true
+	_fill_marks()

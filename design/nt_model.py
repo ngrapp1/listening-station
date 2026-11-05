@@ -13,6 +13,7 @@ exec(open(r"C:/dev/listening-station/design/plate_model.py", encoding="utf-8").r
 W, D = 640.0, 384.0                 # slab, plinth mm (x right, y back from the front edge)
 FOOT_Z, BAND_Z, TOP = 6.0, 12.0, 40.0     # hidden feet, black band, frame top (13G)
 SHOULDER = 0.8                      # machined step round the top edge (15M)
+BREAK = 0.3                         # crisp edge break, anodised through (15K)
 PLATE_IN, GAP = 18.0, 0.4           # plate inset and its shadow gap (13B, 15H)
 PLATE_T = 6.0
 REC_C = (205.0, 196.0)              # record centre
@@ -56,15 +57,20 @@ def tray(name, outer, pockets, z0, z1, mats, shoulder=0.0):
     outer and pocket paths are hardsurface paths; pockets = [(path, depth)].
     mats[0] on the outside, mats[1] on pocket walls and floors."""
     b = Builder()
-    prof = [(0.0, z0), (0.0, z1 - shoulder), (shoulder, z1 - shoulder), (shoulder, z1)] if shoulder else [(0.0, z0), (0.0, z1)]
+    k = BREAK                       # 15K crisp break on every outer edge; the shoulder's outer corner gets 0.2 (15M)
+    if shoulder:
+        prof = [(k, z0), (0.0, z0 + k), (0.0, z1 - shoulder - 0.2), (0.2, z1 - shoulder), (shoulder, z1 - shoulder),
+                (shoulder, z1 - k), (shoulder + k, z1)]
+    else:
+        prof = [(k, z0), (0.0, z0 + k), (0.0, z1 - k), (k, z1)]
     rings = b.sweep(outer, prof)
     b.mi = 1
     walls = [b.sweep(p, [(0.0, z1), (0.0, z1 - depth)]) for p, depth in pockets]
     for (p, depth), w in zip(pockets, walls):
         b.cap(w[-1], p, z1 - depth, up=True)
     b.mi = 0
-    b.cap(rings[-1], _inset(outer, shoulder), z1, up=True, holes=[w[0] for w in walls], hole_paths=[p for p, _ in pockets])
-    b.cap(rings[0], outer, z0, up=False)
+    b.cap(rings[-1], _inset(outer, prof[-1][0]), z1, up=True, holes=[w[0] for w in walls], hole_paths=[p for p, _ in pockets])
+    b.cap(rings[0], _inset(outer, k), z0, up=False)
     return b.finish(name, mats)
 
 

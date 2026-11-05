@@ -65,7 +65,7 @@ into the parameter registry. Where two kept ideas compete, the choice ships as a
 | Front face | LISTENING STATION · {EDITION} · No. {serial}, white fill, 2.2 caps, right-aligned 20 from the corner | 13I |
 | Front margin | Wordmark (Michroma 6 caps, 20 from left) + grille of 4 × 24 Ø2.2 holes on 4 pitch, glowing in Night | 14J |
 | Left margin | Spec column, reading upward: 33⅓ · 45 RPM, then W&F, RIAA, 44.1 kHz · 24 BIT, resolution · refresh, PQ peak. Display values read live | 15B |
-| Back margin | Standards row: RIAA, IEC 60098, DIN 45500, ISO 2768-f, ISO 7599, BT.2100, our own 14 × 9 marks | 15C |
+| Back margin | Standards row: RIAA, IEC 60098, DIN 45500, ISO 2768-f, ISO 7599, BT.2100, our own 20 × 9 marks, codes at 1.4 mm, three each side of the centre-back screw; captions dropped (below the 1.4 mm minimum, illegible at 4K) | 15C |
 | Platter side | Strobe rows: dots = refresh × 60 / rpm (216 and 160 at 120 Hz). **Must pass a burst flicker check** (no-artifacts) | 15D |
 | Corners, tower | Datums A and B, ISO 1302 Ra 0.8 (frame) and Ra 0.4 (plate), GD&T frames at the tower (flatness 0.01, runout 0.02 to A) | 15E |
 | Right side face | Signal chain, live: SOURCE → 44.1 kHz · 24 BIT → STATION → HDMI 2.1 → 3840 × 2160 · 144 Hz · PQ | 15F |
