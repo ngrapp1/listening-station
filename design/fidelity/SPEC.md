@@ -95,8 +95,9 @@ are pad-printed. Type is Michroma throughout, at four cap heights only: 6, 3.2, 
 ## Settled 5 November 2026 (round 16)
 
 1. **Carriage readout:** LED only (16A A): the Ø2.4 LED and the frosted stylus window; no screen on the carriage.
-2. **Night layer:** both built as switches, judged in action on the TV (owner: "I like the glowing grill and I think
-   the glowing layer could overwhelm so one needs to see this in action and even make it an option to turn off").
+2. **Night layer:** both built as switches, judged in action on the TV (owner: "I'm not sure like the glowing grill and I
+   think the glowing layer could overwhelm so one needs to s need to see this in action and even make it an option to
+   turn off").
    Grille glow and the base layer (3 mm frosted, edge-lit, z 12–15) each have their own on/off and level.
 3. **Screen content:** the session strip changes with the state (16C B): PLAYING duration + waveform; PAUSED title ·
    artist in Doto; BETWEEN SONGS NEXT + title for the cut; STANDBY blank with the clock in the time window.
