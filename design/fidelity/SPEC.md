@@ -94,7 +94,7 @@ are pad-printed. Type is Michroma throughout, at four cap heights only: 6, 3.2, 
 
 ## Settled 5 November 2026 (round 16)
 
-1. **Carriage readout:** LED only (16A A): the Ø2.4 LED and the frosted stylus window; no screen on the carriage.
+1. **Carriage readout:** ~~LED only (16A A)~~ superseded by round 17: the Ø2.4 LED **plus the progress light bar** (17G): nine Ø1.6 mm pinholes, 6 mm pitch, along the carriage spine, lit = played. No screen.
 2. **Night layer:** both built as switches, judged in action on the TV (owner: "I'm not sure like the glowing grill and I
    think the glowing layer could overwhelm so one needs to s need to see this in action and even make it an option to
    turn off").
@@ -103,3 +103,27 @@ are pad-printed. Type is Michroma throughout, at four cap heights only: 6, 3.2, 
    artist in Doto; BETWEEN SONGS NEXT + title for the cut; STANDBY blank with the clock in the time window.
 4. **Lamp knob:** the Lamp dome replaces Prev (16D B): keys row = Lamp (Ø43 dome, lamp energy 0–1) and Play;
    Prev = hold Play 0.6 s, Next = double-press Play.
+
+## Settled 5 November 2026 (round 17)
+
+- **Night switches** (each on/off plus a level in the registry, letter keys): grille (14J, G), base layer (16B, Y),
+  lit tower rings with the boom light rail (17C), halo round the record from the platter gap (17D). Defaults from 17E:
+  grille 0.66, layer 0.33. Dropped: lit seams (17A), glowing shadow gap (17B).
+- **Carriage LED states** (17F): parked off; lifted or moving 30 % (0.2 s ease); on the record 100 %; seek two 80 ms
+  blinks; standby 0–15 % on a 6 s breath. Dropped: lit window ring (17H).
+- **Session strip** (17I, 17J): playing (duration + waveform), paused (title · artist, Doto), between songs (NEXT +
+  title for the cut), start-up (all dots 0.4 s), standby (blank), seek (cursor), long titles scroll at 12 dots/s after
+  2 s with a 3 s end pause. Transitions are spatial (fold 0.3 s, wipe 0.3 s, draw 0.6 s); no whole-layout fades; dots
+  switch with the 120 ms glyph fade.
+- **Time window** (17K): elapsed; paused = colon blinks 1 Hz; standby = dim wall clock at 25 % drifting 1 dot every
+  10 min in a 3 × 2 orbit; start-up dot test; option: elapsed / remaining.
+- **Lamp control:** build both and choose on the TV: the dome (17L: 270°, 24 detents, eleven-pinhole level ring,
+  engraved 0–10 scale) or the press-to-cycle key (17M: off / 33 / 66 / 100 %). Play gestures either way: tap
+  play/pause, hold 0.6 s previous, double tap next.
+- **Paused pose** (17N): platter coasts 3 s, carriage lifts 1 mm and holds, strip folds into the title, colon blinks,
+  carriage LED 30 %.
+- **Lit ground** (17O): saturated cover-colour ground, 2 s ease at a track change, lamp shadow. Owner's switch: "with
+  everything that inherits the colors from the album art, make this an option to turn off and just live in a world
+  where the atmosphere is a fixed definition, but the album art is the only thing that changes for its self, but does
+  not influence other things." One switch, **Atmosphere: follows the cover / fixed**, governs every cover-derived
+  colour (ground, lamp tint, Night glows, body tint); fixed uses a defined palette and only the label art changes.

@@ -226,3 +226,7 @@ the record, 17E grille and layer levels (keys G and Y). Carriage: 17F the LED's 
 bar, 17H lit window ring. Screens: 17I every strip state (pick), 17J the transitions (fold, wipe, draw; no whole-layout
 fades), 17K the time window's modes. Lamp: 17L the dome in detail and Play's gestures (pick), 17M a press-to-cycle
 Lamp key. Extra: 17N the paused pose, 17O the cover-colour ground.
+
+**Round 17 verdicts (owner, 5 Nov 18:27-18:31):** keep 17C, 17D, 17E, 17F, 17G, 17I, 17J, 17K, 17L, 17M, 17N, 17O
+(note: atmosphere from the album art must be switchable to a fixed definition); drop 17H; 17A, 17B unmarked, then
+dropped. Follow-up: progress bar wins over LED only; build both Lamp dome and key, choose on the TV. SPEC.md updated.
