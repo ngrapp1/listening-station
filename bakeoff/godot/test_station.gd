@@ -58,4 +58,26 @@ func _init() -> void:
 		rowt += "#" if tg[3 * Station.NT_TIME.x + k] == 255 else "."
 	print("time grid row 3 ", rowt, "  lit ", tg.count(255), "  strip lit ", sg.count(255), " dim ", sg.count(60))
 	assert(tg.count(255) > 30 and sg.count(255) > 40 and sg.count(60) > 20)
+	# screen states (17I-17K)
+	var z := Station.new()
+	z.configure({"tower": [406.0, 196.0], "spindle": [205.0, 196.0], "boom_mm": 165.0, "rest_deg": -90.0})
+	z.nt_tick(0.1)
+	assert(z.nt_state == "startup" and z.nt_strip_grid().count(255) == Station.NT_STRIP.x * Station.NT_STRIP.y)
+	z.nt_tick(1.0)
+	assert(z.nt_state == "standby" and z.nt_strip_grid().count(255) == 0)
+	z.available = true
+	z.title = "HELLO"
+	z.duration = 200.0
+	z.position = 50.0
+	z.nt_tick(2.0)
+	assert(z.nt_state == "paused")
+	z.nt_tick(1.0)                               # past the fold and the wipe: the title in letters
+	var paused_lit := z.nt_strip_grid().count(255)
+	var colon_a := z.nt_time_grid().count(255)
+	z.nt_tick(0.5)
+	var colon_b := z.nt_time_grid().count(255)
+	z.playing = true
+	z.nt_tick(1.0)
+	print("states: paused strip lit %d, colon %d/%d, playing %s" % [paused_lit, colon_a, colon_b, z.nt_state])
+	assert(paused_lit > 20 and colon_a != colon_b and z.nt_state == "playing")
 	quit()

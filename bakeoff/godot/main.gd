@@ -123,6 +123,7 @@ func _ready() -> void:
 			carriage = Node3D.new()
 			arm.add_child(carriage)
 			carriage.add_child(part)
+			_carriage_build()
 			continue
 		var pivot := Node3D.new()
 		pivot.position = _v(p["pivot"])
@@ -626,7 +627,8 @@ func _drive(dt: float) -> void:
 	if not room.is_equal_approx(env.background_color):     # only on change: an environment write is not free
 		env.background_color = room
 	platter.rotation.y = -st.platter_angle
-	arm.position = arm_base + Vector3(0, Station.CUE_MM / 1000.0 * st.lift, 0)
+	var cue_mm := 1.0 if (st.cantilever and st.available and not st.playing) else Station.CUE_MM     # 17N: paused, the carriage hovers 1 mm
+	arm.position = arm_base + Vector3(0, cue_mm / 1000.0 * st.lift, 0)
 	arm.rotation.y = -st.arm_x
 	var fill_v := maxf(st.meter, 0.002)
 	if gel_body:
@@ -656,6 +658,8 @@ func _drive(dt: float) -> void:
 	lamp.visible = lamp.light_energy > 0.0
 	_night_drive(l, dt)
 	_look(l)
+	if car_led:
+		_carriage_lights()
 	if label_mat and st.art_hash != label_art:      # a new cover: put it on the label
 		label_art = st.art_hash
 		if st.art_image:
@@ -1188,3 +1192,43 @@ func _look(l: float) -> void:
 		var ink: float = look_last["ink"]
 		for p in mark_labels:
 			p[0].modulate = Color(ink, ink * 0.99, ink * 0.97)
+
+
+# ---------------------------------------------------------------- carriage LED states (17F) and progress bar (17G)
+var car_led: StandardMaterial3D
+var car_bar: Array = []              # nine dot materials, lit = played
+
+
+func _carriage_build() -> void:
+	var mk := func(pos: Vector3, r: float) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.05, 0.03, 0.02)
+		m.emission_enabled = true
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.0
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r
+		cm.height = 0.00008
+		cm.radial_segments = 20
+		cm.material = m
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.position = pos
+		carriage.add_child(mi)
+		return m
+	car_led = mk.call(Vector3(0.0, 0.03556, -0.017), 0.0013)
+	for i in 9:                          # along the spine, beside the stylus window
+		car_bar.append(mk.call(Vector3(0.007, 0.03556, 0.016 - i * 0.0035), 0.0008))
+
+
+func _carriage_lights() -> void:
+	var e := 0.0                         # parked: off
+	if st.available:
+		e = 0.3 + 0.7 * (1.0 - clampf(st.lift / 0.05, 0.0, 1.0)) if st.playing else 0.3     # lifted 30 %, on the record 100 %
+	elif st.nt_state == "standby":
+		e = 0.075 + 0.075 * sin(TAU * st.nt_clock / 6.0)          # a 6 s breath, 0-15 %
+	car_led.emission_energy_multiplier = 3.0 * e
+	var frac := clampf(st.position / st.duration, 0.0, 1.0) if st.available and st.duration > 0.0 else 0.0
+	for i in car_bar.size():
+		car_bar[i].emission_energy_multiplier = 2.0 if float(i) / car_bar.size() < frac else 0.0

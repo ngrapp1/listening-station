@@ -112,3 +112,7 @@ Carry into the new design brief:
 - Paint-filled engraving is flat ink (Label3D); the V-cut edge highlight (13E) needs a normal-mapped legend texture.
 - Screw sockets are dark discs, not Torx stars; the tower cue ring (15D) is not drawn yet.
 - Windows output is 48 kHz; CLAUDE.md asks for 44.1 kHz (the spec column reports what the system really runs).
+- Frame rate (5 Nov): ~52 fps at 4K with vsync on 120 Hz; GPU ~9.6 ms vs the 8.3 ms budget (scripts 0.6 ms, SDFGI
+  0.7 ms). Candidates: ~50 Label3D legends, ten torus rings, shadow maps (keys, lamp, Night spots), strobe dots.
+- Lamp dome / Lamp key variants (17L/17M) and Play's gestures need a body rebuild and clickable controls.
+- The strip's letters use the 5x7 driver set, not Doto (Doto needs rasterising into the dot grid).

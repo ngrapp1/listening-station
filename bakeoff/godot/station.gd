@@ -215,6 +215,8 @@ func arm_target() -> Array:
 
 # Advances the motion; returns the light mix (0 Night .. 1 Lit).
 func step(dt: float) -> float:
+	if cantilever:
+		nt_tick(dt)
 	if playing:
 		position += dt
 	position += (engine_position - position) * (1.0 - exp(-dt / num("motion.clock_lock_s", 2.0)))
@@ -405,32 +407,121 @@ func _figs(g: PackedByteArray, w: int, s: String, c0: int, r0: int) -> void:
 		c += n + 1
 
 
+# ---- screen states (SPEC rounds 16-17: 17I strip states, 17J transitions, 17K time window modes)
+var nt_clock := 0.0                  # seconds since the turntable started
+var nt_state := "startup"
+var nt_state_t := 0.0                # when the current state began
+var nt_title := ""
+var nt_change_t := -100.0            # when the title last changed
+
+
+func nt_tick(dt: float) -> void:
+	nt_clock += dt
+	if title != nt_title:
+		if nt_title != "":
+			nt_change_t = nt_clock
+		nt_title = title
+	var want := "playing"
+	if nt_clock < 0.4:
+		want = "startup"
+	elif not available:
+		want = "standby"
+	elif nt_clock - nt_change_t < 1.0:
+		want = "between"
+	elif not playing:
+		want = "paused"
+	if want != nt_state:
+		nt_state = want
+		nt_state_t = nt_clock
+
+
+func _since() -> float:
+	return nt_clock - nt_state_t
+
+
+# 5x7 letters (the driver set) into a grid; v = dot value (255 lit)
+func _letters(g: PackedByteArray, w: int, h: int, s: String, c0: int, r0: int, v: int, max_col := 9999) -> void:
+	var c := c0
+	for ch in s.to_upper().replace("·", "-"):
+		var gl: String = GLYPHS.get(ch, GLYPHS[" "])
+		for r in 7:
+			for k in 5:
+				var x := c + k
+				if gl[r * 5 + k] == "1" and x >= 0 and x < w and x < max_col and r0 + r < h:
+					g[(r0 + r) * w + x] = v
+		c += ADV
+
+
 func nt_time_grid() -> PackedByteArray:
+	var w := NT_TIME.x
 	var g := PackedByteArray()
-	g.resize(NT_TIME.x * NT_TIME.y)
-	if available:
-		var t := fmt_time(position)
-		_figs(g, NT_TIME.x, t, (NT_TIME.x - _figs_cols(t)) / 2, (NT_TIME.y - 7) / 2)
+	g.resize(w * NT_TIME.y)
+	var r0 := (NT_TIME.y - 7) / 2
+	match nt_state:
+		"startup":
+			g.fill(255)
+		"standby":                                   # a dim wall clock, drifting 1 dot every 10 min (3 x 2 orbit)
+			var tm := Time.get_time_dict_from_system()
+			var t := "%d:%02d" % [tm.hour, tm.minute]
+			var o := int(Time.get_unix_time_from_system() / 600.0) % 6
+			_figs(g, w, t, (w - _figs_cols(t)) / 2 - 1 + o % 3, r0 - 1 + o / 3)
+			for i in g.size():
+				if g[i] == 255:
+					g[i] = 64
+		_:
+			var t := fmt_time(position)
+			if nt_state == "paused" and fmod(nt_clock, 1.0) >= 0.5:
+				t = t.replace(":", " ")              # the colon blinks at 1 Hz while paused
+			_figs(g, w, t, (w - _figs_cols(t)) / 2, r0)
 	return g
 
 
-# Duration at the left, then a two-channel waveform: played columns lit, the rest ghosts.
-func nt_strip_grid() -> PackedByteArray:
-	var w := NT_STRIP.x
-	var g := PackedByteArray()
-	g.resize(w * NT_STRIP.y)
-	if not available:
-		return g
-	var t := fmt_time(duration)
-	_figs(g, w, t, 1, 2)
-	var c0 := _figs_cols(t) + 3
-	var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+func _wave(g: PackedByteArray, w: int, c0: int, frac: float, fold: float, draw: float) -> void:
 	var seed := float(hash(title) % 1000) * 0.01
 	var mid := NT_STRIP.y / 2
 	for c in range(c0, w):
 		var i := c - c0
-		var played := float(i) / float(w - c0) < frac
-		var h := 1 + int(4.0 * absf(sin(i * 0.71 + seed) * cos(i * 0.23 + seed * 0.3)))
+		var x := float(i) / float(w - c0)
+		if x > draw:
+			break
+		var h := int(round((1 + int(4.0 * absf(sin(i * 0.71 + seed) * cos(i * 0.23 + seed * 0.3)))) * fold))
 		for r in range(mid - h, mid + h + 1):
-			g[r * w + c] = 255 if played else 60      # unplayed: the shape, dim
+			g[r * w + c] = 255 if x < frac else 60
+
+
+# Duration + waveform playing; title in letters paused (fold 0.3 s, wipe 0.3 s); the new title for the
+# cut between songs; all dots at start-up; blank in standby. Long titles scroll at 12 dots/s after 2 s.
+func nt_strip_grid() -> PackedByteArray:
+	var w := NT_STRIP.x
+	var g := PackedByteArray()
+	g.resize(w * NT_STRIP.y)
+	var t := _since()
+	match nt_state:
+		"startup":
+			g.fill(255)
+			return g
+		"standby":
+			return g
+	var d := fmt_time(duration)
+	var frac := clampf(position / duration, 0.0, 1.0) if duration > 0.0 else 0.0
+	var c0 := _figs_cols(d) + 3
+	if nt_state == "playing":
+		_figs(g, w, d, 1, 2)
+		_wave(g, w, c0, frac, 1.0, clampf(t / 0.6, 0.0, 1.0) if nt_clock - nt_change_t < 1.6 else 1.0)
+		return g
+	if nt_state == "paused" and t < 0.3:
+		_figs(g, w, d, 1, 2)
+		_wave(g, w, c0, frac, 1.0 - t / 0.3, 1.0)
+		return g
+	var words := (title + (" - " + artist if artist != "" and nt_state == "paused" else "")).to_upper()
+	var cols := words.length() * ADV
+	var off := 0
+	var tt := t - (0.3 if nt_state == "paused" else 0.0)
+	if cols > w - 2:                                  # scroll: wait 2 s, 12 dots/s, hold 3 s at the end, repeat
+		var span := float(cols - (w - 2))
+		var cycle := 2.0 + span / 12.0 + 3.0
+		var u := fmod(maxf(tt, 0.0), cycle)
+		off = int(clampf((u - 2.0) * 12.0, 0.0, span))
+	var reveal := w if nt_state == "between" else int(clampf(tt / 0.3, 0.0, 1.0) * w)
+	_letters(g, w, NT_STRIP.y, words, 1 - off, 2, 255, reveal)
 	return g
