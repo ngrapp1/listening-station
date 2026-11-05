@@ -213,3 +213,7 @@ Machined Shoulder (0.8 × 0.8 step).
 performance, readouts, qualities, etcetera. I can see this is still relatively a blockout." Owner chose to settle the
 four open SPEC items now: round 16 on the board draws each as A/B (16A carriage readout, 16B Night layer, 16C screen
 content, 16D Lamp knob).
+
+**Round 16 answers (owner, 5 Nov):** 16A A LED only; 16B: "I'm not sure like the glowing grill and I think the glowing
+layer could overwhelm so one needs to s need to see this in action and even make it an option to turn off" (both
+built as switches, judged on the TV); 16C B changes with state; 16D B Lamp replaces Prev. SPEC.md updated.

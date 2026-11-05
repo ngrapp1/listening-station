@@ -92,9 +92,13 @@ are pad-printed. Type is Michroma throughout, at four cap heights only: 6, 3.2, 
 - **Camera drift (12G):** optional, ±6° over 120 s.
 - **Music:** nothing reacts to it beyond the readouts themselves (12F dropped).
 
-## Open (shipped as registry options; owner picks on the TV)
+## Settled 5 November 2026 (round 16)
 
-1. **Carriage readout:** an LED only (14H), or an OLED on the carriage (J On the Arm, the arm-screen executions from X).
-2. **Night layer:** the glowing middle layer round the whole slab (8A, 11D) on top of the grille (14J), or the grille alone.
-3. **Shaped screen content:** 8D Contour Dial and 8G Dynamic Slot as content modes for the session strip and time window.
-4. **Lamp knob:** 14C's third knob has no tile in the 14A grid (keys row is Prev and Play). Options: drop it (the dusk fader and light presets cover light), or swap Prev for Lamp.
+1. **Carriage readout:** LED only (16A A): the Ø2.4 LED and the frosted stylus window; no screen on the carriage.
+2. **Night layer:** both built as switches, judged in action on the TV (owner: "I like the glowing grill and I think
+   the glowing layer could overwhelm so one needs to see this in action and even make it an option to turn off").
+   Grille glow and the base layer (3 mm frosted, edge-lit, z 12–15) each have their own on/off and level.
+3. **Screen content:** the session strip changes with the state (16C B): PLAYING duration + waveform; PAUSED title ·
+   artist in Doto; BETWEEN SONGS NEXT + title for the cut; STANDBY blank with the clock in the time window.
+4. **Lamp knob:** the Lamp dome replaces Prev (16D B): keys row = Lamp (Ø43 dome, lamp energy 0–1) and Play;
+   Prev = hold Play 0.6 s, Next = double-press Play.
