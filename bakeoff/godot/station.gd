@@ -55,6 +55,7 @@ var rms_db := -120.0
 var light_state := "lit"
 var art_hash := ""
 var art_hsv := Vector3(-1, 0, 0)    # the cover's dominant colour (hue deg, sat, 1); x < 0: none
+var art_image: Image = null         # the cover itself (the new turntable's record label)
 
 var platter_angle := 0.0
 var omega := 0.0
@@ -105,6 +106,7 @@ func _read_art(art) -> void:
 	if not art is Dictionary:
 		art_hash = ""
 		art_hsv = Vector3(-1, 0, 0)
+		art_image = null
 		return
 	var h := str(art.get("hash", ""))
 	if h == art_hash:
@@ -122,6 +124,7 @@ func _read_art(art) -> void:
 		err = img.load_webp_from_buffer(bytes)
 	if err != OK:
 		return
+	art_image = img
 	var w := img.get_width()
 	var n := w * img.get_height()
 	var step := maxi(1, n / 4096)

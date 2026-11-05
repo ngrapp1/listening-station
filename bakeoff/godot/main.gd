@@ -20,6 +20,9 @@ var dot_mat: BaseMaterial3D
 var gel_body: Node3D
 var carriage: Node3D                 # the new turntable's carriage (scene_nt.json), child of the boom
 var station_gone := 0.0              # seconds without Station (owned launches quit after 10)
+var label_mat: BaseMaterial3D       # the record label (new turntable): the cover art goes here
+var label_print_tex: Texture2D       # the printed label, used when a track has no cover
+var label_art := "-"
 var screens := {}                    # new turntable dot windows: material key -> [ShaderMaterial, grid size, last bytes]
 var gel_cap: Node3D
 var gel_cap_base := Vector3.ZERO
@@ -173,6 +176,11 @@ func _style(n: Node) -> void:
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i)
 			var key := m.resource_name if m else ""
+			if key == "label_print" and S.has("night"):     # the record label shows the cover (owner, 5 Nov)
+				label_mat = (m.duplicate() if m is BaseMaterial3D else StandardMaterial3D.new()) as BaseMaterial3D
+				label_print_tex = label_mat.albedo_texture
+				mi.set_surface_override_material(i, label_mat)
+				continue
 			if key == "dot_time" or key == "dot_strip":
 				var sm := ShaderMaterial.new()
 				var sh := Shader.new()
@@ -633,6 +641,14 @@ func _drive(dt: float) -> void:
 	lamp.visible = lamp.light_energy > 0.0
 	_night_drive(l, dt)
 	_look(l)
+	if label_mat and st.art_hash != label_art:      # a new cover: put it on the label
+		label_art = st.art_hash
+		if st.art_image:
+			var img: Image = st.art_image.duplicate()
+			img.generate_mipmaps()
+			label_mat.albedo_texture = ImageTexture.create_from_image(img)
+		else:
+			label_mat.albedo_texture = label_print_tex
 	for r in ring_lights:
 		r.light_energy = opt("ring_spill", RING_LIGHT_NIGHT) * ring / RING.x * 0.25      # same total as the old 12 lights
 		r.light_color = rgb
