@@ -217,3 +217,12 @@ content, 16D Lamp knob).
 **Round 16 answers (owner, 5 Nov):** 16A A LED only; 16B: "I'm not sure like the glowing grill and I think the glowing
 layer could overwhelm so one needs to s need to see this in action and even make it an option to turn off" (both
 built as switches, judged on the TV); 16C B changes with state; 16D B Lamp replaces Prev. SPEC.md updated.
+
+## Concept round 17: round 16, pushed (5 November 2026, same board)
+
+Owner: "More night variants, more variants on all four, deeper detail on the picks, push the dynamic strip, and any
+extra credit ideas as well." Night: 17A seams lit, 17B glowing shadow gap, 17C lit tower and boom rail, 17D halo round
+the record, 17E grille and layer levels (keys G and Y). Carriage: 17F the LED's five states (pick), 17G progress light
+bar, 17H lit window ring. Screens: 17I every strip state (pick), 17J the transitions (fold, wipe, draw; no whole-layout
+fades), 17K the time window's modes. Lamp: 17L the dome in detail and Play's gestures (pick), 17M a press-to-cycle
+Lamp key. Extra: 17N the paused pose, 17O the cover-colour ground.

@@ -77,7 +77,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–16</div>
+    <div class="eyebrow">Listening Station · new turntable · concept rounds 1–17</div>
     <h1>Ways to build the turntable you picked</h1>
     <p class="lede">Every part on these cards comes from an idea you confirmed in the four scans (numbers in amber). <b>The record stays exactly as it is</b>: the groove material, the uneven “heartbeat” bowtie, a pressing per song, the lamp in the cover’s colour. Sketches are flat on purpose: argue the idea here, then the survivors go to 3D in Godot, shown from the top and in perspective.</p>
     <div class="status" id="status">Loading verdicts…</div>
@@ -958,6 +958,65 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         s += DET.screw(id, sx, sy, 30, 15);
         if (o.torque) s += `<circle cx="${sx}" cy="${sy}" r="46" fill="none" stroke="#fff" stroke-width="1.4"/>` + M15.m(sx + 56, sy - 4, `${n}`, 20, "#fff") + M15.m(sx + 56, sy + 18, "0.6 N·M", 10, "#fff");
       }
+      return s;
+    },
+  };
+
+  // ---------------------------------------------------------------- round 17 helpers: Night overlays, strips, carriage tops
+  const N17 = {
+    hue: "#5aa0ff",
+    // the hero view in the dark; draw(m, sc) adds the light. m(u, v, h) maps plinth mm to the view.
+    hero(id, draw, o = {}) {
+      const x = o.x ?? 60, y = o.y ?? 470, sc = o.sc ?? .78, kx = .45, ky = -.35, lift = 6;
+      const m = (u, v, h = 0) => [x + (u + v * kx) * sc, y + (v * ky) * sc - (h + lift) * sc];
+      return DET.obl({ id, x, y, sc, lift, recess: true }) + `<rect x="${o.bx ?? 0}" y="${o.by ?? 0}" width="${o.bw ?? 760}" height="${o.bh ?? 610}" fill="#050507" opacity=".9"/>` + draw(m, sc);
+    },
+    // the top view in the dark: the new turntable at Night with only its screens lit (no old ring)
+    plan(id, draw) {
+      const [ax, ay] = P(0, 384), [px, py] = P(18, 366), [rx, ry] = P(REC.x, REC.y), [tx, ty] = P(406, 196), [qx, qy] = P(452, 352), [sx, sy] = P(452, 52);
+      let s = `<rect width="760" height="610" fill="#050507"/><rect x="${ax}" y="${ay}" width="640" height="384" rx="16" fill="#0b0a0a" stroke="#17120f"/><rect x="${px}" y="${py}" width="604" height="348" rx="12" fill="#0f0d0c"/>`;
+      s += `<circle cx="${rx}" cy="${ry}" r="${REC.r + 4}" fill="#070707"/><circle cx="${rx}" cy="${ry}" r="${REC.r}" fill="#020202"/><circle cx="${rx}" cy="${ry}" r="46" fill="#0d0c0c"/>`;
+      s += `<circle cx="${tx}" cy="${ty}" r="32" fill="#141110"/><rect x="${tx - 140}" y="${ty - 6}" width="140" height="12" rx="6" fill="#120f0e"/><rect x="${qx}" y="${qy}" width="160" height="286" rx="8" fill="#0a0909"/>`;
+      s += `<rect x="${qx + 10}" y="${qy + 10}" width="118" height="46" rx="3" fill="#050506"/>` + dotFigs("2:14", qx + 24, qy + 17, 4.4, "#fff", "#141417");
+      s += `<rect x="${sx}" y="${sy}" width="160" height="28" rx="4" fill="#050506"/>` + dotFigs("4:03", sx + 8, sy + 7, 2, "#fff", "#141417");
+      return s + draw();
+    },
+    line(id, pts, w = 2.2) {
+      const p = pts.map(q => q.join(",")).join(" ");
+      return `<polyline points="${p}" fill="none" stroke="${N17.hue}" stroke-width="${w * 4}" opacity=".45" filter="url(#gl${id})"/><polyline points="${p}" fill="none" stroke="#d6e6ff" stroke-width="${w}"/>`;
+    },
+    rect(id, x, y, w, h, r, sw = 2) {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${N17.hue}" stroke-width="${sw * 4}" opacity=".45" filter="url(#gl${id})"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="#d6e6ff" stroke-width="${sw}"/>`;
+    },
+    circle(id, cx, cy, r, sw = 2) {
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${N17.hue}" stroke-width="${sw * 4}" opacity=".45" filter="url(#gl${id})"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#d6e6ff" stroke-width="${sw}"/>`;
+    },
+    // a session strip at (x, y), w wide; content: {figs, wave(frac), words, cursor}
+    strip(x, y, w, h, c = {}, label = "") {
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * .1}" fill="${c.night ? "#0e0d0c" : MONO.base}"/><rect x="${x + 14}" y="${y + h * .15}" width="${w - 28}" height="${h * .7}" rx="6" fill="${c.night ? "#050506" : MONO.hi}" opacity="${c.night ? 1 : .55}"/>`;
+      const p = h * .7 / 9, cy = y + h / 2;
+      if (c.figs) s += dotFigs(c.figs, x + 26, cy - p * 3.5, p, "#fff", "rgba(255,255,255,.12)");
+      if (c.wave != null) {
+        const x0 = x + 26 + (c.figs ? (c.figs.length * 6 - 3) * p + 3 * p : 0), n = Math.floor((x + w - 26 - x0) / (p * 1.5));
+        for (let i = 0; i < n; i++) {
+          const hh = Math.max(0, Math.round((1 + Math.floor(3.4 * Math.abs(Math.sin(i * .71) * Math.cos(i * .23)))) * (c.fold ?? 1)));
+          for (let r = -hh; r <= hh; r++) s += `<circle cx="${x0 + i * p * 1.5}" cy="${cy + r * p * 1.05}" r="${p * .38}" fill="#fff" opacity="${i / n < c.wave ? 1 : .25}"/>`;
+        }
+        if (c.cursor != null) s += `<line x1="${x0 + n * p * 1.5 * c.cursor}" y1="${y + h * .18}" x2="${x0 + n * p * 1.5 * c.cursor}" y2="${y + h * .82}" stroke="#fff" stroke-width="2.4"/>`;
+      }
+      if (c.words) s += `<text x="${x + 26 + (c.wx || 0)}" y="${cy + h * .13}" font-family="'Doto', monospace" font-weight="800" font-size="${h * .36}" letter-spacing="3" fill="#fff" opacity="${c.wo ?? 1}">${c.words}</text>`;
+      if (c.all) { const n = Math.floor((w - 52) / p); for (let i = 0; i < n; i++) for (let r = -3; r <= 3; r++) s += `<circle cx="${x + 26 + i * p}" cy="${cy + r * p}" r="${p * .38}" fill="#fff" opacity="${c.all}"/>`; }
+      if (label) s += DET.t(x, y - 8, label, "start", "#e8e4dc", 13);
+      return s;
+    },
+    // a carriage seen from above at (cx, cy), scale k (1 = 22 x 46 mm -> 66 x 138 px)
+    carriage(id, cx, cy, k, o = {}) {
+      const w = 22 * 3 * k, h = 46 * 3 * k;
+      let s = `<rect x="${cx - w / 2 + 3}" y="${cy - h / 2 + 6}" width="${w}" height="${h}" rx="${w / 2}" fill="#000" opacity=".35" filter="url(#sh${id})"/><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${w / 2}" fill="${o.night ? "#16110e" : MONO.lo}"/><rect x="${cx - w / 2}" y="${cy - h / 2 - 2}" width="${w - 1}" height="${h - 2}" rx="${w / 2 - .5}" fill="${o.night ? "#1d1714" : MONO.tile}"/>`;
+      s += `<rect x="${cx - 9 * k}" y="${cy + 10 * k}" width="${18 * k}" height="${30 * k}" rx="${3 * k}" fill="${o.night ? "#2a2420" : MONO.hi}" opacity=".6"/>`;
+      if (o.ring) s += `<rect x="${cx - 13 * k}" y="${cy + 6 * k}" width="${26 * k}" height="${38 * k}" rx="${6 * k}" fill="none" stroke="#fff" stroke-width="${2 * k}" opacity="${o.ring}"/>`;
+      if (o.bar != null) for (let i = 0; i < 9; i++) { const yy = cy - 48 * k + i * 6 * k; s += `<circle cx="${cx}" cy="${yy}" r="${1.6 * k}" fill="${i / 9 < o.bar ? "#fff" : (o.night ? "#2a2420" : MONO.ledOff)}"/>`; }
+      if (o.led != null) s += o.led > 0 ? `<circle cx="${cx}" cy="${cy + 56 * k}" r="${5 * k}" fill="#fff" opacity="${o.led * .4}" filter="url(#gl${id})"/><circle cx="${cx}" cy="${cy + 56 * k}" r="${2.4 * k}" fill="#fff" opacity="${.25 + .75 * o.led}"/>` : `<circle cx="${cx}" cy="${cy + 56 * k}" r="${2.4 * k}" fill="${o.night ? "#2a2420" : MONO.ledOff}"/>`;
       return s;
     },
   };
@@ -3470,6 +3529,257 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
         return s + LIT.note(night ? "B · THE LAMP GETS ITS OWN DOME" : "A · THE POCKET AS APPROVED", true);
       },
     },
+    // ============================================================ round 17: round 16 pushed
+    // ---- Night: five more ways to glow (all emissive, no visible point lights)
+    {
+      round: 17, id: "p-seams", n: "17A", name: "Night: Light Through the Seams",
+      panelOnly: true,
+      hook: "At Night the 0.6 mm seams between the control tiles glow from below in the cover's colour: the pocket becomes a lit grid, each control outlined by a hairline of light.",
+      thesis: "The seams are the tile system's signature (14A); lighting them makes Night show the instrument's structure rather than a decoration added to it. It reads at a glance where the controls are, in the dark, without a single visible lamp.",
+      hero: "A grid of coloured hairlines floating in the dark where the controls are.",
+      builds: "14A seams · 16B Night switches · Night brief (no point lights)",
+      full: [["Light", "An LED strip under the pocket floor lights the 1.5 mm-deep seams through a diffuser; level and on/off in the registry."], ["With", "Works alone or with the grille and layer."]],
+      hue: "#5aa0ff", captions: ["Top view at Night", "Hero at Night"],
+      panel(id, night) {
+        let s = T14.defs(id);
+        if (!night) return s + N17.plan(id, () => {
+          const [qx, qy] = P(452, 352), cw = (160 - 8 - 1.6) / 2; let o = N17.rect(id, qx + 2, qy + 2, 156, 282, 7, 1.6);
+          let y = qy + 4; for (const h of [62, 64, 78, 70.4]) { o += N17.rect(id, qx + 4, y, 152, h, 4, 1.2); y += h + 1.6; }
+          o += N17.line(id, [[qx + 4 + cw + .8, qy + 4 + 62 + 1.6], [qx + 4 + cw + .8, qy + 4 + 62 + 1.6 + 64 + 1.6 + 78]], 1.2);
+          return o + LIT.note("SEAMS LIT FROM BELOW · THE CONTROLS DRAWN IN LIGHT", true);
+        });
+        return s + N17.hero(id, (m) => { const c = [m(452, 66, 34), m(612, 66, 34), m(612, 352, 34), m(452, 352, 34), m(452, 66, 34)]; let o = N17.line(id, c, 1.6); for (const v of [140, 220, 286]) o += N17.line(id, [m(452, v, 34), m(612, v, 34)], 1.2); o += N17.line(id, [m(532, 140, 34), m(532, 286, 34)], 1.2); return o + LIT.note("THE POCKET AS A LIT GRID", true); });
+      },
+    },
+    {
+      round: 17, id: "p-gap", n: "17B", name: "Night: The Glowing Shadow Gap",
+      panelOnly: true,
+      hook: "The 0.4 mm shadow gap round the plate (13B) becomes a hairline of light at Night: the instrument face drawn as one precise rounded rectangle inside the dark frame.",
+      thesis: "It is the most minimal Night there is: one line, and it is a line the object already has. It draws the face exactly, without lighting the room, and survives on a TV as a crisp shape because it is a continuous emitter, not dots.",
+      hero: "One thin rounded rectangle of light, the record and controls dark inside it.",
+      builds: "13B / 15H shadow gap (kept) · 16B · Night brief",
+      full: [["Light", "Light guide under the gap floor, 0.4 mm wide at the surface; level in the registry, can sit at 10 % as a 'pilot light' in standby."]],
+      hue: "#5aa0ff", captions: ["Top view at Night", "Hero at Night"],
+      panel(id, night) {
+        let s = T14.defs(id);
+        if (!night) return s + N17.plan(id, () => { const [px, py] = P(18, 366); return N17.rect(id, px - 1, py - 1, 606, 350, 13, 1.6) + LIT.note("THE FACE AS ONE LINE OF LIGHT", true); });
+        return s + N17.hero(id, (m) => N17.line(id, [m(18, 18, 34), m(622, 18, 34), m(622, 366, 34), m(18, 366, 34), m(18, 18, 34)], 1.6) + LIT.note("A RECTANGLE OF LIGHT IN THE DARK", true));
+      },
+    },
+    {
+      round: 17, id: "p-tower", n: "17C", name: "Night: The Lit Tower",
+      panelOnly: true,
+      hook: "The tower's four stepped rings are edge-lit at Night, a small beacon at the pivot; the boom's top carries a single fine line of light out to the carriage.",
+      thesis: "The one moving element becomes the one lit element: you see what moves, and where the stylus is, at Night. It concentrates light where the eye goes and leaves the rest of the object dark and calm.",
+      hero: "Four bright rings at the tower and a thread of light running out to the stylus.",
+      builds: "14H stepped rings (kept) · C Light Rail ('the strongest part of this idea is the light rail') · 16B",
+      full: [["Rings", "A light guide under each step edge; the top ring brightest."], ["Boom", "A 1 mm light line along the boom top (the light rail), from the hub to the carriage."]],
+      hue: "#5aa0ff", captions: ["Top view at Night", "Hero at Night"],
+      panel(id, night) {
+        let s = T14.defs(id);
+        if (!night) return s + N17.plan(id, () => { const [tx, ty] = P(406, 196); let o = ""; for (const r of [32, 30, 28, 26]) o += N17.circle(id, tx, ty, r, 1.2); return o + N17.line(id, [[tx - 32, ty], [tx - 130, ty]], 1.2) + LIT.note("THE PIVOT AS A BEACON, THE BOOM AS A RAIL", true); });
+        return s + N17.hero(id, (m, sc) => { const [a, b] = m(406, 196, 52); let o = ""; for (const [r, dh] of [[32, 0], [30, 6], [28, 12], [26, 18]]) o += `<ellipse cx="${a}" cy="${b + 24 - dh}" rx="${r * sc}" ry="${r * sc * .42}" fill="none" stroke="${N17.hue}" stroke-width="6" opacity=".45" filter="url(#gl${id})"/><ellipse cx="${a}" cy="${b + 24 - dh}" rx="${r * sc}" ry="${r * sc * .42}" fill="none" stroke="#d6e6ff" stroke-width="1.4"/>`; return o + N17.line(id, [[a - 20, b + 4], m(REC.x + 60, REC.y, 60)], 1.4) + LIT.note("WHAT MOVES IS WHAT GLOWS", true); });
+      },
+    },
+    {
+      round: 17, id: "p-well", n: "17D", name: "Night: Halo Round the Record",
+      panelOnly: true,
+      hook: "A continuous ring of light rises from the gap between the platter and its machined tray, so the record floats on a halo in the cover's colour; the grooves catch it at the edge.",
+      thesis: "It replaces the old 48-light ring, which you called amateur, with one continuous emitter in a real gap: no visible points, and it lights the vinyl's edge bead, which is where a record is most beautiful at night.",
+      hero: "The record's black edge rimmed by a soft ring of colour, nothing else lit.",
+      builds: "Night ring brief ('continuous, no visible point lights') · 46 platter sunk in a tray · 16B",
+      full: [["Light", "A diffused light ring under the 3 mm gap between platter and tray wall; spill onto the record edge only."], ["Level", "Registry; can follow the cover's colour and, if wanted, breathe in standby (12E)."]],
+      hue: "#5aa0ff", captions: ["Top view at Night", "Hero at Night"],
+      panel(id, night) {
+        let s = T14.defs(id);
+        if (!night) return s + N17.plan(id, () => { const [cx, cy] = P(REC.x, REC.y); return N17.circle(id, cx, cy, REC.r + 6, 2.4) + LIT.note("ONE CONTINUOUS RING IN A REAL GAP", true); });
+        return s + N17.hero(id, (m, sc) => { const [a, b] = m(0, 0, 34); return `<g transform="matrix(${sc},0,${.45 * sc},${-.35 * sc},${a},${b})"><circle cx="${REC.x}" cy="${REC.y}" r="${REC.r + 6}" fill="none" stroke="${N17.hue}" stroke-width="14" opacity=".45" filter="url(#gl${id})"/><circle cx="${REC.x}" cy="${REC.y}" r="${REC.r + 6}" fill="none" stroke="#d6e6ff" stroke-width="3"/></g>` + LIT.note("THE RECORD FLOATS ON A HALO", true); });
+      },
+    },
+    {
+      round: 17, id: "p-levels", n: "17E", name: "Night: Levels for Grille and Layer",
+      panelOnly: true,
+      hook: "Your 16B worry, drawn: the grille and the base layer each at 0, 33, 66 and 100 %, so you can see where the layer starts to overwhelm. On the TV both are switches with a level, keyed G and Y.",
+      thesis: "You asked to see it in action and to be able to turn it off. These strips set the range: the layer probably wants to live between 20 and 40 %, the grille can run brighter because it is small. The build exposes both as registry levels so the final call is made from the armchair.",
+      hero: "The layer at 33 %: present, not loud.",
+      builds: "16B answer (both built as switches) · no-function-keys (G grille, Y layer)",
+      full: [["Grille", "Level 0–1, default 0.66; key G toggles."], ["Layer", "Level 0–1, default 0.33; key Y toggles."], ["Others", "17A–17D are further switches on the same Night bus."]],
+      hue: "#5aa0ff", captions: ["Grille at 0 / 33 / 66 / 100 %", "Layer at 0 / 33 / 66 / 100 % (grille 66 %)"],
+      panel(id, night) {
+        let s = T14.defs(id) + `<rect width="760" height="610" fill="#050507"/>`;
+        [0, .33, .66, 1].forEach((lv, i) => {
+          const ox = (i % 2) * 380, oy = Math.floor(i / 2) * 300, sc = .36, x = ox + 30, y = oy + 250;
+          const m = (u, v, h = 0) => [x + (u + v * .45) * sc, y + (v * -.35) * sc - (h + 6) * sc];
+          s += `<g>` + DET.obl({ id, x, y, sc, lift: 6, recess: true }) + `</g><rect x="${ox}" y="${oy}" width="380" height="300" fill="#050507" opacity=".9"/>`;
+          const g = night ? .66 : lv, L = night ? lv : 0;
+          if (L > 0) { const pts = [m(0, 0, 3), m(640, 0, 3), m(640, 384, 3)]; s += `<ellipse cx="${(pts[0][0] + pts[2][0]) / 2}" cy="${pts[0][1] + 6}" rx="150" ry="22" fill="${N17.hue}" opacity="${.3 * L}" filter="url(#dsoft${id})"/><polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${N17.hue}" stroke-width="5" opacity="${.5 * L}" filter="url(#gl${id})"/><polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="#d6e6ff" stroke-width="${1.6 * L}" opacity="${L}"/>`; }
+          if (g > 0) for (let r = 0; r < 4; r++) for (let k = 0; k < 24; k += 2) { const [gx, gy] = m(620 - k * 4, 3 + r * 4, 34); s += `<circle cx="${gx}" cy="${gy}" r="1.6" fill="${N17.hue}" opacity="${g}"/>`; }
+          s += DET.t(ox + 20, oy + 30, `${Math.round(lv * 100)} %`, "start", "#e8e4dc", 15);
+        });
+        return s;
+      },
+    },
+    // ---- Carriage: the pick in detail, and two more options
+    {
+      round: 17, id: "p-led", n: "17F", name: "Carriage LED: Every State (your pick)",
+      panelOnly: true,
+      hook: "16A's LED only, specified: off when parked, a dim 30 % while lifted and moving, full white on the record, two quick blinks when it seeks, and a slow 6 s breath in standby. Nothing else on the moving part.",
+      thesis: "One light can say five things if each state has its own rhythm. Brightness tracks the stylus's relation to the record, so the LED reads as the stylus itself, which is the point of a carriage with no screen.",
+      hero: "The LED brightening as the carriage settles onto the lead-in.",
+      builds: "16A A (LED only, owner) · 12A needle drop · 12E standby",
+      full: [["Parked", "Off."], ["Lifted / moving", "30 %, eased 0.2 s."], ["On the record", "100 %; reaches it as lift reaches 0."], ["Seek", "Two 80 ms blinks, then follows lift."], ["Standby", "0–15 %, 6 s sine breath, in step with 12E."]],
+      hue: "#ff7a2a", captions: ["The five states", "LED level through a needle drop and a track change"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) { [["PARKED", 0], ["LIFTED", .3], ["ON RECORD", 1], ["SEEK", .6], ["STANDBY", .12]].forEach(([t, l], i) => { s += N17.carriage(id, 80 + i * 150, 290, 1, { led: l }) + DET.t(80 + i * 150, 480, t, "middle", "#e8e4dc", 13); }); return s + LIT.note("ONE LIGHT, FIVE RHYTHMS", true); }
+        return s + MOT.curves([["LIFT", [[0, 1], [1.2, 1], [2.8, 0], [6, 0], [6.2, 1], [7.4, 1], [8.6, 0], [10, 0]]], ["LED", [[0, .3], [1.2, .3], [2.8, 1], [6, 1], [6.1, 0], [6.18, .6], [6.26, 0], [6.34, .6], [6.4, .3], [7.4, .3], [8.6, 1], [10, 1]]]], 10, "#ff7a2a");
+      },
+    },
+    {
+      round: 17, id: "p-bar", n: "17G", name: "Carriage: Progress Light Bar",
+      panelOnly: true,
+      hook: "Pressure-testing 16A: a column of nine pinholes along the carriage's spine fills with the song's progress, so the carriage itself says how far through you are, with no screen.",
+      thesis: "A middle way between LED only and a dot screen: still only lights, no figures, but the moving part tells time at a glance. The risk is redundancy: the carriage's position on the record already says the same thing.",
+      hero: "Six of nine dots lit on the carriage as it nears the label.",
+      builds: "16A (pressure test) · J On the Arm · 14H",
+      full: [["Dots", "Nine Ø1.6 mm pinholes, 6 mm pitch, along the carriage top; lit = played."], ["Verdict needed", "Keep 16A A, or switch to this."]],
+      hue: "#ff7a2a", captions: ["30 % · 60 % · 90 %", "At Night"],
+      panel(id, night) {
+        let s = T14.defs(id) + (night ? `<rect width="760" height="610" fill="#050507"/>` : DET.bg());
+        [.3, .6, .9].forEach((f, i) => { s += N17.carriage(id, 160 + i * 220, 300, 1.4, { led: 1, bar: f, night }); });
+        return s + LIT.note(night ? "THE PROGRESS COLUMN AT NIGHT" : "THE CARRIAGE COUNTS THE SONG", true);
+      },
+    },
+    {
+      round: 17, id: "p-ring", n: "17H", name: "Carriage: Lit Window Ring",
+      panelOnly: true,
+      hook: "Pressure-testing 16A: instead of a dot, a thin ring of light frames the frosted stylus window, so the stylus is shown lit from around it, as if the carriage were a loupe.",
+      thesis: "It puts the light exactly at the needle, which is what you watch, and at Night it shows the stylus on the groove. It is more presence than a pinhole, less than a screen.",
+      hero: "A small lit frame round the stylus, the groove visible through it.",
+      builds: "16A (pressure test) · 14H stylus window",
+      full: [["Ring", "0.8 mm light guide round the 6 × 10 window; same five states as 17F."]],
+      hue: "#ff7a2a", captions: ["Lit", "Night"],
+      panel(id, night) {
+        let s = T14.defs(id) + (night ? `<rect width="760" height="610" fill="#050507"/>` : DET.bg());
+        return s + N17.carriage(id, 380, 290, 2.2, { ring: 1, night }) + LIT.note(night ? "THE STYLUS SHOWN IN ITS FRAME OF LIGHT" : "A LOUPE ROUND THE NEEDLE", true);
+      },
+    },
+    // ---- Screens: the dynamic strip in full
+    {
+      round: 17, id: "p-states", n: "17I", name: "Strip: Every State (your pick, in full)",
+      panelOnly: true,
+      hook: "16C's dynamic strip, every state: playing, paused, between songs, plus start-up, standby, a seek and a title too long to fit.",
+      thesis: "A dynamic layout is only calm if every state is designed, not just the obvious three. Each state keeps the same grid (2 mm dots, 77 × 11) and the same left edge, so the strip changes what it says without jumping around.",
+      hero: "Pause: the waveform folds to a line and the title writes itself in.",
+      builds: "16C B (owner) · 12D start-up · 12E standby · Doto letters, Rewind figures (locked)",
+      full: [["Playing", "Duration, then the waveform: played lit, unplayed 25 %."], ["Paused", "Title · artist in Doto 800."], ["Between songs", "NEXT, then the next title, for the ~1 s cut."], ["Start-up", "Every dot lit for 0.4 s (the dot test), then playing."], ["Standby", "Blank; the clock moves to the time window."], ["Seek", "Waveform with a 1-dot cursor that follows the jump."], ["Long title", "Scrolls left at 12 dots/s after 2 s, 3 s pause at the end, repeats."]],
+      hue: "#ff7a2a", captions: ["Playing · paused · between songs", "Start-up · standby · seek · long title"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + N17.strip(40, 100, 680, 100, { figs: "4:03", wave: .4 }, "PLAYING") + N17.strip(40, 270, 680, 100, { words: "BOOK OF JOB · NNEKA" }, "PAUSED") + N17.strip(40, 440, 680, 100, { words: "NEXT  MIDNIGHT CITY" }, "BETWEEN SONGS");
+        return s + N17.strip(40, 60, 680, 80, { all: 1 }, "START-UP · DOT TEST 0.4 S") + N17.strip(40, 200, 680, 80, {}, "STANDBY · BLANK") + N17.strip(40, 340, 680, 80, { figs: "4:03", wave: .7, cursor: .7 }, "SEEK") + N17.strip(40, 480, 680, 80, { words: "G STARS AND A VERY LONG TI", wx: -10, wo: .9 }, "LONG TITLE · SCROLLING ←");
+      },
+    },
+    {
+      round: 17, id: "p-trans", n: "17J", name: "Strip: The Transitions",
+      panelOnly: true,
+      hook: "How the strip moves between states: on pause the waveform folds to its centre line (0.3 s) and the title wipes in from the left (0.3 s); on play the reverse; at a song change NEXT shows for the cut, then the new waveform draws left to right in 0.6 s.",
+      thesis: "Dots can't fade like pixels without looking cheap, so every transition is a spatial move on the dot grid (fold, wipe, draw), each dot switching on or off with the 120 ms fade the glyph set already specifies. Short, ordered, one move at a time.",
+      hero: "The fold: every column of the waveform collapsing to the centre row.",
+      builds: "16C B · dot_glyphs.json (lit dots fade over ~120 ms) · 12A strip draw",
+      full: [["Pause", "Fold 0–0.3 s (ease-in), wipe title 0.3–0.6 s, left to right."], ["Play", "Wipe title out 0–0.3 s, unfold 0.3–0.6 s."], ["Song change", "NEXT + title 0–1 s, waveform draws 1–1.6 s."], ["Rule", "No cross-fades of whole layouts; dots switch with the 120 ms glyph fade."]],
+      hue: "#ff7a2a", captions: ["The pause, frame by frame", "Timing of the three transitions"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) return s + N17.strip(40, 60, 680, 90, { figs: "4:03", wave: .4 }, "0 S") + N17.strip(40, 200, 680, 90, { figs: "4:03", wave: .4, fold: .45 }, "0.15 S · FOLDING") + N17.strip(40, 340, 680, 90, { figs: "4:03", wave: .4, fold: 0 }, "0.3 S · THE CENTRE LINE") + N17.strip(40, 480, 680, 90, { words: "BOOK OF J", wo: 1 }, "0.45 S · TITLE WIPING IN");
+        return s + MOT.curves([["PAUSE · FOLD", [[0, 1], [.3, 0], [2, 0]]], ["PAUSE · TITLE WIPE", [[0, 0], [.3, 0], [.6, 1], [2, 1]]], ["SONG CHANGE · NEXT", [[0, 0], [.05, 1], [1, 1], [1.05, 0], [2, 0]]], ["SONG CHANGE · DRAW", [[0, 0], [1, 0], [1.6, 1], [2, 1]]]], 2, "#ff7a2a");
+      },
+    },
+    {
+      round: 17, id: "p-time", n: "17K", name: "Time Window: Its Modes",
+      panelOnly: true,
+      hook: "The big time window gets its own states: elapsed while playing; the same figures with the colon blinking at 1 Hz while paused; a dim wall clock in standby (drifting one dot every 10 min to protect the panel); and the dot test at start-up.",
+      thesis: "The time window is the one readout you read from the sofa, so its states stay minimal and legible; the blinking colon is the oldest, clearest 'paused' signal there is, and the drifting standby clock is the burn-in protection 12E asked for.",
+      hero: "Standby at night: a dim 21:47 hanging in the dark, slowly wandering.",
+      builds: "12E standby clock · 16C · Rewind figures with ghosts",
+      full: [["Playing", "Elapsed m:ss (h:mm:ss past an hour)."], ["Paused", "Colon blinks 1 Hz (0.5 s on/off)."], ["Standby", "Wall clock hh:mm at 25 %, shifts 1 dot every 10 min in a 3 × 2 orbit."], ["Start-up", "All dots lit 0.4 s."], ["Option", "Hold Lamp + Play: toggle elapsed / remaining (a registry default too)."]],
+      hue: "#ff7a2a", captions: ["Playing · paused", "Standby · start-up"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        const win = (x, y, t, o = {}) => `<rect x="${x}" y="${y}" width="320" height="140" rx="12" fill="${o.dark ? "#0e0d0c" : MONO.base}"/><rect x="${x + 14}" y="${y + 14}" width="292" height="112" rx="6" fill="${o.dark ? "#050506" : MONO.hi}" opacity="${o.dark ? 1 : .55}"/>` + (o.all ? (() => { let a = ""; for (let i = 0; i < 26; i++) for (let r = 0; r < 10; r++) a += `<circle cx="${x + 28 + i * 10.6}" cy="${y + 24 + r * 10.4}" r="4" fill="#fff"/>`; return a; })() : dotFigs(t, x + 46 + (o.dx || 0), y + 33, 10.6, o.dim ? "rgba(255,255,255,.35)" : "#fff", o.dark ? "#141417" : "rgba(255,255,255,.12)"));
+        if (!night) return s + win(30, 200, "2:14") + DET.t(30, 186, "PLAYING · ELAPSED", "start", "#e8e4dc", 13) + win(410, 200, "2:14") + win(410, 380, "2 14") + DET.t(410, 186, "PAUSED · COLON BLINKS 1 HZ", "start", "#e8e4dc", 13);
+        return s + win(30, 200, "21:47", { dark: true, dim: true, dx: -16 }) + DET.t(30, 186, "STANDBY · DIM CLOCK, DRIFTS", "start", "#e8e4dc", 13) + win(410, 200, "", { all: true }) + DET.t(410, 186, "START-UP · DOT TEST", "start", "#e8e4dc", 13);
+      },
+    },
+    // ---- Lamp: the pick in detail, and one more option
+    {
+      round: 17, id: "p-dome", n: "17L", name: "Lamp Dome: In Detail (your pick)",
+      panelOnly: true,
+      hook: "16D's Lamp dome, specified: a 270° sweep with 24 soft detents, an engraved tick scale round the cut ring, and a ring of eleven pinholes that fills as the lamp brightens. Play learns two gestures to cover Prev and Next.",
+      thesis: "A knob that controls light should show light: the pinhole ring is the lamp's level made visible, readable from across the room, and in step with what the lamp does to the record. The gestures keep Prev and Next without a key, the price you accepted.",
+      hero: "Turning the dome and watching the pinholes fill as the record's bowtie brightens.",
+      builds: "16D B (owner) · 14C Lamp dome · 11A Cover Lamp (energy 0.6 default)",
+      full: [["Dome", "Ø43 × 8 mm on the Ø54 flush disc; 270° travel, 24 detents; 0 = lamp off, 1 = energy 1.0 (default 0.6 sits at the 7th pinhole)."], ["Ring", "Eleven Ø1.4 mm pinholes on a Ø62 arc, lit up to the level."], ["Scale", "Engraved ticks every detent, longer every 6th, Michroma 1.4 mm 0 and 10."], ["Play", "Tap = play/pause; hold 0.6 s = previous; double tap (< 0.35 s) = next. The tile's LED flashes once to confirm."]],
+      hue: "#ff7a2a", captions: ["The dome, its scale and level ring", "Play's three gestures"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) {
+          const cx = 380, cy = 300, R = 150; s += T14.tile(MONO, id, 160, 80, 440, 440, { k: 4, icon: "sun" }) + T14.knobDome(MONO, id, cx, cy, R * .72);
+          for (let i = 0; i <= 24; i++) { const a = (135 + i * 270 / 24) * Math.PI / 180, l = i % 6 ? 10 : 20; s += `<line x1="${cx + (R - 2) * Math.cos(a)}" y1="${cy + (R - 2) * Math.sin(a)}" x2="${cx + (R - 2 - l) * Math.cos(a)}" y2="${cy + (R - 2 - l) * Math.sin(a)}" stroke="#fff" stroke-width="${i % 6 ? 1.2 : 2}"/>`; }
+          for (let i = 0; i < 11; i++) { const a = (135 + i * 27) * Math.PI / 180; s += T14.led(MONO, id, cx + (R + 22) * Math.cos(a), cy + (R + 22) * Math.sin(a), 4, i < 7 ? "on" : "off"); }
+          return s + M15.m(cx + (R - 30) * Math.cos(2.36), cy + (R - 30) * Math.sin(2.36) + 4, "0", 12, "#fff", "middle") + M15.m(cx + (R - 30) * Math.cos(.785), cy + (R - 30) * Math.sin(.785) + 4, "10", 12, "#fff", "middle");
+        }
+        const row = (y, label, marks) => { let o = DET.t(40, y - 14, label, "start", "#e8e4dc", 15) + `<line x1="40" y1="${y + 30}" x2="720" y2="${y + 30}" stroke="#2a2b2f"/>`; for (const [t0, t1] of marks) o += `<rect x="${40 + t0 * 680}" y="${y + 6}" width="${(t1 - t0) * 680}" height="48" rx="8" fill="#ff7a2a"/>`; return o; };
+        return s + row(110, "TAP · PLAY / PAUSE", [[.05, .12]]) + row(260, "HOLD 0.6 S · PREVIOUS", [[.05, .65]]) + row(410, "DOUBLE TAP < 0.35 S · NEXT", [[.05, .12], [.25, .32]]) + DET.t(40, 560, "0 S", "start", "#9a968e", 13) + DET.t(380, 560, "0.5 S", "middle", "#9a968e", 13) + DET.t(720, 560, "1 S", "end", "#9a968e", 13);
+      },
+    },
+    {
+      round: 17, id: "p-lampkey", n: "17M", name: "Lamp: A Press-to-Cycle Key",
+      panelOnly: true,
+      hook: "Pressure-testing 16D: instead of a dome, Lamp is a cylinder key like Play that steps the lamp through four levels (off, 33, 66, 100 %) with four pinholes showing the step.",
+      thesis: "Steps are easier than a continuous knob to repeat from the sofa (three presses always lands in the same place) and keep the keys row as two matching keys. You lose fine adjustment, which the registry still has.",
+      hero: "Pressing Lamp and watching the four pinholes and the lamp step together.",
+      builds: "16D (pressure test) · 14B cylinder keys",
+      full: [["Key", "Ø42 cylinder, 1.5 mm travel; four Ø1.4 pinholes above it."], ["Levels", "0, 0.33, 0.66 (default ≈ 0.6), 1.0, cycling."]],
+      hue: "#ff7a2a", captions: ["Lamp key and Play", "The four steps"],
+      panel(id, night) {
+        let s = T14.defs(id) + DET.bg();
+        if (!night) { s += T14.tile(MONO, id, 80, 150, 290, 260, { k: 3, icon: "sun" }) + T14.key(MONO, id, 225, 290, 80, "sun") + T14.tile(MONO, id, 390, 150, 290, 260, { k: 3, led: "red", icon: "play" }) + T14.key(MONO, id, 535, 290, 80, "red"); for (let i = 0; i < 4; i++) s += T14.led(MONO, id, 180 + i * 30, 185, 5, i < 2 ? "on" : "off"); return s; }
+        [0, 1, 2, 3].forEach(n => { const x = 60 + n * 170; s += `<rect x="${x}" y="200" width="150" height="200" rx="12" fill="${MONO.tile}"/>`; for (let i = 0; i < 4; i++) s += T14.led(MONO, id, x + 30 + i * 30, 240, 5, i < n ? "on" : "off"); s += DET.t(x + 75, 440, ["OFF", "33 %", "66 %", "100 %"][n], "middle", "#e8e4dc", 15); });
+        return s;
+      },
+    },
+    // ---- Extra credit
+    {
+      round: 17, id: "p-pause", n: "17N", name: "Extra: The Paused Pose",
+      panelOnly: true,
+      hook: "Pause as a whole-instrument posture: the platter coasts to a stop over 3 s, the carriage lifts 1 mm and stays over the groove, the time colon blinks, the strip folds into the title, and the carriage LED drops to 30 %.",
+      thesis: "Today pause is several unrelated reactions. Designed as one pose, the instrument looks deliberately waiting rather than stopped, and every part agrees: lifted, dim, blinking, titled. Play reverses it in the same order.",
+      hero: "The record slowing under a hovering carriage, the title written in the strip.",
+      builds: "12A (reverse) · 17F LED · 17I/17J strip · 17K time window",
+      full: [["0–3 s", "Platter coasts (ease-out)."], ["0–0.35 s", "Carriage lifts 1 mm (not the full cue height), stays over the groove."], ["0–0.6 s", "Strip folds and writes the title."], ["From 0 s", "Colon blinks 1 Hz; LED to 30 %."]],
+      hue: "#ff7a2a", captions: ["Storyboard", "Timing, 0–4 s"],
+      panel(id, night) {
+        if (!night) return MOT.board([[{ boom: 0, car: .5, spin: true, screen: "2:14" }, "0 S · PLAYING"], [{ boom: 0, car: .5, up: true, spin: true, screen: "2 14" }, "0.4 S · LIFTED 1 MM"], [{ boom: 0, car: .5, up: true, screen: "2:14" }, "1.5 S · COASTING"], [{ boom: 0, car: .5, up: true, screen: "2 14" }, "3 S · PAUSED POSE"]], "#ff7a2a");
+        return MOT.curves([["PLATTER", [[0, 1], [3, 0], [4, 0]]], ["CARRIAGE LIFT", [[0, 0], [.35, 1], [4, 1]]], ["STRIP FOLD + TITLE", [[0, 0], [.6, 1], [4, 1]]], ["COLON", [[0, 1], [.5, 1], [.5, 0], [1, 0], [1, 1], [1.5, 1], [1.5, 0], [2, 0], [2, 1], [2.5, 1], [2.5, 0], [3, 0], [3, 1], [3.5, 1], [3.5, 0], [4, 0]]]], 4, "#ff7a2a");
+      },
+    },
+    {
+      round: 17, id: "p-ground", n: "17O", name: "Extra: The Cover-colour Ground",
+      panelOnly: true,
+      hook: "Lit staging as agreed: the object stands on a saturated ground taken from the album art, eased over 2 s at a track change, with the lamp's soft shadow on it. Shown for two covers.",
+      thesis: "Your staging rule (no rooms, no neutral grey) is the one Lit piece not in the build yet, and it changes the whole image: the orange object reads against any colour, and the screen becomes a picture worth framing with every song.",
+      hero: "A track change: the ground sliding from deep blue to moss green behind the orange object.",
+      builds: "staging-colour-ground (memory) · 11A lamp · 10E body tint (optional)",
+      full: [["Ground", "The cover's dominant hue (24-bin histogram, as ReadArt), saturation 55–75 %, value 30–45 %."], ["Change", "2 s ease at a track change, in step with the lamp's tint."], ["Shadow", "The lamp's soft shadow to the lower right; strength in the registry."]],
+      hue: "#ff7a2a", captions: ["A blue cover", "A green cover"],
+      panel(id, night) {
+        const c = { frame: MONO.base, chamfer: MONO.hi, plate: MONO.tile, plateEdge: MONO.hi, pocket: MONO.seam, cap: MONO.tile, knob: MONO.tile, accent: MONO.red, engrave: "#fff", nFrame: "#0e0d0c", nChamfer: "#26221d", nPlate: "#141210", light: night ? "#7bd88f" : "#5aa0ff" };
+        let s = T14.defs(id) + LIT.defs(id) + `<rect width="760" height="610" fill="${night ? "#2f4a2a" : "#1f3a63"}"/>` + LIT.shadow(id, 30, 22, true) + COL.object(id, false, c);
+        const [qx, qy] = P(452, 352);
+        return s + T14.pocket(MONO, id, qx, qy, 1);
+      },
+    },
   ];
   // round 10 colourways draw the 8B object through COL
   CONCEPTS.filter(c => c.colors).forEach(c => {
@@ -3495,6 +3805,7 @@ textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     { n: 14, title: "Details from the cobalt tile reference", note: "Your reference 5700450c studied in full (idea scan r5, 17 numbered details) and pushed into controls, screens, the record, the carriage and the body: tiles with a corner system, cylinder keys, a knob family, the dusk fader, frosted dot windows against black glass, label and run-out, the tower and carriage, a status rail, a glowing grille, and a monochrome object." },
     { n: 15, title: "Markings, fasteners and edges", note: "Your 13I note made into a system: information on every surface, all of it true (zones, a spec column, real standards, strobe and scales, machinist's marks, the live signal chain, a test record and torque seal); three ways to combine your two fastener keeps; three new edges after both edge options were dropped." },
     { n: 16, title: "The four open choices", note: "The choices SPEC.md left open, each as A (left) and B (right): the carriage readout, the Night layer, the screen content, and the Lamp knob." },
+    { n: 17, title: "Round 16, pushed", note: "Five more Night variants and levels for the grille and layer; your four picks in full detail (the carriage LED's states, every strip state and transition, the time window's modes, the Lamp dome and Play's gestures); two pressure-test alternatives (a progress bar or a lit window on the carriage, a press-to-cycle Lamp key); and two extras: a paused pose and the cover-colour ground." },
   ];
 
   function sketch(c, night) {
