@@ -99,6 +99,10 @@ function toast(msg) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2500);
 }
 
+// As the settings sheet over the player (?overlay=1): Escape hands the picture back.
+if (new URLSearchParams(location.search).has("overlay"))
+  addEventListener("keydown", (e) => { if (e.key === "Escape") cmd({ cmd: "overlay", show: false }); });
+
 function cmd(c) {
   return new Promise((res, rej) => {
     const id = nextId++;

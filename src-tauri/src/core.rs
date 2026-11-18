@@ -72,6 +72,7 @@ pub struct ApplyLatency {
 }
 
 pub type ScreenshotFn = Box<dyn Fn(&Path, &str) -> Result<(), String> + Send + Sync>;
+pub type OverlayFn = Box<dyn Fn(&Value) -> Result<(), String> + Send + Sync>;
 pub type SinkFn = Box<dyn Fn(&OutEvent) + Send + Sync>;
 
 pub struct AppCore {
@@ -83,6 +84,7 @@ pub struct AppCore {
     pub lan: watch::Sender<bool>,
     sink: Mutex<Option<SinkFn>>,
     screenshot: Mutex<Option<ScreenshotFn>>,
+    overlay: Mutex<Option<OverlayFn>>,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -143,6 +145,7 @@ impl AppCore {
             lan,
             sink: Mutex::new(None),
             screenshot: Mutex::new(None),
+            overlay: Mutex::new(None),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -158,6 +161,10 @@ impl AppCore {
 
     pub fn set_sink(&self, f: SinkFn) {
         *self.sink.lock().unwrap() = Some(f);
+    }
+
+    pub fn set_overlay(&self, f: OverlayFn) {
+        *self.overlay.lock().unwrap() = Some(f);
     }
 
     pub fn set_screenshot(&self, f: ScreenshotFn) {
@@ -520,6 +527,12 @@ impl AppCore {
                 // here would steal the peak from the face).
                 let f = self.last_frame.lock().unwrap().clone();
                 Ok(json!({ "frame": f, "status": self.engine.status() }))
+            }
+            // The settings sheet over the player's window (the shell owns the window).
+            "overlay" => {
+                let g = self.overlay.lock().unwrap();
+                g.as_ref().ok_or("overlay: not available")?(c)?;
+                Ok(Value::Null)
             }
             "state" => Ok(self.state_value()),
             "bootstrap" => Ok(self.bootstrap()),

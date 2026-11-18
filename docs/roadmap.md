@@ -118,3 +118,13 @@ Carry into the new design brief:
   keys, six shadow passes each): try spots / a directional key to reach 120+ in Lit.
 - Lamp dome / Lamp key variants (17L/17M) and Play's gestures need a body rebuild and clickable controls.
 - The strip's letters use the 5x7 driver set, not Doto (Doto needs rasterising into the dot grid).
+
+## Parked from the one-window work (17 November 2026)
+
+- **The player always starts full screen.** `--windowed --resolution 1920x1080` is ignored (the project's mode 4,
+  exclusive full screen, wins), and setting windowed mode from the script at start (DisplayServer or the Window
+  node, after 1 or 30 frames, HDR on or off) leaves `window_get_mode()` at 4 and the size at 3840 x 2160. Not
+  caused by HDR. Untested: whether key F leaves full screen, the Vulkan driver, mode 0 in project.godot with the
+  script entering full screen instead.
+- The settings sheet is Station's panel in a window owned by the player (key P, Escape closes). Its layout is the
+  old panel's; the panel redesign (review item 35) replaces it.

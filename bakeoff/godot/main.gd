@@ -105,6 +105,12 @@ func _ready() -> void:
 	var scene_file := "bakeoff/scene%s.json" % ("_" + str(opts["scene"]) if opts.has("scene") else "")
 	S = JSON.parse_string(FileAccess.get_file_as_string(ROOT + scene_file))
 	st.configure(S.get("cantilever", {}))
+	if opts.has("light"):                # -- light=night: start in Night (no Station to say so)
+		st.light_state = str(opts["light"])
+		st.light_x = 1.0 if st.light_state == "lit" else 0.0
+	_identity.call_deferred()
+	if FileAccess.file_exists(ROOT + "icon.png"):
+		DisplayServer.set_icon(Image.load_from_file(ROOT + "icon.png"))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	Engine.max_fps = 0
 	if str(opts.get("aa", "taa")) == "msaa":      # diagnosis: multisample instead of temporal AA
@@ -478,12 +484,30 @@ func _input(e: InputEvent) -> void:
 		if e.keycode == KEY_Q:
 			get_tree().quit()
 			return
+		if e.keycode == KEY_P:                       # settings slide over the picture (Station's sheet)
+			_overlay()
+			return
 		if e.keycode == KEY_V:
 			var to_hero: bool = cams["top"].current
 			cams["hero" if to_hero else "top"].current = true
 		elif e.keycode == KEY_F:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+
+# One app to the user: Station's name on the window (deferred: the engine sets its own title first).
+func _identity() -> void:
+	DisplayServer.window_set_title("Listening Station")
+
+
+# Asks Station to toggle its settings sheet over this window's right side.
+func _overlay() -> void:
+	if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	var p := DisplayServer.window_get_position()
+	var s := DisplayServer.window_get_size()
+	ws.send_text(JSON.stringify({"cmd": "overlay", "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE),
+		"rect": [p.x, p.y, s.x, s.y]}))
 
 
 func _on_message(msg: Dictionary) -> void:
@@ -554,6 +578,8 @@ func _mirror() -> void:
 	refl_cam.global_transform = Transform3D(Basis.looking_at(fwd, up), pos)
 
 
+var run_t := 0.0
+var run_done := false
 var prof := {}                       # -- prof=1: microseconds per frame by section
 func _pt(k: String, t0: int) -> void:
 	prof[k] = prof.get(k, 0.0) * 0.98 + (Time.get_ticks_usec() - t0) * 0.02
@@ -576,6 +602,14 @@ func _process(dt: float) -> void:
 			get_tree().quit()
 	if opts.has("prof"):
 		_pt("ws", t0)
+	if opts.has("demo"):                 # -- demo=1: a playing song without Station (bakeoff/demos)
+		st.available = true
+		st.playing = str(opts["demo"]) != "pause"      # -- demo=pause: the paused pose (flicker bursts)
+		st.title = "Demo"
+		st.duration = 466.0
+		st.engine_position = maxf(st.position, 190.0)
+		st.rms_db = -18.0
+		st.art_hsv = Vector3(opt("hue", 215.0), 0.7, 1.0)
 	var t1 := Time.get_ticks_usec()
 	_drive(dt)
 	if opts.has("prof"):
@@ -596,6 +630,24 @@ func _process(dt: float) -> void:
 		stat_t = 0.0
 	if burst_left > 0:
 		_capture()
+	run_t += dt
+	if opts.has("export") and run_t > 9.0 and not run_done:
+		run_done = true
+		_export()
+	if opts.has("burst") and run_t > 14.0 and not run_done:     # -- burst=<dir>: 12 frames for the flicker count
+		var i := burst_index
+		burst_index += 1
+		if i >= 12:
+			run_done = true
+			get_tree().quit()
+		else:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(str(opts["burst"]) + "/burst_%02d.png" % i)
+	if opts.has("shot") and run_t > 12.0 and not run_done:      # -- shot=<png>: one frame once everything has settled
+		run_done = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(str(opts["shot"]))
+		get_tree().quit()
 
 
 # The driver's Tick, applied: Unreal yaw is Godot -rotation.y, its z (cm) is y (m).
@@ -713,6 +765,8 @@ func _send_stats() -> void:
 	print("motion pos %.1f/%.1f rms %.1f meter %.2f lift %.2f arm %.1f carriage %.1f mm light %.2f" % [st.position, st.duration, st.rms_db, st.meter, st.lift, rad_to_deg(-st.arm_x), st.carriage_mm, st.light_x])
 	if ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		ws.send_text(JSON.stringify(msg))
+	if opts.has("stats"):                # -- stats=1: the same numbers on the console
+		print("stats fps %.1f p50 %.2f p999 %.2f gpu %.2f %dx%d" % [msg["fps"], msg["p50"], msg["p999"], msg["gpu_p50"], msg["width"], msg["height"]])
 	frame_ms.clear()
 	gpu_ms.clear()
 
@@ -756,6 +810,7 @@ func _ink() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.96, 0.95, 0.93)
 	m.roughness = 0.6
+	m.resource_name = "ink"
 	return m
 
 
@@ -967,6 +1022,7 @@ func _add_night(name: String, node: Node3D, parent: Node3D, mat: StandardMateria
 		node.material_override = mat
 	elif node is MultiMeshInstance3D:
 		node.material_override = mat
+	mat.resource_name = "night_" + name
 	parent.add_child(node)
 	if not night_parts.has(name):
 		night_parts[name] = []
@@ -1232,3 +1288,43 @@ func _carriage_lights() -> void:
 	var frac := clampf(st.position / st.duration, 0.0, 1.0) if st.available and st.duration > 0.0 else 0.0
 	for i in car_bar.size():
 		car_bar[i].emission_energy_multiplier = 2.0 if float(i) / car_bar.size() < frac else 0.0
+
+
+# -- export=<dir>: the assembled scene in the playing pose, for the engine demos (bakeoff/demos): one glb,
+# every flat legend (Label3D, which glTF cannot carry) as JSON, and the live dot grids as PNG.
+func _export() -> void:
+	var dir := str(opts["export"]).replace("\\", "/")
+	DirAccess.make_dir_recursive_absolute(dir)
+	arm.position = arm_base
+	arm.rotation.y = -PI                                  # boom on the spindle line
+	if carriage:
+		carriage.position.x = (201.0 - 105.0) / 1000.0    # stylus at r 105 mm
+	platter.rotation.y = 0.0
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var base := mi.mesh.surface_get_material(i)
+			var act := mi.get_active_material(i)
+			if act and base and act.resource_name == "":
+				act.resource_name = base.resource_name
+	var labels := []
+	for n in find_children("*", "Label3D", true, false):
+		var l := n as Label3D
+		var t := l.global_transform
+		labels.append({"text": l.text, "o": [t.origin.x, t.origin.y, t.origin.z],
+			"x": [t.basis.x.x, t.basis.x.y, t.basis.x.z], "y": [t.basis.y.x, t.basis.y.y, t.basis.y.z],
+			"pixel_size": l.pixel_size, "font_size": l.font_size, "align": l.horizontal_alignment,
+			"valign": l.vertical_alignment, "visible": l.is_visible_in_tree(), "rgb": [l.modulate.r, l.modulate.g, l.modulate.b]})
+	FileAccess.open(dir + "/labels.json", FileAccess.WRITE).store_string(JSON.stringify(labels))
+	for key in screens:
+		var gs: Vector2i = screens[key][1]
+		var grid: PackedByteArray = screens[key][2]
+		if grid.size() == gs.x * gs.y:
+			Image.create_from_data(gs.x, gs.y, false, Image.FORMAT_L8, grid).save_png(dir + "/%s.png" % key)
+	var doc := GLTFDocument.new()
+	doc.visibility_mode = GLTFDocument.VISIBILITY_MODE_EXCLUDE      # hidden nodes stay out (Blender has no KHR_node_visibility)
+	var gst := GLTFState.new()
+	doc.append_from_scene(self, gst)
+	doc.write_to_filesystem(gst, dir + "/nt_assembled.glb")
+	print("exported to ", dir)
+	get_tree().quit()

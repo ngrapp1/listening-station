@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shadow Pins 1</title>
+<style>
+:root{--bg:#0F1113;--s:#171A1D;--ink:#E5E7E8;--mu:#969EA4;--line:#2B3035;--acc:#D2623A;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:14px}
+h1{font-weight:500;margin:0;font-size:24px} .lede{color:var(--mu);margin:0;max-width:90ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:var(--s);border:1px solid var(--line);border-radius:6px}
+.grp>span{color:var(--mu);font-size:13px;margin-right:2px}
+button{font:inherit;color:var(--ink);background:#22262a;border:1px solid var(--line);border-radius:5px;padding:4px 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#stage{width:100%;display:block;border-radius:6px;background:#000}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--s);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.card h2{margin:0 0 6px;font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.card p,.card ul{margin:4px 0;padding-left:0} .card ul{padding-left:18px}
+label.sl{display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,2fr) 64px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+label.sl output{color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text]{font:inherit;color:var(--ink);background:#22262a;border:1px solid var(--line);border-radius:5px;padding:4px 8px;width:100%;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:14px} td{padding:3px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mu);font-size:13px}
+</style></head><body><main>
+<h1>A2 Shadow Pins · board prototype 1</h1>
+<p class="lede">An animated sketch of the display with no emitters: pins rise out of the tile and the figures are the shadows they throw under a light strip hidden beneath the pocket's top lip. It is a 2D drawing with a simple shadow model, for judging the idea and its motion, not a render. Tile and strip are in their real proportions (160 × 62 mm and 160 × 28 mm).</p>
+
+<div class="row">
+  <div class="grp" id="variants"><span>Variant</span></div>
+  <div class="grp" id="states"><span>State</span></div>
+  <div class="grp" id="speeds"><span>Speed</span></div>
+  <div class="grp"><button id="replay">Replay (R)</button></div>
+</div>
+
+<canvas id="stage" aria-label="Shadow Pins display: time tile above, session strip below"></canvas>
+
+<div class="cols">
+  <div class="card"><h2 id="vname"></h2><p id="vdesc"></p><h2 style="margin-top:10px">What to try</h2><ul id="vtry"></ul></div>
+  <div class="card"><h2>Light and pins</h2>
+    <label class="sl">Room light<input type="range" id="room" min="0" max="1" step="0.01" value="1"><output id="o_room"></output></label>
+    <label class="sl">Strip elevation<input type="range" id="elev" min="4" max="45" step="1" value="12"><output id="o_elev"></output></label>
+    <label class="sl">Strip direction<input type="range" id="azi" min="-60" max="60" step="1" value="-25"><output id="o_azi"></output></label>
+    <label class="sl">Pin lift<input type="range" id="lift" min="0.2" max="2" step="0.1" value="1"><output id="o_lift"></output></label>
+    <label class="sl">Title (paused)<input type="text" id="title" value="LUNAR CHOIR" maxlength="60"><span></span></label>
+    <p class="note">Room light: 1 = Lit, 0 = Night (only the hidden strip remains). Pin lift is the coarse tile pin's; smaller pins lift in proportion to their size.</p>
+  </div>
+  <div class="card"><h2>Numbers</h2><table id="spec"></table>
+    <p class="note">Contrast is this sketch's own estimate from its colours, not a measurement. Verdicts: answer in chat by variant number.</p></div>
+</div>
+</main>
+<script>
+// Glyphs: figures from design/fidelity/dot_glyphs.json (Rewind 5x7), letters from the driver set in bakeoff/godot/station.gd.
+const G = {" ":"00000000000000000000000000000000000",
+"A":"01110100011000111111100011000110001","B":"11110100011000111110100011000111110","C":"01110100011000010000100001000101110",
+"D":"11110100011000110001100011000111110","E":"11111100001000011110100001000011111","F":"11111100001000011110100001000010000",
+"G":"01110100011000010111100011000101111","H":"10001100011000111111100011000110001","I":"01110001000010000100001000010001110",
+"J":"00111000100001000010000101001001100","K":"10001100101010011000101001001010001","L":"10000100001000010000100001000011111",
+"M":"10001110111010110101100011000110001","N":"10001100011100110101100111000110001","O":"01110100011000110001100011000101110",
+"P":"11110100011000111110100001000010000","Q":"01110100011000110001101011001001101","R":"11110100011000111110101001001010001",
+"S":"01111100001000001110000010000111110","T":"11111001000010000100001000010000100","U":"10001100011000110001100011000101110",
+"V":"10001100011000110001100010101000100","W":"10001100011000110101101011010101010","X":"10001100010101000100010101000110001",
+"Y":"10001100010101000100001000010000100","Z":"11111000010001000100010001000011111",
+"0":"01110100011001110101110011000101110","1":"00100011000010000100001000010001110","2":"01110100010000100010001000100011111",
+"3":"11111000100010000010000011000101110","4":"00010001100101010010111110001000010","5":"11111100001111000001000011000101110",
+"6":"00110010001000011110100011000101110","7":"11111000010001000100010000100001000","8":"01110100011000101110100011000101110",
+"9":"01110100011000101111000010001001100","-":"00000000000000011111000000000000000",".":"00000000000000000000000000110001100",
+"'":"00100001000100000000000000000000000","&":"01100100101010001000101011001001101"};
+const COLON = "0010100";           // one column of 7 (dot_glyphs.json)
+
+// A string as columns of 7 values; `colonLevel` lets the paused colon bob.
+function columns(str, colonLevel = 1) {
+  const out = [];
+  for (const ch of str.toUpperCase()) {
+    if (ch === ":") { out.push([...COLON].map(b => b === "1" ? colonLevel : 0)); out.push(new Array(7).fill(0)); continue; }
+    const g = G[ch] || G[" "];
+    for (let c = 0; c < 5; c++) out.push(Array.from({ length: 7 }, (_, r) => g[r * 5 + c] === "1" ? 1 : 0));
+    out.push(new Array(7).fill(0));
+  }
+  out.pop();
+  return out;
+}
+
+// Millimetres. Everything on the stage derives from these and from the canvas width.
+const MM = { margin: 12, tileW: 160, tileH: 62, gap: 9, stripH: 28, frame: 2.4, r: 2.2,
+  tilePitch: 4.6, tileCols: 32, tileRows: 11, stripPitch: 2, stripCols: 75, stripRows: 12, dot: 0.38,
+  statusY: 57.6, statusPin: 1.3 };
+const W_MM = MM.tileW + 2 * MM.margin, H_MM = MM.margin * 2 + MM.tileH + MM.gap + MM.stripH;
+const SONG = { start: 190, duration: 466 };
+const BODY = [210, 98, 58];        // Signal orange, about #D2623A
+
+const VARIANTS = [
+  { name: "1 · Pins write", sub: 1, inv: false,
+    desc: "As on the card. The field is flush metal; pins rise for each dot and their shadows merge into dark strokes. In the strip, the played part stands at full height and the song ahead at half.",
+    tries: ["Lower the strip elevation to 6°: shadows stretch and the figures get bolder, then smear.", "Drag Room light to 0 (Night): the tile becomes a lit patch with dark figures.", "Switch Playing to Paused at 0.2× and watch the strip re-form into the title as a wave."] },
+  { name: "2 · Field rises", sub: 1, inv: true,
+    desc: "The inverse. The whole field stands proud and the figures are the pins that stay down: calm flat metal inside a field of shadow texture. The tile is never blank.",
+    tries: ["Compare legibility with variant 1 at the same elevation.", "Standby: the field drops to half height around the clock.", "Raise Pin lift to 2 mm: the field becomes very dark and the figures glow by contrast."] },
+  { name: "3 · Fine pins", sub: 2, inv: false,
+    desc: "Half the pitch: four fine pins make each dot, so figures keep their size while the shadow texture becomes closer to a brushed mark than a dot matrix.",
+    tries: ["Look at the figure edges against variant 1: softer, less 'display'.", "Strip elevation at 20°+: fine pins lose their shadows sooner than coarse ones.", "Turn Strip direction: the hatch direction of the whole display follows the light."] },
+];
+const STATES = ["Playing", "Paused", "Standby"];
+const SPEEDS = [1, 0.5, 0.2];
+const ui = { variant: 0, state: 0, speed: 1 };
+const $ = (id) => document.getElementById(id);
+const cv = $("stage"), ctx = cv.getContext("2d"), off = document.createElement("canvas"), octx = off.getContext("2d");
+
+function buttons(host, labels, key, onPick) {
+  labels.forEach((l, i) => { const b = document.createElement("button"); b.textContent = l;
+    b.onclick = () => { ui[key] = key === "speed" ? SPEEDS[i] : i; onPick(); sync(); }; $(host).appendChild(b); });
+}
+buttons("variants", VARIANTS.map(v => v.name), "variant", () => { build(); sweep = true; });
+buttons("states", STATES, "state", () => { sweep = true; stateT = 0; });
+buttons("speeds", SPEEDS.map(s => s + "×"), "speed", () => {});
+$("replay").onclick = replay;
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.key >= "1" && e.key <= String(VARIANTS.length)) { ui.variant = +e.key - 1; build(); sweep = true; sync(); }
+  if (e.key.toLowerCase() === "r") replay();
+});
+function sync() {
+  [...$("variants").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", i === ui.variant));
+  [...$("states").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", i === ui.state));
+  [...$("speeds").querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", SPEEDS[i] === ui.speed));
+  const v = VARIANTS[ui.variant];
+  $("vname").textContent = v.name; $("vdesc").textContent = v.desc;
+  $("vtry").innerHTML = ""; v.tries.forEach(t => { const li = document.createElement("li"); li.textContent = t; $("vtry").appendChild(li); });
+}
+
+// Pin fields: current height h, goal, and a wait that makes state changes roll across as a wave.
+let tile, strip, sweep = true, elapsed = SONG.start, stateT = 0;
+function field(cols, rows) { const n = cols * rows; return { cols, rows, h: new Float32Array(n), goal: new Float32Array(n), wait: new Float32Array(n) }; }
+function build() { const s = VARIANTS[ui.variant].sub;
+  tile = field(MM.tileCols * s, MM.tileRows * s); strip = field(MM.stripCols * s, MM.stripRows * s); }
+function replay() { tile.h.fill(0); strip.h.fill(0); tile.goal.fill(-1); strip.goal.fill(-1); elapsed = SONG.start; stateT = 0; sweep = true; }
+
+const WAVE = Array.from({ length: 52 }, (_, i) => {           // a fixed, song-like envelope, 1..6 rows each side
+  const x = i / 51, a = 0.35 + 0.65 * Math.abs(Math.sin(x * 9.4 + 0.6) * Math.cos(x * 23.0)) * (0.55 + 0.45 * Math.sin(x * 3.1 + 1));
+  return Math.max(1, Math.min(6, Math.round(a * 6)));
+});
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+// Logical dot value (0..1) of the time tile and the strip for the current state.
+function tileDots() {
+  const st = ui.state;
+  const bob = st === 1 ? 0.5 + 0.5 * (Math.floor(stateT * 2) % 2) : 1;          // paused: colon bobs at 1 Hz
+  const now = new Date();
+  const text = st === 2 ? String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") : fmt(elapsed);
+  return place(columns(text, bob), MM.tileCols, MM.tileRows, 0);
+}
+function stripDots() {
+  const st = ui.state, C = MM.stripCols, R = MM.stripRows;
+  if (st === 2) return () => 0;
+  if (st === 1) {                                                               // title; long ones scroll at 12 dots/s after 2 s, 3 s end pause
+    const cols = columns($("title").value || " "), over = cols.length - (C - 2);
+    let shift = 0;
+    if (over > 0) { const cyc = 2 + over / 12 + 3, t = stateT % cyc; shift = Math.round(Math.max(0, Math.min(over, (t - 2) * 12))); }
+    return place(cols, C, R, shift, over > 0 ? 1 : null);
+  }
+  const fig = place(columns(fmt(SONG.duration)), C, R, 0, 1), played = elapsed / SONG.duration, x0 = C - 1 - WAVE.length;
+  return (c, r) => {
+    const i = c - x0;
+    if (i < 0 || i >= WAVE.length) return fig(c, r);
+    const a = WAVE[i], mid = R / 2;
+    return (r >= mid - a && r < mid + a) ? (i / WAVE.length < played ? 1 : 0.5) : 0;
+  };
+}
+function place(cols, C, R, shift, left = null) {
+  const c0 = left ?? Math.floor((C - cols.length) / 2), r0 = Math.floor((R - 7) / 2);
+  return (c, r) => { const col = cols[c - c0 + shift], rr = r - r0; return col && rr >= 0 && rr < 7 && c >= c0 ? col[rr] : 0; };
+}
+
+function step(f, dots, dt, flushAll) {
+  const { sub, inv } = VARIANTS[ui.variant], standby = ui.state === 2, k = 1 - Math.exp(-dt / 0.07);
+  for (let r = 0; r < f.rows; r++) for (let c = 0; c < f.cols; c++) {
+    const i = r * f.cols + c, raw = dots(Math.floor(c / sub), Math.floor(r / sub));
+    const g = flushAll ? 0 : (inv ? 1 - raw : raw) * (standby ? 0.5 : 1);
+    if (Math.abs(g - f.goal[i]) > 0.01) { f.goal[i] = g; f.wait[i] = sweep ? (c / f.cols) * 0.35 : 0; }
+    if (f.wait[i] > 0) f.wait[i] -= dt; else f.h[i] += (f.goal[i] - f.h[i]) * k;
+  }
+}
+
+const mix = (a, b, t) => a + (b - a) * t;
+const rgb = (c, k) => `rgb(${c.map(v => Math.round(Math.min(255, v * k))).join(",")})`;
+const lum = (c, k) => 0.2126 * (c[0] * k / 255) ** 2.2 + 0.7152 * (c[1] * k / 255) ** 2.2 + 0.0722 * (c[2] * k / 255) ** 2.2;
+
+function drawField(f, x, y, w, h, pitchMm, px, P) {
+  const sub = VARIANTS[ui.variant].sub, pitch = pitchMm / sub * px, r = MM.dot * pitch;
+  const scale = pitchMm / sub / MM.tilePitch;                                    // pins lift in proportion to their size
+
+  const gx = x + (w - f.cols * pitch) / 2 + pitch / 2, gy = y + (f === tile ? 3 * px : (h - f.rows * pitch) / 2) + pitch / 2;
+  // Shadows: every raised pin throws a capsule away from the strip; drawn opaque off-screen so overlaps merge, then laid on once.
+  octx.clearRect(0, 0, off.width, off.height);
+  octx.lineCap = "round"; octx.lineWidth = 2 * r; octx.strokeStyle = "#000"; octx.beginPath();
+  for (let i = 0; i < f.h.length; i++) { const hh = f.h[i]; if (hh < 0.03) continue;
+    const cx = gx + (i % f.cols) * pitch, cy = gy + Math.floor(i / f.cols) * pitch, L = hh * P.reach * px * scale;
+    octx.moveTo(cx, cy); octx.lineTo(cx + P.dx * L, cy + P.dy * L + 0.01); }
+  octx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, MM.r * px); ctx.clip();
+  ctx.globalAlpha = P.shadow; ctx.filter = `blur(${Math.max(0.3, 0.1 * px)}px)`; ctx.drawImage(off, 0, 0); ctx.filter = "none"; ctx.globalAlpha = 1;
+  // Lit flank (the side facing the strip), then the pin tops, then every pin's seam.
+  ctx.fillStyle = `rgba(255,236,214,${P.flank})`; ctx.beginPath();
+  for (let i = 0; i < f.h.length; i++) { const hh = f.h[i]; if (hh < 0.03) continue;
+    const cx = gx + (i % f.cols) * pitch, cy = gy + Math.floor(i / f.cols) * pitch, o = 0.3 * r * hh;
+    ctx.moveTo(cx - P.dx * o + r, cy - P.dy * o); ctx.arc(cx - P.dx * o, cy - P.dy * o, r, 0, 6.2832); }
+  ctx.fill();
+  ctx.fillStyle = rgb(BODY, P.tile * 1.06); ctx.beginPath();
+  for (let i = 0; i < f.h.length; i++) { if (f.h[i] < 0.03) continue;
+    const cx = gx + (i % f.cols) * pitch, cy = gy + Math.floor(i / f.cols) * pitch; ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 6.2832); }
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,0.13)"; ctx.lineWidth = Math.max(0.5, 0.05 * px); ctx.beginPath();
+  for (let i = 0; i < f.h.length; i++) { const cx = gx + (i % f.cols) * pitch, cy = gy + Math.floor(i / f.cols) * pitch; ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 6.2832); }
+  ctx.stroke(); ctx.restore();
+}
+
+function panel(x, y, w, h, px, P) {
+  ctx.fillStyle = rgb([14, 16, 20], 1); ctx.beginPath(); ctx.roundRect(x - MM.frame * px, y - MM.frame * px, w + 2 * MM.frame * px, h + 2 * MM.frame * px, (MM.r + MM.frame) * px); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);                            // at Night the hidden strip's light falls off down the tile
+  g.addColorStop(0, rgb(BODY, P.tile * 1.04)); g.addColorStop(1, rgb(BODY, P.tile * 1.04 * mix(0.62, 1, P.room)));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, MM.r * px); ctx.fill();
+}
+
+function draw() {
+  const dpr = devicePixelRatio || 1, cssW = cv.clientWidth, px = cssW * dpr / W_MM;
+  if (cssW < 8) return;                                                         // not laid out yet (hidden pane)
+  const wantW = Math.round(cssW * dpr), wantH = Math.round(H_MM * px);
+  if (cv.width !== wantW || cv.height !== wantH) { cv.width = off.width = wantW; cv.height = off.height = wantH; cv.style.height = wantH / dpr + "px"; }
+  const room = +$("room").value, elev = +$("elev").value, azi = +$("azi").value * Math.PI / 180, lift = +$("lift").value;
+  const P = { room, dx: Math.sin(azi), dy: Math.cos(azi), reach: lift / Math.tan(elev * Math.PI / 180),
+    tile: mix(0.5, 1, room), shadow: mix(0.92, 0.5, room), flank: mix(0.85, 0.3, room) };
+  ctx.fillStyle = rgb(BODY, mix(0.05, 0.96, room)); ctx.fillRect(0, 0, cv.width, cv.height);
+  const tx = MM.margin * px, ty = MM.margin * px, tw = MM.tileW * px, th = MM.tileH * px, sy = ty + th + MM.gap * px, sh = MM.stripH * px;
+  panel(tx, ty, tw, th, px, P); panel(tx, sy, tw, sh, px, P);
+  drawField(tile, tx, ty, tw, th, MM.tilePitch, px, P);
+  drawField(strip, tx, sy, tw, sh, MM.stripPitch, px, P);
+  // Status: four single pins beside engraved legends; pin up = true.
+  const on = [ui.state !== 2, true, room < 0.5, ui.state === 2], names = ["SOURCE", "HDR", "LIGHT", "STANDBY"];
+  ctx.font = `${1.9 * px}px Michroma, "Segoe UI", sans-serif`; ctx.textBaseline = "middle";
+  ctx.save(); ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, MM.r * px); ctx.clip();
+  names.forEach((n, i) => { const cx = tx + (10 + i * 38) * px, cy = ty + MM.statusY * px, r = MM.statusPin * px;
+    if (on[i]) { ctx.strokeStyle = `rgba(0,0,0,${P.shadow})`; ctx.lineCap = "round"; ctx.lineWidth = 2 * r; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + P.dx * P.reach * px, cy + P.dy * P.reach * px); ctx.stroke();
+      ctx.fillStyle = `rgba(255,236,214,${P.flank})`; ctx.beginPath(); ctx.arc(cx - P.dx * 0.3 * r, cy - P.dy * 0.3 * r, r, 0, 6.2832); ctx.fill(); }
+    ctx.fillStyle = rgb(BODY, P.tile * 1.06); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.2)"; ctx.lineWidth = Math.max(0.5, 0.05 * px); ctx.stroke();
+    ctx.fillStyle = `rgba(255,255,255,${mix(0.35, 0.8, room)})`; ctx.fillText(n, cx + 3 * px, cy); });
+  ctx.restore();
+  // Numbers.
+  const s = VARIANTS[ui.variant].sub, pt = MM.tilePitch / s, tileMid = P.tile * 1.04 * mix(0.81, 1, room);
+  const rows = [["Tile pitch / pin Ø", `${pt.toFixed(1)} mm / ${(2 * MM.dot * pt).toFixed(2)} mm`], ["Strip pitch", `${(MM.stripPitch / s).toFixed(1)} mm`],
+    ["Pins (tile + strip)", `${tile.h.length} + ${strip.h.length}`], ["Figure height", `${(7 * MM.tilePitch).toFixed(1)} mm`],
+    ["Pin lift (tile / strip)", `${(lift / s).toFixed(2)} / ${(lift * MM.stripPitch / MM.tilePitch / s).toFixed(2)} mm`], ["Shadow reach (tile)", `${(P.reach / s).toFixed(1)} mm (${(P.reach / s / pt).toFixed(1)} pitches)`],
+    ["Figure contrast (estimate)", `${(lum(BODY, tileMid) / Math.max(1e-4, lum(BODY, tileMid * (1 - P.shadow)))).toFixed(1)} : 1`],
+    ["Pin settle / wave", "70 ms / 350 ms across"]];
+  $("spec").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+  $("o_room").textContent = room.toFixed(2); $("o_elev").textContent = elev + "°"; $("o_azi").textContent = +$("azi").value + "°"; $("o_lift").textContent = lift.toFixed(1) + " mm";
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000) * ui.speed; last = now;
+  if (ui.state === 0) elapsed = (elapsed + dt) % SONG.duration;
+  stateT += dt;
+  step(tile, tileDots(), dt, false); step(strip, stripDots(), dt, ui.state === 2);
+  sweep = false;
+  draw();
+}
+// Capture aid: #v=2&s=1&room=0&elev=6&azi=0&lift=2&still=1 presets the board; still=1 settles the pins before the first frame.
+const H = new URLSearchParams(location.hash.slice(1));
+if (H.has("v")) ui.variant = Math.max(0, Math.min(VARIANTS.length - 1, +H.get("v") - 1));
+if (H.has("s")) ui.state = Math.max(0, Math.min(2, +H.get("s")));
+for (const k of ["room", "elev", "azi", "lift"]) if (H.has(k)) $(k).value = H.get(k);
+if (H.has("title")) $("title").value = H.get("title");
+build(); replay(); sync();
+if (H.has("still")) for (let i = 0; i < 180; i++) { stateT += 1 / 60; step(tile, tileDots(), 1 / 60, false); step(strip, stripDots(), 1 / 60, ui.state === 2); sweep = false; }
+requestAnimationFrame(frame);
+</script></body></html>

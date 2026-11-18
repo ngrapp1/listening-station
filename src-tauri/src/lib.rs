@@ -125,6 +125,67 @@ fn launch_turntable(root: &std::path::Path) -> Option<std::process::Child> {
     }
 }
 
+/// The settings sheet: Station's window, owned by the player's window (so it has no taskbar entry and
+/// always sits above it), covering the right part of the player's client area `rect` = [x, y, w, h].
+/// `{"cmd":"overlay","hwnd":..,"rect":[..]}` toggles it; `"show": false` closes it.
+fn overlay(win: &WebviewWindow, c: &serde_json::Value, port: u16) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if let Some(h) = c.get("hwnd").and_then(|v| v.as_i64()).filter(|h| *h != 0) {
+        PLAYER_HWND.store(h as isize, Relaxed);
+    }
+    let player = PLAYER_HWND.load(Relaxed);
+    let visible = win.is_visible().unwrap_or(false);
+    let show = c.get("show").and_then(|v| v.as_bool()).unwrap_or(!visible);
+    if !show {
+        let _ = win.hide();
+        focus_player(player);
+        return;
+    }
+    let r: Vec<f64> = c.get("rect").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_f64()).collect()).unwrap_or_default();
+    if r.len() == 4 {
+        // Sized from the player's window: a share of its width, never under the minimum or over the window.
+        let w = (r[2] * OVERLAY_SHARE).max(OVERLAY_MIN_PX).min(r[2]);
+        let _ = win.set_size(tauri::PhysicalSize::new(w, r[3]));
+        let _ = win.set_position(tauri::PhysicalPosition::new(r[0] + r[2] - w, r[1]));
+    }
+    if !win.url().map(|u| u.query() == Some("overlay=1")).unwrap_or(false) {
+        if let Ok(u) = format!("http://127.0.0.1:{port}/?overlay=1").parse() {
+            let _ = win.navigate(u);
+        }
+    }
+    set_owner(win, player);
+    let _ = win.show();
+    let _ = win.set_focus();
+}
+
+const OVERLAY_SHARE: f64 = 0.3;
+const OVERLAY_MIN_PX: f64 = 420.0;
+const MAX_RESTARTS: u32 = 3;
+static PLAYER_HWND: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+#[cfg(windows)]
+fn set_owner(win: &WebviewWindow, player: isize) {
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_HWNDPARENT};
+    if let (Ok(h), true) = (win.hwnd(), player != 0) {
+        unsafe { SetWindowLongPtrW(windows::Win32::Foundation::HWND(h.0 as _), GWLP_HWNDPARENT, player) };
+    }
+}
+
+#[cfg(windows)]
+fn focus_player(player: isize) {
+    use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
+    if player != 0 {
+        unsafe {
+            let _ = SetForegroundWindow(windows::Win32::Foundation::HWND(player as _));
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn set_owner(_: &WebviewWindow, _: isize) {}
+#[cfg(not(windows))]
+fn focus_player(_: isize) {}
+
 pub fn run() {
     init_logging();
     tauri::Builder::default()
@@ -155,20 +216,46 @@ pub fn run() {
             }
             // The beta shows only the new turntable: Station's own window (the older built-in faces) stays
             // hidden, and closing the turntable closes Station too.
-            if let Some(mut child) = turntable.as_deref().and_then(launch_turntable) {
-                let _ = win.hide();
-                // Hidden, the old face still drew at ~48 fps on the same GPU (and its stats overwrote the
-                // turntable's): give the window a blank page so it draws nothing.
+            if let Some(child) = turntable.as_deref().and_then(launch_turntable) {
+                // One icon, one window: Station's window never shows by itself. It becomes the settings
+                // sheet that slides over the player's window (command "overlay", key P in the player).
+                let _ = win.set_skip_taskbar(true);
+                // Until the sheet first opens the window holds a blank page: the older built-in face
+                // would otherwise keep drawing, hidden, on the same GPU.
                 if let Ok(blank) = "about:blank".parse() {
                     let _ = win.navigate(blank);
                 }
                 TURNTABLE_MODE.store(true, std::sync::atomic::Ordering::Relaxed);
                 let h = app.handle().clone();
+                let root = turntable.clone().unwrap();
                 std::thread::spawn(move || {
-                    let _ = child.wait();
+                    // A crash restarts the player (three times at most); a normal close ends the app.
+                    let mut child = child;
+                    let mut restarts = 0;
+                    loop {
+                        let ok = child.wait().map(|s| s.success()).unwrap_or(true);
+                        if ok || restarts >= MAX_RESTARTS {
+                            break;
+                        }
+                        restarts += 1;
+                        log::error!("turntable ended abnormally: restart {restarts}");
+                        match launch_turntable(&root) {
+                            Some(c) => child = c,
+                            None => break,
+                        }
+                    }
                     log::info!("turntable closed: exiting");
                     h.exit(0);
                 });
+                let w3 = win.clone();
+                let port = port_from_env();
+                core.set_overlay(Box::new(move |c| {
+                    let c = c.clone();
+                    let w = w3.clone();
+                    w3.run_on_main_thread(move || overlay(&w, &c, port)).map_err(|e| e.to_string())
+                }));
+            } else {
+                let _ = win.show();
             }
             sync_autostart(app.handle(), autostart);
 
