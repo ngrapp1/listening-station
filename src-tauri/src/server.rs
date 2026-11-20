@@ -188,7 +188,7 @@ async fn pcm_session(ctx: Ctx, mut sock: WebSocket) {
     loop {
         tokio::select! {
             ev = bus.recv() => {
-                if let Ok(ev @ crate::core::OutEvent::Dial { .. }) = ev {
+                if let Ok(ev @ (crate::core::OutEvent::Dial { .. } | crate::core::OutEvent::Lights { .. })) = ev {
                     let Ok(s) = serde_json::to_string(&ev) else { continue };
                     if sock.send(Message::Text(s.into())).await.is_err() { break; }
                 }

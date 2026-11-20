@@ -45,6 +45,8 @@ pub enum OutEvent {
     /// The Surface Dial: `rotate` (degrees this report, clockwise positive), `press`, `release`, `click`; `angle` is the
     /// running total in degrees since Station started, `pressed` whether it is held.
     Dial { event: &'static str, degrees: f64, angle: f64, pressed: bool },
+    /// The room's smart lamps (see lights.rs): every lamp's state, sent whenever any of them changes.
+    Lights { lamps: Value },
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -244,6 +246,7 @@ impl AppCore {
             "face": st.face,
             "faces": FACES,
             "media": self.engine.media().0,
+            "lights": crate::lights::state(),
             "state": self.state_value_locked(&st),
         })
     }
@@ -343,6 +346,7 @@ impl AppCore {
         let face_scope = || self.store.lock().unwrap().face.clone();
         let scope = || s("scope").unwrap_or_else(face_scope);
         match cmd {
+            "lights" => crate::lights::command(c),
             "set" => {
                 let id = need("id")?;
                 let v = c.get("value").ok_or("set: missing value")?;

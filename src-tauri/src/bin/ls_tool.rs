@@ -84,9 +84,37 @@ fn main() {
             let core = AppCore::new(&dir, source_from_env());
             #[cfg(windows)]
             core.start_dial();
+            listening_station_lib::lights::start(&dir, core.bus.clone());
             core.set_screenshot(Box::new(|path, meta| listening_station_lib::refframe::capture_rect(path, None, meta)));
             let rt = tokio::runtime::Runtime::new().unwrap();
             rt.block_on(server::serve(core, port_from_env()));
+        }
+        Some("lights") => {
+            // ls-tool lights <data_dir> ['{"on":true}']: connects every lamp in lights.json and tapo.json, prints their state after
+            // 15 s, then (optionally) sends one lights command and prints the state again 3 s later.
+            let dir = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "ls-data".into()));
+            let (bus, mut rx) = tokio::sync::broadcast::channel(256);
+            listening_station_lib::lights::start(&dir, bus);
+            std::thread::sleep(std::time::Duration::from_secs(15));   // Tapo discovery takes 10 s
+            println!("{}", serde_json::to_string_pretty(&listening_station_lib::lights::state()).unwrap());
+            if args.get(3).map(String::as_str) == Some("watch") {
+                // ls-tool lights <data_dir> watch: prints each lamp whose state changes, for 90 s.
+                let mut last = std::collections::HashMap::new();
+                let end = std::time::Instant::now() + std::time::Duration::from_secs(90);
+                while std::time::Instant::now() < end {
+                    let Ok(listening_station_lib::core::OutEvent::Lights { lamps }) = rx.try_recv() else { std::thread::sleep(std::time::Duration::from_millis(100)); continue };
+                    for l in lamps.as_array().into_iter().flatten() {
+                        let k = l["id"].to_string(); let mut v = l.clone(); v.as_object_mut().map(|o| o.remove("dps"));
+                        if last.get(&k).is_some_and(|p| p != &v) { println!("{:?} changed: {}", std::time::SystemTime::now(), v); }
+                        last.insert(k, v);
+                    }
+                }
+            } else if let Some(c) = args.get(3) {
+                let c: serde_json::Value = serde_json::from_str(c).expect("command json");
+                println!("command: {:?}", listening_station_lib::lights::command(&c));
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                println!("{}", serde_json::to_string_pretty(&listening_station_lib::lights::state()).unwrap());
+            }
         }
         Some("dial") => {
             // Listens to the Surface Dial for 30 s (works unfocused): prints each change of the button byte and the

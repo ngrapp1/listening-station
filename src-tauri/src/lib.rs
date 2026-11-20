@@ -1,5 +1,6 @@
 pub mod core;
 pub mod dial;
+pub mod lights;
 pub mod engine;
 pub mod refframe;
 pub mod registry;
@@ -206,6 +207,7 @@ pub fn run() {
             let core = AppCore::new(&dir, source_from_env());
             #[cfg(windows)]
             core.start_dial();
+            crate::lights::start(&dir, core.bus.clone());
             let win = app.get_webview_window("main").expect("main window");
             let (monitor, hide_cursor, autostart) = {
                 let st = core.store.lock().unwrap();
