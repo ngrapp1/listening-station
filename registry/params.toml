@@ -2540,6 +2540,28 @@ preset = false
 # ---------------------------------------------------------------------- system
 
 [[param]]
+id = "system.dial_counts_per_turn"
+label = "Surface Dial counts per turn"
+group = "system"
+scope = "global"
+type = "int"
+min = 1000
+max = 7200
+step = 10
+default = 3600
+unit = ""
+preset = false
+
+[[param]]
+id = "system.dial_click_plays"
+label = "Dial click plays and pauses"
+group = "system"
+scope = "global"
+type = "bool"
+default = true
+preset = false
+
+[[param]]
 id = "system.monitor"
 label = "Display (-1 = largest)"
 group = "system"

@@ -42,6 +42,9 @@ pub enum OutEvent {
     /// Ask the face for its rendered frame (reference frames when the screen
     /// cannot be captured, e.g. the TV is off). It replies with `frame_png`.
     Capture { name: String },
+    /// The Surface Dial: `rotate` (degrees this report, clockwise positive), `press`, `release`, `click`; `angle` is the
+    /// running total in degrees since Station started, `pressed` whether it is held.
+    Dial { event: &'static str, degrees: f64, angle: f64, pressed: bool },
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -312,6 +315,27 @@ impl AppCore {
     // ---------------------------------------------------------- commands
 
     /// Execute one command. Shapes: {"cmd": "...", ...}.
+    /// Listen to the Surface Dial (works with Station unfocused) and put its events on the bus. A click (press and
+    /// release within 0.5 s, turned under 5 degrees) plays or pauses when `system.dial_click_plays` is on.
+    #[cfg(windows)]
+    pub fn start_dial(self: &Arc<Self>) {
+        use crate::dial::DialEvent;
+        let core = self.clone();
+        let st = Mutex::new((0.0f64, false, std::time::Instant::now(), 0.0f64));   // angle, pressed, press time, angle at press
+        let r = crate::dial::listen(move |e| {
+            let (cpt, plays) = { let s = core.store.lock().unwrap(); (s.f64("system.dial_counts_per_turn").max(1.0), s.f64("system.dial_click_plays") > 0.5) };
+            let mut g = st.lock().unwrap();
+            let send = |event: &'static str, deg: f64, g: &(f64, bool, std::time::Instant, f64)| { let _ = core.bus.send(OutEvent::Dial { event, degrees: deg, angle: g.0, pressed: g.1 }); };
+            match e {
+                DialEvent::Rotate(n) => { let d = n as f64 * 360.0 / cpt; g.0 += d; send("rotate", d, &g); }
+                DialEvent::Press => { g.1 = true; g.2 = std::time::Instant::now(); g.3 = g.0; send("press", 0.0, &g); }
+                DialEvent::Release => { g.1 = false; send("release", 0.0, &g);
+                    if g.2.elapsed().as_secs_f64() < 0.5 && (g.0 - g.3).abs() < 5.0 { send("click", 0.0, &g); if plays { let _ = core.engine.transport(serde_json::from_value(json!("toggle")).unwrap()); } } }
+            }
+        });
+        if let Err(e) = r { eprintln!("Surface Dial not available: {e}"); }
+    }
+
     pub fn command(&self, c: &Value) -> Result<Value, String> {
         let cmd = c.get("cmd").and_then(|v| v.as_str()).ok_or("missing cmd")?;
         let s = |k: &str| c.get(k).and_then(|v| v.as_str()).map(str::to_string);

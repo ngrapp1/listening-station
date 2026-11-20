@@ -1,4 +1,5 @@
 pub mod core;
+pub mod dial;
 pub mod engine;
 pub mod refframe;
 pub mod registry;
@@ -203,6 +204,8 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             log::info!("data folder: {}", dir.display());
             let core = AppCore::new(&dir, source_from_env());
+            #[cfg(windows)]
+            core.start_dial();
             let win = app.get_webview_window("main").expect("main window");
             let (monitor, hide_cursor, autostart) = {
                 let st = core.store.lock().unwrap();

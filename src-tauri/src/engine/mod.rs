@@ -190,6 +190,8 @@ pub(crate) struct Shared {
     pub clock_frames: AtomicU64,
     pub clock_rate: AtomicU64,
     pub scope: Mutex<std::collections::VecDeque<[f32; 2]>>,
+    /// The stereo blocks the meters receive, for clients that want the samples themselves (server `/pcm`).
+    pub pcm: tokio::sync::broadcast::Sender<Arc<Vec<f32>>>,
 }
 
 impl Shared {
@@ -228,6 +230,7 @@ impl Engine {
             clock_frames: AtomicU64::new(0),
             clock_rate: AtomicU64::new(44_100),
             scope: Mutex::new(std::collections::VecDeque::with_capacity(SCOPE_KEEP)),
+            pcm: tokio::sync::broadcast::channel(256).0,
         });
         let (cmd_tx, cmd_rx) = mpsc::channel();
         let sh = shared.clone();
@@ -237,6 +240,16 @@ impl Engine {
             .expect("spawn audio thread");
         let transport = spawn_media(shared.clone(), metadata_poll_ms);
         Engine { shared, cmd: cmd_tx, transport }
+    }
+
+    /// Interleaved stereo f32 blocks as the audio thread receives them.
+    pub fn pcm(&self) -> tokio::sync::broadcast::Receiver<Arc<Vec<f32>>> {
+        self.shared.pcm.subscribe()
+    }
+
+    /// Sample rate of the audio the engine is receiving.
+    pub fn rate(&self) -> u32 {
+        self.shared.clock_rate.load(Ordering::Relaxed) as u32
     }
 
     /// `scope_ms` of the most recent audio, decimated to `scope_points` pairs.
@@ -466,6 +479,9 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
             continue;
         }
         sh.meter.lock().unwrap().push(&buf);
+        if sh.pcm.receiver_count() > 0 {
+            let _ = sh.pcm.send(Arc::new(buf.clone()));
+        }
         {
             let rate = sh.clock_rate.load(Ordering::Relaxed).max(1) as f64;
             let a = (1.0 - (-2.0 * std::f64::consts::PI * scope_lp_hz / rate).exp()) as f32;

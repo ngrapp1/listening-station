@@ -82,12 +82,29 @@ fn main() {
             let dir = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "ls-data".into()));
             std::fs::create_dir_all(&dir).unwrap();
             let core = AppCore::new(&dir, source_from_env());
+            #[cfg(windows)]
+            core.start_dial();
             core.set_screenshot(Box::new(|path, meta| listening_station_lib::refframe::capture_rect(path, None, meta)));
             let rt = tokio::runtime::Runtime::new().unwrap();
             rt.block_on(server::serve(core, port_from_env()));
         }
+        Some("dial") => {
+            // Listens to the Surface Dial for 30 s (works unfocused): prints each change of the button byte and the
+            // running sum of rotation counts, so one full turn shows the counts per revolution.
+            for l in listening_station_lib::dial::describe() { println!("descriptor: {l}"); }
+            use std::sync::atomic::{AtomicI64, AtomicU8, Ordering::Relaxed};
+            static SUM: AtomicI64 = AtomicI64::new(0); static B1: AtomicU8 = AtomicU8::new(0xff);
+            listening_station_lib::dial::listen_raw(|r| {
+                if r.len() < 4 { return; }
+                SUM.fetch_add(i16::from_le_bytes([r[2], r[3]]) as i64, Relaxed);
+                if B1.swap(r[1], Relaxed) != r[1] { println!("byte1 = {:02x}  (sum {})", r[1], SUM.load(Relaxed)); }
+            }).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(1) });
+            println!("listening");
+            let secs: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(30); for _ in 0..secs { std::thread::sleep(std::time::Duration::from_secs(1)); }
+            println!("rotation sum {}", SUM.load(Relaxed));
+        }
         _ => {
-            eprintln!("usage: ls-tool wavs <dir> | level <file> | headless [data_dir]");
+            eprintln!("usage: ls-tool wavs <dir> | level <file> | headless [data_dir] | dial");
             std::process::exit(2);
         }
     }

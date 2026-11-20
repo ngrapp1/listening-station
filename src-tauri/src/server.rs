@@ -57,6 +57,9 @@ fn router(ctx: Ctx) -> Router {
         .route("/api/state", get(state))
         .route("/api/cmd", post(cmd))
         .route("/ws", get(ws))
+        .route("/pcm", get(pcm))
+        .route("/dots/{name}", get(dots))
+        .route("/art", get(art))
         .with_state(ctx)
 }
 
@@ -165,6 +168,85 @@ async fn ws_session(ctx: Ctx, sock: WebSocket, frames: bool) {
                 }
             }
         }
+    }
+}
+
+/// Raw audio for test pages (local only): the stereo float PCM the engine is measuring, as binary
+/// messages of interleaved little-endian f32, plus a JSON text message twice a second with the
+/// sample rate and the track.
+async fn pcm(State(ctx): State<Ctx>, up: WebSocketUpgrade) -> Response {
+    if ctx.token.is_some() {
+        return forbidden();
+    }
+    up.on_upgrade(move |sock| pcm_session(ctx, sock))
+}
+
+async fn pcm_session(ctx: Ctx, mut sock: WebSocket) {
+    let mut rx = ctx.core.engine.pcm();
+    let mut bus = ctx.core.bus.subscribe();
+    let mut tick = tokio::time::interval(std::time::Duration::from_millis(500));
+    loop {
+        tokio::select! {
+            ev = bus.recv() => {
+                if let Ok(ev @ crate::core::OutEvent::Dial { .. }) = ev {
+                    let Ok(s) = serde_json::to_string(&ev) else { continue };
+                    if sock.send(Message::Text(s.into())).await.is_err() { break; }
+                }
+            }
+            _ = tick.tick() => {
+                let (m, _) = ctx.core.engine.media();
+                let msg = json!({ "rate": ctx.core.engine.rate(), "available": m.available, "app": m.app, "title": m.title, "artist": m.artist,
+                    "album": m.album, "duration_s": m.duration_s, "position_s": m.position_s, "playing": m.playing });
+                if sock.send(Message::Text(msg.to_string().into())).await.is_err() {
+                    break;
+                }
+            }
+            b = rx.recv() => {
+                let b = match b {
+                    Ok(b) => b,
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                };
+                let mut bytes = Vec::with_capacity(b.len() * 4);
+                for s in b.iter() {
+                    bytes.extend_from_slice(&s.to_le_bytes());
+                }
+                if sock.send(Message::Binary(bytes.into())).await.is_err() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// The current track's cover, as the player published it (404 when there is none).
+async fn art(State(ctx): State<Ctx>) -> Response {
+    use base64::Engine as _;
+    let (m, _) = ctx.core.engine.media();
+    match m.artwork.and_then(|a| base64::engine::general_purpose::STANDARD.decode(&a.b64).ok().map(|b| (a.mime, b))) {
+        Some((mime, b)) => ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "no-store".to_string())], b).into_response(),
+        None => (StatusCode::NOT_FOUND, "no cover").into_response(),
+    }
+}
+
+/// The pixel study boards (docs/dots-2, or LS_DOTS_DIR), served locally so they can read `/pcm`.
+async fn dots(State(ctx): State<Ctx>, axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    if ctx.token.is_some() || name.contains('/') || name.contains(char::from(92u8)) || name.contains("..") {
+        return forbidden();
+    }
+    // Newest round first; earlier rounds stay reachable under the same address.
+    let dir = std::env::var("LS_DOTS_DIR").unwrap_or_else(|_| ["docs/native-1", "docs/dots-10", "docs/dots-9", "docs/dots-8", "docs/dots-7", "docs/dots-6", "docs/dots-5", "docs/dots-4", "docs/dots-3"].into_iter().find(|d| std::path::Path::new(d).join(&name).exists()).unwrap_or("docs/dots-2").into());
+    let mime = match name.rsplit('.').next() {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") => "text/javascript; charset=utf-8",
+        Some("jpg") => "image/jpeg",
+        Some("png") => "image/png",
+        Some("json") => "application/json",
+        _ => "application/octet-stream",
+    };
+    match tokio::fs::read(std::path::Path::new(&dir).join(&name)).await {
+        Ok(b) => ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "no-store")], b).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "not found").into_response(),
     }
 }
 
