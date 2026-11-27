@@ -181,3 +181,130 @@ How: the face measures itself (`docs/dots-11/measure.js`, active with `?measure`
 - **Seen once, not reproduced:** the first measurement right after the owner started Station read a 3840 × 2198 picture (38 px below the screen). Every reading since, and the web view's native windows, are exactly 3840 × 2160. If the bottom of the picture is ever cut off after starting, press F twice or restart Station.
 
 **The milestone's checks all pass.** What remains is the owner's single keep/drop gate from the armchair: keep means the Instrument is the face; drop means finishing the Cantilever (26 Nov decision).
+
+## After the beta (owner, 27 November 2026)
+
+In parallel: the owner lives with beta 0.3.0 from the armchair for the keep/drop gate, while the full visual round starts. A drop stops the round.
+1. Settings, round 1 (docs/settings-1, https://claude.ai/artifact/7rufrbbHYNBaG5xsm1AQvW): Station's settings over the face. User-relevant settings only, in the instrument's own look; three ideas (rule sheet, dial, liner notes).
+2. Record finish on the Lathe (bowtie highlights fixed in the room, foil label).
+3. Song-to-song breath in the colours.
+
+## Media from the player (27 November 2026)
+
+- **What happened:** the owner's radio in UMP showed only the station name. UMP gives Windows' media controls just the station ("Atmospheric dnb s0urce") and shows the playing track in its window title ("SEBA/PARADOX - Offchord").
+- **Window titles:** when a session has no artist, Station now reads the player's window, matching the app ID to the program's folder (`engine/win.rs`, `player_window_title`). "Artist - Title" there becomes the artist and title, and the session's title becomes the station.
+- **Every field passed through:** `MediaState` carries everything the media controls publish (album artist, subtitle, genres, track number, kind) plus `station` and `title_from`. All of it goes through `/signals`, `/pcm` and `/api/state`.
+- **Verified live** on UMP radio, with the engine-only tool on a test port: title "Offchord", artist "SEBA/PARADOX", station "Atmospheric dnb s0urce", `title_from` "window". Each radio song is now its own track for the evening and the per-song settings.
+- **Not in the installed 0.3.0 yet.**
+
+## Queue (owner, 27 November 2026)
+
+1. Settings round 2 verdict. The owner likes the dot type (brighter if the pixels allow) and wants smaller titles ("consistency of interface over style"). Rotate in, redone as a real drum:
+   - earlier settings above, later below, the neighbours shown faintly;
+   - arrows above and below the current setting, each disappearing at its end of the list;
+   - the list stops at its ends.
+2. Song transitions, round 2: made visible, with a next-song control and automatic changes on the board.
+3. A 0.3.1 installer with everything since 0.3.0: the Dial, Finish, tempo turning, the pixel type, motion, and radio titles from the player window.
+4. **Next robust step: full control from the Surface Dial alone, so no other control is needed.** Plan it properly first: every action Station has (play, pause, next and previous track, volume if wanted, settings, the evening view, the screen and light modes, waking and sleeping), mapped to turn, press, press-and-turn and long press, with a clear indication on screen of where you are. Then build and test it on the real Dial.
+
+## Beta 0.3.1 (27 November 2026)
+
+Everything decided since 0.3.0:
+- the settings Dial (drum, dot type);
+- Finish and Turn with the tempo;
+- one-sentence descriptions;
+- the Slow crossfade between songs;
+- radio titles from the player window;
+- the Surface Dial click fix.
+
+The owner installed it from File Explorer. `node scripts/beta-check.mjs`: all checks pass full screen on the TV (120 fps, p99 12 ms, max 19 ms, 9 late of 1,200; exactly 3840 × 2160; true black; 0 flips in a still picture). The first run failed the pixel check only because the owner had moved Station into a window; the re-run after a normal restart passes. Live signals showed the radio track from UMP's window ("Dynamicz - Celestial (original mix)").
+
+Next in the queue: full control from the Surface Dial alone (plan first).
+
+## Fixes after living with 0.3.1 (owner, 27 November 2026)
+
+1. **Settings opening** ("looks cheap, like a shortcut"): the Dial now simply appears and disappears; the drum's rotation is kept only for moving between settings.
+2. **Window dragging:** when Station is not full screen, press and drag anywhere on the picture. The face asks Station (`reader_query` with `drag`), which starts the system's own window move. Not tried in the installed app yet.
+3. **Clipped label tops:** Michroma was rasterised on a strip 2 px above the cap height; letters rise about 3 px above it (accented capitals much more) and lost their tops. The headroom is now 0.75 × cap + 2. Checked: plain and accented capitals at caps 9 and 34 all start below row 0. The label arcs may sit a few pixels further in; judge on the TV.
+4. **Lathe reset mid-song:** the engine re-synced its clock to the player whenever they differed by 1.5 s. Radio players (UMP) report jumpy positions, so the clock went back and the face wiped the disc. It now follows the player only when the difference lasts a whole second (a real seek). Tests pass; replay stays deterministic.
+5. **Inner ring solid on loud music:** the groove's width now follows loudness calibrated to the song (its mean and spread, learned over about 8 s and faster in the first 4 s), so a loud song uses the whole width range as a quiet one does.
+6. **Next:** a 0.3.2 installer with these fixes; then the Surface Dial full-control plan (queued after these).
+
+## Beta 0.3.2 (27 November 2026)
+
+The five fixes above. The owner installed it from File Explorer. `beta-check`: all pass full screen (120 fps, p99 11 ms, max 13.9 ms, 4 late of 1,200; exactly 3840 × 2160; true black; 0 flips in a still picture). The first run was in a window the owner had made, so only the full-screen pixel check failed, as with 0.3.1. Next: the Surface Dial full-control plan.
+
+## Wire faults found on 0.3.2 with Spotify (owner, 27 November 2026: "the glitches are still ever present")
+
+40 s of live `/signals` from the installed 0.3.2 showed two real faults:
+1. **No media at all.** Frames read "Windows audio" with no app: Windows had no media session (Spotify published none at the time; confirmed by listing the sessions). Station then ran a clock that **wrapped at 240 s, resetting the disc every 4 minutes**, with no title.
+   - **Fix:** with no session, a known player's window title ("Artist - Title") is read instead (Spotify, UMP's Rewind, VLC, foobar2000, AIMP, MusicBee, TIDAL).
+   - **Fix:** with no length from the player, the clock no longer wraps; the length grows in 4-minute steps ahead of it.
+2. **Frames arrived in clumps.** 120 a second on average, but bunched about every 87 ms (median gap 0 ms, p99 87 ms). The face showed the newest frame, so the picture moved in jerks about 11 times a second.
+   - **Fix:** the face keeps a short queue and plays it out at 120 frames a second, about 100 ms behind the newest frame, never more than 0.25 s.
+   - **Checked:** a simulation against the measured arrival pattern advanced exactly one frame per display frame (540 of 540).
+
+**Verified:** engine tests pass (22); media is read live (UMP session plus window: "PFM - Check It Out").
+**Not yet verified:** the window fallback with Spotify itself, and the smoothness on the TV. That needs a 0.3.3 build and the owner's eye.
+
+## Open (owner, 27 November 2026, on 0.3.3/0.3.4)
+
+- **0.3.4 built:** 80 MB, down from 161 MB. Godot and the turntable files are gone, the Dial's Face setting is gone, and the media-service connection is re-made after an RPC failure. A 60 s Spotify recording on 0.3.3 was clean: title from the session, a steady clock, no resets. Installing 0.3.4 and running beta-check are pending. Old turntable files may stay in the install folder after the upgrade; they are unused.
+- **The score draws full lines.** Slots stay punched. Suspects to measure, not guess:
+  - `holds()` (docs/dots-5/common.js via i00) releases a note only on a 15 % drop, so sustained engine bands never release;
+  - the per-song threshold controller only moves the onset threshold;
+  - since step 3 the bands are the engine's 120 Hz frames, played out by the new buffer.
+  Measure the punched share and how long holds last on real songs.
+- **"Not responsive meaningfully; every song should be its own visual signature and dynamic."** Plan:
+  - record the shared signals over several different songs (quiet, dense, dynamic);
+  - measure each visual input's range per song (groove width and dye, score onsets, label colour);
+  - calibrate every input to the song's own range and character, as the inner ring and the punch threshold now are, so the disc reads differently for each song;
+  - show it as a board of the same songs side by side.
+- **Then:** full control from the Surface Dial (plan first).
+
+## Queue from the owner (27 November 2026, after the song survey), in order
+
+1. **Fix at the source:** the engine measures bands against the song's own recent peak (a slow automatic level per song), not a fixed scale. The survey (docs/evidence/song-survey.json) showed loudness pinned at 1.0 and the score stuck (12 of 24 tracks on Miles Davis), most likely from "undo Windows volume" boosting a 10 % (−33 dB) Windows volume by up to 33 dB.
+2. **Settings titles are cut off at the top:** the drum's blocks draw the Michroma title above the block's top edge (the strip's new headroom is subtracted). Start the block below it.
+3. **When the settings open, the turntable moves left** so the disc is fully visible while it changes, in whole-pixel steps.
+4. **Remove the quarter figures (0, 15, 30, 45) on the bezel** (the owner had asked before; check the exact element with the owner if unsure).
+5. **Label showing everything: the frame rate drops when the chord changes.** Each change rebuilds the whole 3840 × 2160 dot mask. Rebuild only the label's region, or move the build off the frame.
+6. **Webcam room brightness:** read the room's brightness through the webcam and dim the picture when the room is dark, so the screen doesn't pull attention from the listening. Needs camera permission in the WebView, a sampling rate, a brightness mapping and a setting to turn it off. Plan first.
+7. **Out-of-date settings:** remove everything that refers to stripped readers and faces (Face is already gone in 0.3.4); audit the rest of the Dial.
+8. **Turn with the tempo has no visible effect:** measure the locked tempo and the resulting turn on real songs; 8 beats at 120 BPM is 4 s, the same as the default, so the effect may need to be the beat itself (phase), not only the speed.
+9. **Then:** the per-song signature board, then full control from the Surface Dial.
+
+### Queue progress (27 November 2026)
+- **1 done in code:** the engine measures bands against the song's own peak. The reference snaps to each track's first peak, rises within 0.3 s and falls back over about 3 s; the 60 dB below it map to 0..1. New test: the same music 30 dB quieter reads the same, and the level is no longer pinned (23 tests pass). Replay stays deterministic. The page-parity script now differs on bands by design.
+- **2 done:** drum blocks start below the title's headroom.
+- **4 done:** the bezel quarter figures (0, 15, 30, 45) are removed in docs/dots-10/i1.js and in the Lathe's label override in docs/dots-11/s1.js.
+- **Still to do:** 3 (move the disc left while the settings are open), 5 (label rebuild cost on chord changes), 6 (webcam brightness, plan first), 7 (settings audit), 8 (tempo effect), then a 0.3.5 build and a re-run of `node scripts/song-survey.mjs` on it.
+
+### Queue progress, continued (27 November 2026)
+- **"Quarter breathings" were the chord readings** (owner). The bezel figures 0, 15, 30, 45 are restored from the commit; the label prints the key only (`docs/dots-10/i1.js`). This also settles item 5: chord changes no longer rebuild the label mask.
+- **3 done:** while the settings are open, the disc eases left by half the sheet's width (300 ms, whole device pixels), centred beside the Dial.
+- **7 done:** with Face gone, the Dial's settings are all current.
+- **8 fixed:** the engine's tempo flips between readings (The xx, "Reunion": 111, 150, 109, 150 within 20 s), so the lock took a near-random value. It now takes the median of every reading in the first 16 s. The effect is still only the speed, since a phase lock would move the needle off "now"; judge on the TV.
+- **6, webcam room brightness, planned and awaiting the owner's go-ahead:**
+  - the face reads the default camera at 1 frame every 2 s at 64 × 48;
+  - the mean luminance, smoothed over about 20 s, sets a picture brightness factor between a floor (about 35 %) and 100 %;
+  - a Dial setting turns it on or off, and it is off until the owner turns it on;
+  - no image is stored or sent; only the number is used;
+  - this needs camera permission in WebView2 (a Tauri permission handler).
+- **Next:** build 0.3.5 and re-run the song survey on it.
+- **Webcam dimming approved (owner, 27 Nov):** as planned, with a **floor of about 20 %** (not 35 %), and "Dim with the room" on the Dial, off until turned on. Build it after 0.3.5 is installed and checked.
+
+## Beta 0.3.5 (27 November 2026)
+
+Installed by the owner; `beta-check` passes full screen (120 fps, p99 10.5 ms, 1 late of 1,200; exact pixels; true black; 0 flips in a still picture).
+
+Song survey on 0.3.5 (Tash Sultana, "Gemini", 166 s), against the first survey:
+
+| | First survey | 0.3.5 |
+|---|---|---|
+| Score tracks stuck | 0 to 12 of 24 | 0 |
+| Share held | 0.51 to 0.55 | 0.26 (target 0.25) |
+| Punch threshold | up to 0.50 (the limit) | 0.195 |
+| Onsets a second | 1.3 to 2.7 | 7.4 |
+
+Raw loudness still sits high on dense music (median 0.87); the groove's width is recalibrated per song in the face. Next: webcam dimming (approved, 20 % floor), then the per-song signature board, then full Surface Dial control.

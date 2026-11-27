@@ -115,6 +115,7 @@ impl PcmSource for SynthSource {
             position_s: self.n as f64 / self.spec.rate as f64,
             playing: true,
             artwork: None,
+            ..Default::default()
         })
     }
 }

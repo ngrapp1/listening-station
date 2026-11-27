@@ -227,13 +227,22 @@ async fn signals(State(ctx): State<Ctx>, up: WebSocketUpgrade) -> Response {
     }
     up.on_upgrade(move |mut sock| async move {
         let mut rx = ctx.core.engine.signals();
+        let mut bus = ctx.core.bus.subscribe();
         loop {
-            let f = match rx.recv().await {
-                Ok(f) => f,
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(_) => break,
+            // signal frames, and the Surface Dial's events ({"type":"dial",...}) for a reader that uses the Dial
+            let s = tokio::select! {
+                f = rx.recv() => match f {
+                    Ok(f) => serde_json::to_string(&*f),
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                },
+                ev = bus.recv() => match ev {
+                    Ok(ev @ crate::core::OutEvent::Dial { .. }) => serde_json::to_string(&ev),
+                    Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                },
             };
-            let Ok(s) = serde_json::to_string(&*f) else { continue };
+            let Ok(s) = s else { continue };
             if sock.send(Message::Text(s.into())).await.is_err() {
                 break;
             }
@@ -259,7 +268,8 @@ async fn pcm_session(ctx: Ctx, mut sock: WebSocket) {
             _ = tick.tick() => {
                 let (m, _) = ctx.core.engine.media();
                 let msg = json!({ "rate": ctx.core.engine.rate(), "available": m.available, "app": m.app, "title": m.title, "artist": m.artist,
-                    "album": m.album, "duration_s": m.duration_s, "position_s": m.position_s, "playing": m.playing });
+                    "album": m.album, "duration_s": m.duration_s, "position_s": m.position_s, "playing": m.playing,
+                    "album_artist": m.album_artist, "subtitle": m.subtitle, "genres": m.genres, "kind": m.kind, "station": m.station, "title_from": m.title_from });
                 if sock.send(Message::Text(msg.to_string().into())).await.is_err() {
                     break;
                 }
@@ -298,7 +308,7 @@ async fn dots(State(ctx): State<Ctx>, axum::extract::Path(name): axum::extract::
         return forbidden();
     }
     // Newest round first; earlier rounds stay reachable under the same address.
-    let dir = std::env::var("LS_DOTS_DIR").unwrap_or_else(|_| ["docs/dots-11", "docs/lights-1", "docs/native-1", "docs/dots-10", "docs/dots-9", "docs/dots-8", "docs/dots-7", "docs/dots-6", "docs/dots-5", "docs/dots-4", "docs/dots-3"].into_iter().flat_map(|d| [d.to_string(), format!("../{d}")]).find(|d| std::path::Path::new(d).join(&name).exists()).unwrap_or_else(|| "docs/dots-2".into()));
+    let dir = std::env::var("LS_DOTS_DIR").unwrap_or_else(|_| ["docs/settings-1", "docs/dots-11", "docs/lights-1", "docs/native-1", "docs/dots-10", "docs/dots-9", "docs/dots-8", "docs/dots-7", "docs/dots-6", "docs/dots-5", "docs/dots-4", "docs/dots-3"].into_iter().flat_map(|d| [d.to_string(), format!("../{d}")]).find(|d| std::path::Path::new(d).join(&name).exists()).unwrap_or_else(|| "docs/dots-2".into()));
     let mime = match name.rsplit('.').next() {
         Some("html") => "text/html; charset=utf-8",
         Some("js") => "text/javascript; charset=utf-8",

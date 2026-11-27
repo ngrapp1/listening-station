@@ -1,0 +1,56 @@
+[
+ {
+  "song": "Evvr camgirl — Live porn & free chat | Chaturbate",
+  "seconds": 14,
+  "bpm": 109,
+  "key": "A MINOR",
+  "level": {
+   "p5": 0.57,
+   "p50": 0.74,
+   "p95": 1
+  },
+  "centroid": {
+   "p5": 0.3,
+   "p50": 0.37,
+   "p95": 0.47
+  },
+  "score": {
+   "heldShare": 0.4,
+   "onsetsPerSecond": 20.4,
+   "releasesPerSecond": 19.7,
+   "holdSeconds": {
+    "p50": 0.15,
+    "p95": 1.52
+   },
+   "stuckTracks": 2,
+   "finalThreshold": 0.184
+  }
+ },
+ {
+  "song": "Tash Sultana - Gemini",
+  "seconds": 166,
+  "bpm": 150,
+  "key": "E MAJOR",
+  "level": {
+   "p5": 0.62,
+   "p50": 0.87,
+   "p95": 1
+  },
+  "centroid": {
+   "p5": 0.35,
+   "p50": 0.42,
+   "p95": 0.54
+  },
+  "score": {
+   "heldShare": 0.26,
+   "onsetsPerSecond": 7.4,
+   "releasesPerSecond": 7.4,
+   "holdSeconds": {
+    "p50": 0.18,
+    "p95": 2.58
+   },
+   "stuckTracks": 0,
+   "finalThreshold": 0.195
+  }
+ }
+]

@@ -11,7 +11,10 @@ def i2part():   # the Evening board's session code and its "Evening rings" study
     t = r(D("dots-10"), "i2.js"); head = t.split("const DEMOS = [")[0]
     i = t.index('  { name: "Evening rings"'); j = t.index('  { name: "Night sheet"')
     return head + "\nconst EVENING_RINGS = " + t[i:j].rstrip().rstrip(",") + ";"
-js = ['const BOARD = "spin";', "const GLY = " + json.dumps(GLY) + ";", r(D("dots-2"), "signal.js"), r(D("dots-2"), "lib.js"), r(D("dots-3"), "colour.js"), r(D("dots-5"), "common.js"), r(D("dots-6"), "info.js"), r(H, "engine.js"), r(D("dots-7"), "f00.js"), r(D("dots-10"), "i00.js"), r(D("dots-10"), "i1.js"), i2part(), r(H, "s1.js"), r(H, "measure.js")]
+def songMotion():   # the song-to-song colour change kept 27 Nov (docs/breath-2, Slow crossfade): the engine part only, no T test key
+    t = r(D("breath-2"), "breath.js"); t = t[:t.index("// T: a new song's cover arrives")]
+    return t + "\nSONGM.kind = 'crossfade'; SONGM.p = { in: 8 };   // kept 27 Nov (docs/breath-2, variant 3)"
+js = ['const BOARD = "spin";', "const GLY = " + json.dumps(GLY) + ";", r(D("dots-2"), "signal.js"), r(D("dots-2"), "lib.js"), r(D("dots-3"), "colour.js"), r(D("dots-5"), "common.js"), r(D("dots-6"), "info.js"), r(H, "engine.js"), r(D("dots-7"), "f00.js"), r(D("dots-10"), "i00.js"), r(D("dots-10"), "i1.js"), i2part(), r(H, "s1.js"), "const SHEET_FIXED = 1;   // the Dial (docs/settings-1, kept 27 Nov)", r(D("settings-1"), "sheets.js"), "SHEET.motion = \"rotate\"; SHEET.type = \"dots\";   // kept 27 Nov (docs/settings-2, variant 4)", songMotion(), r(H, "measure.js")]
 out = s.replace("/*SCRIPTS*/", "\n".join(js)); k = out.rindex("</script>") + len("</script>")   # ?face: Station's player (face.js, as in dots-10)
 open(os.path.join(H, "spin.html"), "w", encoding="utf8").write(out[:k] + '\n<script src="face.js"></script>' + out[k:]); print("spin.html")
 # The Lathe reader (readers/lathe): the same page and face mode, served by Station at /readers/lathe/.

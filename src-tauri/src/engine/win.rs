@@ -221,9 +221,134 @@ fn read_session(sess: &Session, prev: &MediaState, fetch_art: bool) -> windows::
         position_s,
         playing,
         artwork: None,
+        album_artist: hstr(props.AlbumArtist()),
+        subtitle: hstr(props.Subtitle()),
+        genres: props.Genres().map(|g| g.into_iter().map(|h| h.to_string()).collect()).unwrap_or_default(),
+        track_number: props.TrackNumber().unwrap_or(0).max(0) as u32,
+        kind: match pb.PlaybackType().ok().and_then(|t| t.Value().ok()) {
+            Some(t) if t == windows::Media::MediaPlaybackType::Music => "music",
+            Some(t) if t == windows::Media::MediaPlaybackType::Video => "video",
+            Some(t) if t == windows::Media::MediaPlaybackType::Image => "image",
+            _ => "unknown",
+        }
+        .into(),
+        station: String::new(),
+        title_from: "session".into(),
     };
+    // A player that gives the media controls a title but no artist may show the playing track in its window title,
+    // as "Artist - Title" (UMP playing radio: session "Atmospheric dnb s0urce", window "Blu Mar Ten - Famous Lost
+    // Words"). Then the window has the track, and the session's title is the station.
+    if st.artist.is_empty() {
+        if let Some((artist, title)) = player_window_title(&st.app).and_then(|w| split_track(&w, &st.title, &st.app)) {
+            st.station = std::mem::take(&mut st.title);
+            if st.album.is_empty() {
+                st.album = st.station.clone();
+            }
+            st.title = title;
+            st.artist = artist;
+            st.title_from = "window".into();
+        }
+    }
     st.artwork = if fetch_art || !st.same_track(prev) { read_artwork(&props) } else { prev.artwork.clone() };
     Ok(st)
+}
+
+/// "Artist - Title" from a player's window title, when it names something other than the session's own title or app.
+fn split_track(window: &str, session_title: &str, app: &str) -> Option<(String, String)> {
+    let w = window.trim();
+    if w.is_empty() || w.eq_ignore_ascii_case(session_title.trim()) || w.eq_ignore_ascii_case(app.trim()) {
+        return None;
+    }
+    let (a, t) = w.split_once(" - ")?;
+    let (a, t) = (a.trim(), t.trim());
+    (!a.is_empty() && !t.is_empty()).then(|| (a.to_string(), t.to_string()))
+}
+
+/// The title of a visible top-level window of the program behind a media session, found by its app ID: the program's
+/// file name or one of its folders (app ID "UMP" for C:\Users\...\Programs\UMP\Rewind.exe).
+fn player_window_title(aumid: &str) -> Option<String> {
+    use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+    use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
+    let key = aumid.rsplit([char::from(92u8), '!']).next().unwrap_or("").trim_end_matches(".exe").to_lowercase();
+    if key.is_empty() {
+        return None;
+    }
+    struct Find {
+        key: String,
+        out: Option<String>,
+    }
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> windows::core::BOOL {
+        let f = unsafe { &mut *(l.0 as *mut Find) };
+        if !unsafe { IsWindowVisible(h) }.as_bool() {
+            return true.into();
+        }
+        let mut text = [0u16; 512];
+        let n = unsafe { GetWindowTextW(h, &mut text) };
+        if n <= 0 {
+            return true.into();
+        }
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+        let Ok(p) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else { return true.into() };
+        let mut path = [0u16; 1024];
+        let mut len = path.len() as u32;
+        let ok = unsafe { QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, windows::core::PWSTR(path.as_mut_ptr()), &mut len) }.is_ok();
+        let _ = unsafe { CloseHandle(p) };
+        if ok {
+            let path = String::from_utf16_lossy(&path[..len as usize]).to_lowercase();
+            if path.split(char::from(92u8)).any(|seg| seg == f.key || seg.trim_end_matches(".exe") == f.key) {
+                f.out = Some(String::from_utf16_lossy(&text[..n as usize]));
+                return false.into();
+            }
+        }
+        true.into()
+    }
+    let mut f = Find { key, out: None };
+    let _ = unsafe { EnumWindows(Some(each), LPARAM(&mut f as *mut Find as isize)) };
+    f.out
+}
+
+/// A visible window of a known music player, as (program name, window title), when Windows has no media session.
+fn known_player_window() -> Option<(String, String)> {
+    use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+    use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
+    const PLAYERS: [&str; 7] = ["spotify", "rewind", "vlc", "foobar2000", "aimp", "musicbee", "tidal"];
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> windows::core::BOOL {
+        let out = unsafe { &mut *(l.0 as *mut Option<(String, String)>) };
+        if !unsafe { IsWindowVisible(h) }.as_bool() {
+            return true.into();
+        }
+        let mut text = [0u16; 512];
+        let n = unsafe { GetWindowTextW(h, &mut text) };
+        if n <= 0 {
+            return true.into();
+        }
+        let title = String::from_utf16_lossy(&text[..n as usize]);
+        if !title.contains(" - ") {
+            return true.into();
+        }
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+        let Ok(p) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }) else { return true.into() };
+        let mut path = [0u16; 1024];
+        let mut len = path.len() as u32;
+        let ok = unsafe { QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, windows::core::PWSTR(path.as_mut_ptr()), &mut len) }.is_ok();
+        let _ = unsafe { CloseHandle(p) };
+        if ok {
+            let path = String::from_utf16_lossy(&path[..len as usize]).to_lowercase();
+            let exe = path.rsplit(char::from(92u8)).next().unwrap_or("").trim_end_matches(".exe").to_string();
+            if PLAYERS.contains(&exe.as_str()) {
+                *out = Some((exe, title));
+                return false.into();
+            }
+        }
+        true.into()
+    }
+    let mut out: Option<(String, String)> = None;
+    let _ = unsafe { EnumWindows(Some(each), LPARAM(&mut out as *mut _ as isize)) };
+    out
 }
 
 fn run_transport(sess: &Session, t: Transport) -> windows::core::Result<bool> {
@@ -266,13 +391,23 @@ fn media_thread(shared: Arc<Shared>, rx: Receiver<Transport>, poll_ms: f64) {
                         }
                         shared.live_media.lock().unwrap().update(st);
                     }
-                    Err(e) => log::warn!("media read: {e}"),
+                    Err(e) => {
+                        // a dead link to Windows' media service (the player or the service restarted: "The RPC server is
+                        // unavailable"): drop it and ask for a new one on the next poll, instead of failing until Station restarts
+                        log::warn!("media read: {e}; reconnecting");
+                        mgr = None;
+                    }
                 }
             }
             None => {
+                // No media session (owner, 27 Nov: Spotify was playing but published none): a known player's window
+                // title, "Artist - Title", is the next best source; without one, nothing is known
+                let st = known_player_window().map(|(app, w)| split_track(&w, "", &app).map(|(artist, title)| MediaState {
+                    available: true, app, title, artist, playing: true, kind: "music".into(), title_from: "window".into(), ..Default::default() })).flatten();
                 let mut slot = shared.live_media.lock().unwrap();
-                if slot.state.available {
-                    slot.update(MediaState::default());
+                match st {
+                    Some(st) => { if !st.same_track(&slot.state) || !slot.state.available { slot.update(st); } }
+                    None => { if slot.state.available { slot.update(MediaState::default()); } }
                 }
             }
         }

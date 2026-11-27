@@ -86,3 +86,21 @@ group = "lathe"
 scope = "global"
 type = "bool"
 default = false
+
+[[param]]
+id = "lathe.finish"
+label = "Finish (owner, 27 Nov: all four are options)"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["kept", "groove", "foil", "full"]
+default = "kept"
+
+[[param]]
+id = "lathe.tempo_turn"
+label = "Turn with the tempo: one turn every 4, 8 or 16 beats (owner, 27 Nov)"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["off", "4", "8", "16"]
+default = "off"

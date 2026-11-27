@@ -108,6 +108,7 @@ fn capture(name: &str, title: &str, artist: &str, pcm: Vec<f32>, art: Option<Vec
         position_s: 0.0,
         playing: true,
         artwork,
+        ..Default::default()
     };
     Capture {
         header: CaptureHeader {

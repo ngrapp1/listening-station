@@ -92,6 +92,8 @@ pub struct AppCore {
     overlay: Mutex<Option<OverlayFn>>,
     /// Reopens the reader's page with an extra query (`reader_query`, e.g. measure&frames=states.jsonl).
     reader_nav: Mutex<Option<OverlayFn>>,
+    /// A reader holds the Surface Dial (its settings are open): a click goes to it, not to play and pause.
+    dial_captured: std::sync::atomic::AtomicBool,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -155,6 +157,7 @@ impl AppCore {
             screenshot: Mutex::new(None),
             overlay: Mutex::new(None),
             reader_nav: Mutex::new(None),
+            dial_captured: std::sync::atomic::AtomicBool::new(false),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -277,7 +280,9 @@ impl AppCore {
             "scopes": scopes,
             "engine": self.engine.status(),
             "media": { "title": media.title, "artist": media.artist, "album": media.album, "app": media.app,
-                        "playing": media.playing, "available": media.available, "changed_ago_s": changed_ago },
+                        "playing": media.playing, "available": media.available, "changed_ago_s": changed_ago,
+                        "album_artist": media.album_artist, "subtitle": media.subtitle, "genres": media.genres, "track_number": media.track_number,
+                        "kind": media.kind, "station": media.station, "title_from": media.title_from },
             "level": self.last_frame.lock().unwrap().as_ref().map(|f| f.level),
             "captures": list_files(&self.dir.join("captures"), "lscap"),
             "frames": list_files(&self.dir.join("frames"), "png"),
@@ -334,7 +339,9 @@ impl AppCore {
         let core = self.clone();
         let st = Mutex::new((0.0f64, false, std::time::Instant::now(), 0.0f64));   // angle, pressed, press time, angle at press
         let r = crate::dial::listen(move |e| {
-            let (cpt, plays) = { let s = core.store.lock().unwrap(); (s.f64("system.dial_counts_per_turn").max(1.0), s.f64("system.dial_click_plays") > 0.5) };
+            // dial_click_plays is a bool (read as a number it was always 0, so a click never played or paused); a reader that holds
+            // the Dial (its settings open, `dial_capture`) gets the click instead of play and pause
+            let (cpt, plays) = { let s = core.store.lock().unwrap(); (s.f64("system.dial_counts_per_turn").max(1.0), s.bool("system.dial_click_plays") && !core.dial_captured.load(Ordering::Relaxed)) };
             let mut g = st.lock().unwrap();
             let send = |event: &'static str, deg: f64, g: &(f64, bool, std::time::Instant, f64)| { let _ = core.bus.send(OutEvent::Dial { event, degrees: deg, angle: g.0, pressed: g.1 }); };
             match e {
@@ -569,6 +576,11 @@ impl AppCore {
                 let g = self.overlay.lock().unwrap();
                 g.as_ref().ok_or("overlay: not available")?(c)?;
                 Ok(Value::Null)
+            }
+            "dial_capture" => {
+                let on = c.get("on").and_then(|v| v.as_bool()).unwrap_or(false);
+                self.dial_captured.store(on, Ordering::Relaxed);
+                Ok(json!(on))
             }
             "reader_query" => {
                 let g = self.reader_nav.lock().unwrap();

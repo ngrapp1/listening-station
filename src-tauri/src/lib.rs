@@ -234,6 +234,12 @@ pub fn run() {
                 // the measured checks on an installed build, which has no environment variables to set)
                 let (w4, base) = (win.clone(), format!("http://127.0.0.1:{}{page}?face", port_from_env()));
                 core.set_reader_nav(Box::new(move |c| {
+                    // {"drag": true}: start moving the window (the face asks on a press when Station is not full screen;
+                    // the window has no title bar to drag by, owner 27 Nov)
+                    if c.get("drag").and_then(|v| v.as_bool()).unwrap_or(false) {
+                        let w = w4.clone();
+                        return w4.run_on_main_thread(move || { let _ = w.start_dragging(); }).map_err(|e| e.to_string());
+                    }
                     let q = c.get("query").and_then(|v| v.as_str()).unwrap_or("");
                     let u = if q.is_empty() { base.clone() } else { format!("{base}&{q}") };
                     let w = w4.clone();

@@ -656,10 +656,10 @@ const MICH = new Map();
 // Michroma text as a pattern of cells, caps `cap` cells tall, letter-spaced by `track` cells
 function michPat(txt, cap = 9, track = 1) { txt = String(txt || "").toUpperCase(); const key = txt + "|" + cap + "|" + track; if (MICH.has(key)) return MICH.get(key);
   const S = Math.round(cap / 0.7), c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }); x.font = S + "px Michroma, sans-serif";
-  const chars = [...txt], ws = chars.map(ch => x.measureText(ch).width), W = Math.ceil(ws.reduce((a, b) => a + b, 0) + track * chars.length) + 4, Hh = cap + 6;
-  c.width = Math.max(4, W); c.height = Hh; x.font = S + "px Michroma, sans-serif"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; let px = 2; chars.forEach((ch, i) => { x.fillText(ch, px, cap + 2); px += ws[i] + track; });
+  const chars = [...txt], ws = chars.map(ch => x.measureText(ch).width), W = Math.ceil(ws.reduce((a, b) => a + b, 0) + track * chars.length) + 4, T = Math.ceil(cap * 0.75) + 2, Hh = cap + T + 4;   // headroom T: Michroma rises above the cap height, accented capitals most (owner, 27 Nov: the tops of the letters were cut off)
+  c.width = Math.max(4, W); c.height = Hh; x.font = S + "px Michroma, sans-serif"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; let px = 2; chars.forEach((ch, i) => { x.fillText(ch, px, cap + T); px += ws[i] + track; });
   const d = x.getImageData(0, 0, c.width, Hh).data, a = new Uint8Array(c.width * Hh); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 120 ? 2 : 0;
-  const P = { w: c.width, h: Hh, a, top: 2 }; if (MICH.size > 300) MICH.clear(); MICH.set(key, P); return P; }
+  const P = { w: c.width, h: Hh, a, top: T }; if (MICH.size > 300) MICH.clear(); MICH.set(key, P); return P; }
 // Rewind figures with solid dots: each figure dot is an (m − 1) × (m − 1) block (1 × 1 when m = 1); unlit dots as ghosts
 Grid.prototype.figs = function (txt, x, y, m = 2, ghosts = true) { const P = figPat(txt), s = Math.max(1, m - 1);
   for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const v = P.a[j * P.w + i]; if (!v || (v === 1 && !ghosts)) continue; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) { const X = x + i * m + a, Y = y + j * m + b; if (X >= 0 && Y >= 0 && X < this.c && Y < this.r && v > this.a[Y * this.c + X]) this.a[Y * this.c + X] = v; } }

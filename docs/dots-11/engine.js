@@ -6,6 +6,12 @@ if (location.port === "47800") {
   makeSignal = function () {
     const sig = makeSignal0(), up0 = sig.update, ug0 = sig.useGenerated, ld0 = sig.load;
     let ws = null, f = null, fAt = 0;
+    // Frames arrive in clumps (measured 27 Nov: 120 a second, but bunched every ~87 ms as the audio arrives), so the face
+    // keeps a short queue and plays it out at 120 frames a second, about 100 ms behind the newest; it never lags more
+    // than 0.25 s, and catches up by skipping if it ever does.
+    const Q = []; let pc = null;
+    const playOut = dt => { if (!Q.length) return; const latest = Q[Q.length - 1].n; if (pc === null || pc < latest - 30 || pc > latest) pc = latest - 12; else pc += dt * 120;
+      pc = Math.min(pc, latest); while (Q.length > 1 && Q[1].n <= Math.floor(pc)) Q.shift(); f = Q[0]; fAt = performance.now() - (pc - Math.floor(pc)) * 1000 / 120; };
     const close = () => { if (ws) { ws.onclose = null; ws.onerror = null; ws.close(); ws = null; } f = null; };
     // Test mode (milestone step 5): ?frames=<file> plays a scripted frame file (scripts/states-frames.mjs) at 120 frames a
     // second in place of /signals, so every player state can be shown without touching the real player.
@@ -22,16 +28,17 @@ if (location.port === "47800") {
       s.onopen = () => { sig.source = "live"; sig.name = "Live"; sig.env = null; sig.playing = true; sig.time = 0; res(); };
       s.onerror = () => rej(new Error("Station is not reachable"));
       s.onclose = () => { if (sig.source === "live") { sig.name = "Live: the connection to Station was lost"; sig.playing = false; } };
-      s.onmessage = e => { f = JSON.parse(e.data); fAt = performance.now(); };
+      s.onmessage = e => { const m = JSON.parse(e.data); if (m.type === "dial") { dispatchEvent(new CustomEvent("station-dial", { detail: m })); return; } Q.push(m); if (Q.length > 90) Q.splice(0, Q.length - 90); };   // Surface Dial events come on the same socket
     });
     sig.update = dt => {
       if (sig.source !== "live" || !ws) return up0(dt);
+      if (!test) playOut(dt);
       if (!f) return;
       sig.bands.set(f.bands); sig.slow.set(f.slow); sig.chroma.set(f.chroma);
       sig.level = f.level; sig.slowLevel = f.slow_level; sig.key = f.key_pc; sig.flux = f.flux; sig.corr = f.corr;
       sig.playing = f.playing; sig.duration = f.duration; sig.name = f.name;
       sig.time = f.time + (f.playing ? Math.min(1 / 60, (performance.now() - fAt) / 1000) : 0);   // frames come 120 times a second
-      sig.meta = { title: f.title, artist: f.artist, album: f.album, app: f.app, device: "", rate: f.rate, bits: 0 };
+      sig.meta = { title: f.title, artist: f.artist, album: f.album, app: f.app, device: "", rate: f.rate, bits: 0, album_artist: f.album_artist, subtitle: f.subtitle, genres: f.genres, kind: f.kind, station: f.station, title_from: f.title_from };
       sig.info = { key: f.key, chord: f.chord, bpm: f.bpm, db: f.db, corr: f.corr_s };
       sig.note = f.active ? "engine signals, peak " + Math.round(f.peak_db) + " dB" : "NO SOUND is arriving";
     };

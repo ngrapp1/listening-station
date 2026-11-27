@@ -30,6 +30,13 @@ pub struct MediaIn {
     pub album: String,
     pub duration_s: f64,
     pub position_s: f64,
+    /// The rest of what the player publishes (MediaState): passed through to the frame.
+    pub album_artist: String,
+    pub subtitle: String,
+    pub genres: Vec<String>,
+    pub kind: String,
+    pub station: String,
+    pub title_from: String,
 }
 
 /// One analysis frame. Field names follow the page's `sig` object, so a reader can take it as it is.
@@ -50,6 +57,14 @@ pub struct SignalFrame {
     pub artist: String,
     pub album: String,
     pub app: String,
+    /// Everything else the player publishes: album artist, subtitle, genres, what it is (music, video), a radio station's
+    /// name when the track came from the player's window, and where the title came from ("session" or "window").
+    pub album_artist: String,
+    pub subtitle: String,
+    pub genres: Vec<String>,
+    pub kind: String,
+    pub station: String,
+    pub title_from: String,
     /// 64 log bands 40 Hz to 16 kHz, 0..1, and the same smoothed over 0.6 s.
     pub bands: Vec<f32>,
     pub slow: Vec<f32>,
@@ -91,6 +106,8 @@ pub struct Analyzer {
     rate: u32,
     hop: usize,
     fln: usize,
+    /// The song's recent peak band level in dB: bands are measured against it (see hop_frame).
+    ref_db: f64,
     pending: usize,
     ring: Vec<f32>,
     ring_l: Vec<f32>,
@@ -100,6 +117,7 @@ pub struct Analyzer {
     t0: f64,
     last_sound: Option<u64>,
     track: Option<String>,
+    off_hops: u32,
     n: u64,
     hann: Vec<f64>,
     re: Vec<f64>,
@@ -177,6 +195,7 @@ impl Analyzer {
         Analyzer {
             rate,
             fln,
+            ref_db: f64::NEG_INFINITY,
             hop: ((rate as f64 / HOPS_PER_S).round() as usize).max(1),
             pending: 0,
             ring: vec![0.0; RING],
@@ -187,6 +206,7 @@ impl Analyzer {
             t0: 0.0,
             last_sound: None,
             track: None,
+            off_hops: 0,
             n: 0,
             hann: (0..fln).map(|i| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / fln as f64).cos()).collect(),
             re: vec![0.0; fln],
@@ -259,19 +279,30 @@ impl Analyzer {
         };
         if self.track.as_deref() != Some(nm.as_str()) {
             self.track = Some(nm.clone());
+            self.ref_db = f64::NEG_INFINITY; // a new track sets its own level reference
             self.t0 = if timed { m.position_s } else { 0.0 };
             self.wr0 = self.wr;
         } else if timed && m.playing && (self.t0 + (self.wr - self.wr0) as f64 / rate - m.position_s).abs() > 1.5 {
-            self.t0 = m.position_s; // a seek
-            self.wr0 = self.wr;
+            // a seek, but only once the player has stayed off for a whole second: radio players (UMP) report jumpy
+            // positions, and following one reading sent the clock back and reset the disc mid-song (owner, 27 Nov)
+            self.off_hops += 1;
+            if self.off_hops as f64 >= HOPS_PER_S {
+                self.t0 = m.position_s;
+                self.wr0 = self.wr;
+                self.off_hops = 0;
+            }
+        } else {
+            self.off_hops = 0;
         }
         if !playing {
             self.t0 = self.time; // paused and silent: hold the clock
             self.wr0 = self.wr;
         }
-        let duration = if timed { m.duration_s } else { 240.0 };
+        // without a length from the player, the clock runs on (it wrapped at 240 s and reset the disc every 4 minutes,
+        // owner 27 Nov); the length grows in 4-minute steps ahead of it
+        let duration = if timed { m.duration_s } else { ((self.t0 + (self.wr - self.wr0) as f64 / rate) / 240.0).floor() * 240.0 + 240.0 };
         let t = self.t0 + (self.wr - self.wr0) as f64 / rate;
-        self.time = if timed { t.min(duration) } else { t % 240.0 };
+        self.time = if timed { t.min(duration) } else { t };
 
         // ---- bands, level, slow ----
         let fln = self.fln;
@@ -283,17 +314,27 @@ impl Analyzer {
         fft(&mut self.re, &mut self.im);
         let hz = rate / fln as f64;
         let mut lev = 0f32;
+        // Bands against the song's own recent peak, not a fixed scale (owner, 27 Nov: the survey showed the level pinned at
+        // 1.0 and the score stuck, from a 33 dB boost undoing a low Windows volume). The reference follows the loudest band:
+        // up within about 0.3 s, down 1 dB a second; the 60 dB below it map to 0..1. (The page used a fixed -85..-20 dBFS,
+        // so scripts/signals-parity.mjs no longer matches the bands by design.)
+        let mut dbs = [0f64; NB];
+        let mut top = -200f64;
         for i in 0..NB {
             let a = ((FMIN * (FMAX / FMIN).powf(i as f64 / NB as f64) / hz).floor() as usize).max(1);
             let b = ((FMIN * (FMAX / FMIN).powf((i + 1) as f64 / NB as f64) / hz).ceil() as usize).max(a + 1);
             let mut mx = 0f64;
             for k in a..b.min(fln / 2) {
-                let p = self.re[k] * self.re[k] + self.im[k] * self.im[k];
-                if p > mx {
-                    mx = p;
-                }
+                mx = mx.max(self.re[k] * self.re[k] + self.im[k] * self.im[k]);
             }
-            let v = ((10.0 * (mx / (fln as f64 * fln as f64 / 4.0) + 1e-12).log10() + 85.0) / 65.0).clamp(0.0, 1.0) as f32;
+            dbs[i] = 10.0 * (mx / (fln as f64 * fln as f64 / 4.0) + 1e-12).log10();
+            top = top.max(dbs[i]);
+        }
+        // snaps to the first peak of each track (reset with the track below), then up within 0.3 s and down over about 3 s
+        if !self.ref_db.is_finite() { if top > -120.0 { self.ref_db = top; } } else if top > self.ref_db { self.ref_db += (top - self.ref_db) * (dt / 0.3).min(1.0); } else { self.ref_db = (self.ref_db + (top - self.ref_db) * (dt / 3.0).min(1.0)).max(-90.0); }
+        let refd = if self.ref_db.is_finite() { self.ref_db } else { -20.0 };
+        for i in 0..NB {
+            let v = ((dbs[i] - (refd - 60.0)) / 60.0).clamp(0.0, 1.0) as f32;
             self.bands[i] += (v - self.bands[i]) * 0.5;
             lev += self.bands[i];
         }
@@ -452,6 +493,12 @@ impl Analyzer {
             artist: m.artist.clone(),
             album: m.album.clone(),
             app: m.app.clone(),
+            album_artist: m.album_artist.clone(),
+            subtitle: m.subtitle.clone(),
+            genres: m.genres.clone(),
+            kind: m.kind.clone(),
+            station: m.station.clone(),
+            title_from: m.title_from.clone(),
             bands: self.bands.to_vec(),
             slow: self.slow.to_vec(),
             level,
@@ -525,6 +572,17 @@ mod tests {
         let d = a.iter().zip(&b).map(|(x, y)| (x - y).abs()).fold(0f32, f32::max);
         assert!(d < 0.03, "largest band difference {d}");
         assert!(b[0] < b[6] - 0.05, "the 40 Hz band is not the 70 Hz band");
+    }
+
+    #[test]
+    fn bands_follow_the_song_not_the_volume() {
+        // the same music 30 dB quieter reads the same once the reference has settled (owner, 27 Nov: a low Windows
+        // volume, undone by a 33 dB boost, pinned everything at 1.0)
+        let run = |amp: f32| { let mut a = Analyzer::new(48_000); a.push(&tone(48_000, 4.0, &[110.0, 220.0, 330.0], amp), &media()).last().unwrap().clone() };
+        let (loud, quiet) = (run(0.9), run(0.9 * 10f32.powf(-1.5)));
+        let d = loud.bands.iter().zip(&quiet.bands).map(|(x, y)| (x - y).abs()).fold(0f32, f32::max);
+        assert!(d < 0.05, "largest band difference {d}");
+        assert!(loud.level < 0.95, "not pinned at the top: {}", loud.level);
     }
 
     #[test]

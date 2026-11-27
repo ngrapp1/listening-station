@@ -51,6 +51,25 @@ pub struct MediaState {
     pub position_s: f64,
     pub playing: bool,
     pub artwork: Option<Artwork>,
+    /// Everything else the player publishes (owner, 27 Nov: "whatever information is available, wire it in").
+    #[serde(default)]
+    pub album_artist: String,
+    #[serde(default)]
+    pub subtitle: String,
+    #[serde(default)]
+    pub genres: Vec<String>,
+    #[serde(default)]
+    pub track_number: u32,
+    /// What the player says it is playing: "music", "video", "image" or "unknown".
+    #[serde(default)]
+    pub kind: String,
+    /// A radio station or stream name, when the playing track's title came from elsewhere (see `title_from`).
+    #[serde(default)]
+    pub station: String,
+    /// Where title and artist came from: "session" (Windows media controls) or "window" (the player's window title,
+    /// for players such as UMP playing radio, which give the media controls only the station's name).
+    #[serde(default)]
+    pub title_from: String,
 }
 
 impl MediaState {
@@ -531,6 +550,12 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
                     // live: the poller's last reading carried forward by wall clock; a replay: exactly the capture's
                     // timeline at this block, so the same capture always gives the same clock
                     position_s: if matches!(req, SourceRequest::Live) { media.position() } else { media.state.position_s },
+                    album_artist: media.state.album_artist.clone(),
+                    subtitle: media.state.subtitle.clone(),
+                    genres: media.state.genres.clone(),
+                    kind: media.state.kind.clone(),
+                    station: media.state.station.clone(),
+                    title_from: media.state.title_from.clone(),
                 }
             };
             let live = matches!(req, SourceRequest::Live);

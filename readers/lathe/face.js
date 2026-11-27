@@ -15,9 +15,10 @@ if (new URLSearchParams(location.search).has("face")) {
   };
   fit();   // the board's ResizeObserver calls it from here on
   addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") stage.classList.toggle("fs", hideOv); });
-  // P: Station's settings panel over the right of the face (its Lathe group holds the face's settings); P or Esc closes it.
-  let panel = null; const togglePanel = () => { if (panel) { panel.remove(); panel = null; document.body.style.cursor = ""; return; }
-    panel = Object.assign(document.createElement("iframe"), { src: "/#lathe", title: "Station settings" });
-    panel.style.cssText = "position:fixed;top:0;right:0;width:min(560px,40vw);height:100vh;border:0;z-index:10;background:#111;cursor:auto"; document.body.append(panel); };
-  addEventListener("keydown", e => { const k = e.key.toLowerCase(); if (k === "p" || (k === "escape" && panel)) togglePanel(); });
+  // Not full screen: press and drag anywhere on the picture to move the window (owner, 27 Nov); Station starts the
+  // system's own window move, so it follows the mouse exactly
+  stage.addEventListener("mousedown", e => { if (e.button !== 0 || e.target.closest && e.target.closest("#sheet")) return;
+    const full = Math.abs(innerWidth - screen.width) < 2 && Math.abs(innerHeight - screen.height) < 2; if (full || location.port !== "47800") return;
+    e.preventDefault(); fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "reader_query", drag: true }) }).catch(() => {}); });
+  // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/
 }

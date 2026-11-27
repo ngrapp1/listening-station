@@ -42,6 +42,8 @@ All on `http://127.0.0.1:47800`; a reader must not compute these itself.
 | `ws /ws` | `hello` with the bootstrap (registry and every parameter value), then `params` messages whenever values change. A reader follows its own `<id>.*` values from here. | on change |
 | `POST /api/cmd` | `{"cmd":"set","id":"<id>.<name>","value":...}` writes one of its settings (keys on the face use this). | on demand |
 | `GET /api/evening` | The evening (below). | on demand |
+| `ws /signals` (same socket) | Surface Dial events, `{"type":"dial","event":"rotate"\|"press"\|"release"\|"click","degrees","angle","pressed"}`. | on use |
+| `POST /api/cmd` `{"cmd":"dial_capture","on":true}` | The reader holds the Dial (its settings are open): a click goes to it instead of play and pause. | on change |
 
 ### Guarantees
 
