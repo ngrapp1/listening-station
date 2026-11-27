@@ -1,0 +1,28 @@
+// Board: Timbre dye (round 7 keep), refined
+{ const cen = (s, self, dt) => { let w = 0, t = 0; for (let k = 0; k < 64; k++) { w += s.bands[k]; t += s.bands[k] * k / 63; } const c = w > 0.01 ? t / w : 0.3; self.cen = (self.cen ?? c) + (c - (self.cen ?? c)) * Math.min(1, dt / 0.3); return self.cen; };
+  const inkOf = c => rgb(c.map(v => Math.round(v * 255)));
+  // a spiral study that draws each new moment with draw(ctx, point index, radius, angle) and prints the label in the centre
+  const spiralStudy = (meta, pitchOf, draw) => Object.assign({ init(c) { this.c = c; this.x = c.getContext("2d"); this.base = document.createElement("canvas"); this.sp = null; }, resize() { this.sp = null; },
+    frame(dt, s, o) { const W = this.c.width, H = this.c.height, pitch = px1080(this.c, pitchOf(o)), PP = px1080(this.c, o.pp), I = trackInfo(s, this, dt), key = [W, H, pitch, BLACK, s.name, s.duration, COVER.name].join();
+      if (!this.sp || this.key !== key || s.time < this.lt - 1) { this.key = key; this.sp = spiralPts(W, H, pitch, 1, 0, 0.46, 0.2); this.i = firstAfter(this.sp.U, s.time / s.duration); this.base.width = W; this.base.height = H; const b = this.base.getContext("2d"); b.fillStyle = GROUND; b.fillRect(0, 0, W, H); this.rk = null; }
+      this.lt = s.time; const P = this.sp, b = this.base.getContext("2d"), f = s.time / s.duration, c = cen(s, this, dt); while (this.i < P.n && P.U[this.i] <= f) { draw.call(this, b, P, this.i, s, o, c, pitch); this.i++; }
+      const x = this.x; x.drawImage(this.base, 0, 0); const cols = Math.ceil(W / PP), rows = Math.ceil(H / PP), RL = Math.floor(H * 0.2) - pitch * 2;
+      if (readout(this, cols, rows, I, G => labelText(G, I, W / 2 / PP, H / 2 / PP, RL / PP))) { this.dots = []; for (let k = 0; k < this.G.a.length; k++) if (this.G.a[k] === 2) this.dots.push(k); }
+      x.fillStyle = inkOf(PAL.kl); for (const k of this.dots) x.fillRect((k % cols) * PP, Math.floor(k / cols) * PP, PP, PP); const j = Math.max(0, this.i - 1); x.fillStyle = rgb(RED); x.fillRect(P.X[j] - 1, P.Y[j] - 1, 3, 3); } }, meta);
+  const keep = DEMOS[1]; keep.name += " (as kept)";
+  DEMOS.length = 0; DEMOS.push(keep,
+    spiralStudy({ name: "Fine timbre", rule: "on or off, the cover's four colours, plus red",
+      opts: [["pitch", "Groove pitch (px at 1080)", 2, 10, 1, 4], ["pp", "Print pitch (px at 1080)", 1, 4, 1, 2]],
+      what: "Timbre dye with finer colour and minute marks. One pixel is one moment. Instead of jumping between the cover's four colours, a moment whose brightness falls between two of them is drawn with both, mixed pixel by pixel in a fixed ordered pattern, so the timbre shifts smoothly through the record while every pixel stays one pure cover colour. At every whole minute the groove leaves a short gap, so the minutes can be counted round the disc. The label prints title, artist, time and key.",
+      try: ["Look closely at a transition: two pure colours interleaved, never a blend.", "Count the gaps to find the minute you are in.", "Press C: another cover's palette."],
+      spec: [["Colour", "Centroid → position between four cover colours; the two neighbours mixed by an 8 × 8 ordered pattern"], ["Minute gap", "The groove is left empty for 0.4 s at each whole minute"], ["Thickness", "Loudness, whole pixels"], ["Label", "As kept"]] },
+      o => o.pitch, function (b, P, i, s, o, c, pitch) { const t = P.U[i] * s.duration; if (t % 60 < 0.4 && t > 1) return; const a = P.A[i], r = P.R[i], th = Math.round(s.level * (pitch - 1)), q = Math.max(0, Math.min(2.999, (c - 0.15) * 8)), k0 = Math.floor(q), fr = q - k0;
+        for (let k = -(th >> 1); k <= (th >> 1); k++) { const X = P.cx + Math.round(Math.sin(a) * (r - k)), Y = P.cy - Math.round(Math.cos(a) * (r - k)); b.fillStyle = inkOf(PAL.q[fr > bayer(X, Y) ? k0 + 1 : k0]); b.fillRect(X, Y, 1, 1); } }),
+    spiralStudy({ name: "Register ribbon", rule: "on or off, the cover's colours, plus red",
+      opts: [["pitch", "Groove pitch (px at 1080)", 5, 14, 1, 7], ["pp", "Print pitch (px at 1080)", 1, 4, 1, 2]],
+      what: "Timbre dye with the groove split into three lanes, like a ribbon of three threads. One pixel is one moment of one register. The outer lane is the bass in the cover's first colour, the middle lane the mids in its second, the inner lane the treble in its third; each lane's pixels are lit by its own register's loudness at that moment. So instead of one colour for the whole sound, the record shows which part of the sound carried each moment: a bass drop is a stretch of solid outer thread, a cymbal wash a bright inner one.",
+      try: ["A bass-heavy intro, then the full band: watch the ribbon fill from outside in.", "Groove pitch 12 makes wide, readable lanes.", "Press C to change the three thread colours."],
+      spec: [["Lanes", "Three, one pixel apart, outer = 40 to 250 Hz, middle = 250 Hz to 2 kHz, inner = 2 to 16 kHz"], ["Lit", "Lane level (instant + 0.6 s average) above the pixel's ordered threshold"], ["Lane width", "A third of the groove pitch minus a gap"], ["From", "Timbre dye + Spectral groove"]] },
+      o => o.pitch, function (b, P, i, s, o, c, pitch) { const a = P.A[i], r = P.R[i], lw = Math.max(1, Math.floor(pitch / 3) - 1), regs = [band(s.bands, 0.1) * 0.6 + band(s.slow, 0.1) * 0.6, band(s.bands, 0.45) * 0.6 + band(s.slow, 0.45) * 0.6, band(s.bands, 0.85) * 0.6 + band(s.slow, 0.85) * 0.6], inks = [PAL.k1, PAL.k2, PAL.k3];
+        for (let L = 0; L < 3; L++) for (let k = 0; k < lw; k++) { const rr = r - L * (lw + 1) - k, X = P.cx + Math.round(Math.sin(a) * rr), Y = P.cy - Math.round(Math.cos(a) * rr); if (regs[L] > bayer(X, Y)) { b.fillStyle = inkOf(inks[L]); b.fillRect(X, Y, 1, 1); } } }));
+}

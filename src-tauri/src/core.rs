@@ -90,6 +90,8 @@ pub struct AppCore {
     sink: Mutex<Option<SinkFn>>,
     screenshot: Mutex<Option<ScreenshotFn>>,
     overlay: Mutex<Option<OverlayFn>>,
+    /// Reopens the reader's page with an extra query (`reader_query`, e.g. measure&frames=states.jsonl).
+    reader_nav: Mutex<Option<OverlayFn>>,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -138,6 +140,7 @@ impl AppCore {
             store.bool("engine.volume_compensation"),
         );
         engine.set_scope_lowpass(store.f64("engine.scope_lowpass_hz"));
+        engine.keep_evening(dir, store.f64("engine.evening_gap_h"));
         let lan_on = store.bool("system.lan_panel");
         let (bus, _) = broadcast::channel(1024);
         let (lan, _) = watch::channel(lan_on);
@@ -151,6 +154,7 @@ impl AppCore {
             sink: Mutex::new(None),
             screenshot: Mutex::new(None),
             overlay: Mutex::new(None),
+            reader_nav: Mutex::new(None),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -166,6 +170,10 @@ impl AppCore {
 
     pub fn set_sink(&self, f: SinkFn) {
         *self.sink.lock().unwrap() = Some(f);
+    }
+
+    pub fn set_reader_nav(&self, f: OverlayFn) {
+        *self.reader_nav.lock().unwrap() = Some(f);
     }
 
     pub fn set_overlay(&self, f: OverlayFn) {
@@ -560,6 +568,11 @@ impl AppCore {
             "overlay" => {
                 let g = self.overlay.lock().unwrap();
                 g.as_ref().ok_or("overlay: not available")?(c)?;
+                Ok(Value::Null)
+            }
+            "reader_query" => {
+                let g = self.reader_nav.lock().unwrap();
+                g.as_ref().ok_or("reader_query: no reader window")?(c)?;
                 Ok(Value::Null)
             }
             "state" => Ok(self.state_value()),

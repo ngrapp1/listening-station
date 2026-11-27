@@ -58,6 +58,10 @@ fn router(ctx: Ctx) -> Router {
         .route("/api/cmd", post(cmd))
         .route("/ws", get(ws))
         .route("/pcm", get(pcm))
+        .route("/signals", get(signals))
+        .route("/api/evening", get(evening))
+        .route("/api/readers", get(readers_list))
+        .route("/readers/{id}/{name}", get(reader_file))
         .route("/dots/{name}", get(dots))
         .route("/art", get(art))
         .with_state(ctx)
@@ -181,10 +185,69 @@ async fn pcm(State(ctx): State<Ctx>, up: WebSocketUpgrade) -> Response {
     up.on_upgrade(move |sock| pcm_session(ctx, sock))
 }
 
+/// The readers Station has, from their manifests (readers.rs).
+async fn readers_list() -> Response {
+    Json(crate::readers::list()).into_response()
+}
+
+/// A file from a reader's folder.
+async fn reader_file(State(ctx): State<Ctx>, axum::extract::Path((id, name)): axum::extract::Path<(String, String)>) -> Response {
+    if ctx.token.is_some() {
+        return forbidden();
+    }
+    let Some(p) = crate::readers::file(&id, &name) else { return (StatusCode::NOT_FOUND, "not found").into_response() };
+    let mime = match name.rsplit('.').next() {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") => "text/javascript; charset=utf-8",
+        Some("json") => "application/json",
+        Some("png") => "image/png",
+        Some("jpg") => "image/jpeg",
+        Some("ttf") => "font/ttf",
+        Some("txt") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    };
+    match tokio::fs::read(p).await {
+        Ok(b) => ([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "no-store")], b).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "not found").into_response(),
+    }
+}
+
+/// The evening the engine keeps (engine/evening.rs).
+async fn evening(State(ctx): State<Ctx>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if !ctx.authorised(&q) {
+        return forbidden();
+    }
+    Json(ctx.core.engine.evening().unwrap_or_default()).into_response()
+}
+
+/// Shared signals (engine/signals.rs): one JSON frame per 1/120 s of audio.
+async fn signals(State(ctx): State<Ctx>, up: WebSocketUpgrade) -> Response {
+    if ctx.token.is_some() {
+        return forbidden();
+    }
+    up.on_upgrade(move |mut sock| async move {
+        let mut rx = ctx.core.engine.signals();
+        loop {
+            let f = match rx.recv().await {
+                Ok(f) => f,
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(_) => break,
+            };
+            let Ok(s) = serde_json::to_string(&*f) else { continue };
+            if sock.send(Message::Text(s.into())).await.is_err() {
+                break;
+            }
+        }
+    })
+}
+
 async fn pcm_session(ctx: Ctx, mut sock: WebSocket) {
     let mut rx = ctx.core.engine.pcm();
     let mut bus = ctx.core.bus.subscribe();
     let mut tick = tokio::time::interval(std::time::Duration::from_millis(500));
+    // Lamp state is only published on change, so a new page gets the current state first.
+    let hello = json!({ "type": "lights", "lamps": crate::lights::state() }).to_string();
+    if sock.send(Message::Text(hello.into())).await.is_err() { return; }
     loop {
         tokio::select! {
             ev = bus.recv() => {
@@ -235,7 +298,7 @@ async fn dots(State(ctx): State<Ctx>, axum::extract::Path(name): axum::extract::
         return forbidden();
     }
     // Newest round first; earlier rounds stay reachable under the same address.
-    let dir = std::env::var("LS_DOTS_DIR").unwrap_or_else(|_| ["docs/native-1", "docs/dots-10", "docs/dots-9", "docs/dots-8", "docs/dots-7", "docs/dots-6", "docs/dots-5", "docs/dots-4", "docs/dots-3"].into_iter().find(|d| std::path::Path::new(d).join(&name).exists()).unwrap_or("docs/dots-2").into());
+    let dir = std::env::var("LS_DOTS_DIR").unwrap_or_else(|_| ["docs/dots-11", "docs/lights-1", "docs/native-1", "docs/dots-10", "docs/dots-9", "docs/dots-8", "docs/dots-7", "docs/dots-6", "docs/dots-5", "docs/dots-4", "docs/dots-3"].into_iter().flat_map(|d| [d.to_string(), format!("../{d}")]).find(|d| std::path::Path::new(d).join(&name).exists()).unwrap_or_else(|| "docs/dots-2".into()));
     let mime = match name.rsplit('.').next() {
         Some("html") => "text/html; charset=utf-8",
         Some("js") => "text/javascript; charset=utf-8",

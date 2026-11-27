@@ -1,0 +1,45 @@
+// Board: Proof sheet (round 3, Hybrids board)
+{ // the cover's 8 x 8 colours, each reduced to the nearest of its four palette colours (as near() in the shaders)
+  const cover8 = self => { const im = coverImg(); if (self.cvk === COVER.map + im.complete) return self.cv8; self.cvk = COVER.map + im.complete; const c = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }), x = c.getContext("2d", { willReadFrequently: true });
+    if (im.complete && im.naturalWidth) x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data, inks = [PAL.k1, PAL.k2, PAL.k3, PAL.kl], nz = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
+    self.cv8 = Array.from({ length: 64 }, (_, i) => { const n = nz([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]].map(v => v / 255 + 0.03)); let b = 0, bd = -2; inks.forEach((k, j) => { const e = nz(k).reduce((s, v, q) => s + v * n[q], 0); if (e > bd) { bd = e; b = j; } }); return rgb(inks[b].map(v => Math.round(v * 255))); }); return self.cv8; };
+  const grid = (W, H, total, top = 0, bot = 0) => { let cell = Math.max(8, Math.floor(Math.sqrt(W * (H - top - bot) / total))); while (cell > 8 && Math.floor(W / cell) * Math.floor((H - top - bot) / cell) < total) cell--; const cols = Math.floor(W / cell), rows = Math.ceil(total / cols); return { cell, cols, rows, ox: Math.floor((W - cols * cell) / 2), oy: Math.floor((H - rows * cell) / 2) }; };
+  swap(DEMOS[4],
+    { name: "Spectrum frames", rule: "on or off, the cover's colours, plus white",
+      opts: [["per", "Seconds per frame", 1, 8, 0.5, 2]],
+      what: "One pixel is part of a bar in a frame, and each frame of the contact sheet is a tiny spectrum of its moment. The song is cut into short frames laid out in reading order, as before; when a frame's moment has passed, it is printed as eight bars, bass on the left, each as tall as that register was loud during the frame, in the cover's colour at that place on the sheet. So the sheet holds the whole song's sound frame by frame, and from the chair the cover's colours and the song's dynamics both show; the frame being exposed now is drawn live in white.",
+      try: ["After a song, scan the rows: verses and choruses are visible as different bar shapes.", "Seconds per frame 1 gives hundreds of small frames; 8 a few dozen readable ones.", "Press C for another cover's colours across the same sheet."],
+      spec: [["Frame", "A square cell; the grid fits all the song's frames"], ["Bars", "Eight band groups, each the maximum of its level over the frame, whole-pixel heights, one-pixel gaps"], ["Colour", "The cover at the frame's place, nearest of its four colours"], ["Change", "One dot per frame → the frame's own spectrum"]],
+      init(c) { this.c = c; this.x = c.getContext("2d"); this.base = document.createElement("canvas"); },
+      resize() { this.key = null; },
+      frame(dt, s, o) { const W = this.c.width, H = this.c.height, total = Math.ceil(s.duration / o.per), g = grid(W, H, total), key = [W, H, total, BLACK, s.name, COVER.name].join(), inks = cover8(this);
+        if (this.key !== key || s.time < this.lt - 1) { this.key = key; this.base.width = W; this.base.height = H; const b = this.base.getContext("2d"); b.fillStyle = GROUND; b.fillRect(0, 0, W, H); this.done = Math.floor(s.time / o.per); this.mx = new Float32Array(8); }
+        this.lt = s.time; const b = this.base.getContext("2d"), cur = Math.floor(s.time / o.per), bars = (ctx, i, v, ink) => { const cx = g.ox + (i % g.cols) * g.cell, cy = g.oy + Math.floor(i / g.cols) * g.cell, m = Math.max(1, Math.floor(g.cell * 0.12)), bw = Math.max(1, Math.floor((g.cell - 2 * m) / 8) - 1);
+          ctx.fillStyle = GROUND; ctx.fillRect(cx, cy, g.cell, g.cell); ctx.fillStyle = ink; for (let k = 0; k < 8; k++) { const h = Math.round(v[k] * (g.cell - 2 * m)); ctx.fillRect(cx + m + k * (bw + 1), cy + g.cell - m - h, bw, h); } };
+        for (let k = 0; k < 8; k++) this.mx[k] = Math.max(this.mx[k], band(s.bands, (k + 0.5) / 8));
+        if (cur > this.done) { const i = this.done, u = (i % g.cols + 0.5) / g.cols, w = (Math.floor(i / g.cols) + 0.5) / g.rows; bars(b, i, this.mx, inks[Math.min(7, Math.floor(w * 8)) * 8 + Math.min(7, Math.floor(u * 8))]); this.mx.fill(0); this.done = cur; }
+        this.x.drawImage(this.base, 0, 0); if (cur < total) bars(this.x, cur, this.mx, rgb(INK)); } },
+
+    { name: "Film rebate", rule: "on or off, the cover's colours, plus white",
+      opts: [["per", "Seconds per frame", 1, 8, 0.5, 2], ["pp", "Print pitch (px at 1080)", 1, 3, 1, 1]],
+      what: "One pixel is part of a frame, a sprocket hole or a printed figure on strips of film, and the contact sheet now looks like one. The frames run in strips, with sprocket holes along both edges of each strip; under every fifth frame its number is printed in the rebate, the way film stock numbers its frames, and the rebate along the top of each strip carries the track's title and artist. Each frame is still a dot of dithered light, its size the loudness of that moment and its colour the cover's colour at that place, and the frame being exposed now is outlined.",
+      try: ["Find frame 60 or 120 by its rebate number: that is a minute or two into the song at 1 s a frame.", "Seconds per frame 1 makes many long strips; 8 a few short ones.", "Up close every sprocket hole is an exact rectangle of pixels."],
+      spec: [["Strip", "A row of frames with a rebate above and below; sprocket holes every half frame, 1 × 1.6 of a print dot"], ["Numbers", "Rewind figures under every fifth frame; title · artist in Doto along the top rebate"], ["Frame", "Dot radius and dither density from that moment's loudness; colour = cover at that place"], ["Real", "Contact sheets of 35 mm film, frame numbers and rebate print"]],
+      init(c) { this.c = c; this.x = c.getContext("2d"); this.base = document.createElement("canvas"); },
+      resize() { this.key = null; },
+      frame(dt, s, o) { const W = this.c.width, H = this.c.height, PP = px1080(this.c, o.pp), total = Math.ceil(s.duration / o.per), I = trackInfo(s, this, dt), inks = cover8(this);
+        let cell = Math.floor(Math.sqrt(W * H / total) * 0.82); let gg; for (;;) { const cols = Math.floor(W * 0.96 / cell), stripH = cell + 26 * PP, rows = Math.ceil(total / cols); if (rows * stripH <= H * 0.98 || cell <= 10) { gg = { cell, cols, rows, stripH, ox: Math.floor((W - cols * cell) / 2), oy: Math.floor((H - rows * stripH) / 2) }; break; } cell--; }
+        const key = [W, H, total, BLACK, s.name, COVER.name, PP].join();
+        if (this.key !== key || s.time < this.lt - 1) { this.key = key; this.base.width = W; this.base.height = H; const b = this.base.getContext("2d"); b.fillStyle = GROUND; b.fillRect(0, 0, W, H); this.done = 0;
+          const G = new Grid(Math.ceil(W / PP), Math.ceil(H / PP)), reb = textPat(clean([I.title, I.artist].filter(Boolean).join(" · ")).slice(0, 80));
+          for (let r = 0; r < gg.rows; r++) { const y0 = gg.oy + r * gg.stripH, n = Math.min(gg.cols, total - r * gg.cols);
+            b.fillStyle = rgb(INK, 0.5); for (let x = gg.ox; x < gg.ox + n * gg.cell; x += Math.max(4, gg.cell >> 1)) { b.fillRect(x, y0 + 3 * PP, 2 * PP, 3 * PP); b.fillRect(x, y0 + 23 * PP + gg.cell - 6 * PP, 2 * PP, 3 * PP); }
+            G.put(reb, Math.round(gg.ox / PP), Math.round((y0 + 7 * PP) / PP) - 2, 1);
+            for (let i = 0; i < n; i++) { const k = r * gg.cols + i; if ((k + 1) % 5 === 0) { const p = figPat(String(k + 1)); G.put(p, Math.round((gg.ox + i * gg.cell + gg.cell / 2) / PP - p.w / 2), Math.round((y0 + 17 * PP + gg.cell) / PP), 1); } } }
+          b.fillStyle = rgb(INK, 0.7); for (let k = 0; k < G.a.length; k++) if (G.a[k] === 2) b.fillRect((k % G.c) * PP, Math.floor(k / G.c) * PP, PP, PP); }
+        this.lt = s.time; const b = this.base.getContext("2d"), cur = Math.min(total, Math.floor(s.time / o.per)), at = i => [gg.ox + (i % gg.cols) * gg.cell, gg.oy + Math.floor(i / gg.cols) * gg.stripH + 13 * PP];
+        const dotF = (ctx, i, l, ink) => { const [x0, y0] = at(i), c = gg.cell, R = (0.22 + 0.75 * l) * c / 2; ctx.fillStyle = GROUND; ctx.fillRect(x0, y0, c, c); ctx.fillStyle = ink;
+          for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) { const dx = x + 0.5 - c / 2, dy = y + 0.5 - c / 2; if (dx * dx + dy * dy < R * R && bayer(x0 + x, y0 + y) < 0.3 + 0.7 * l) ctx.fillRect(x0 + x, y0 + y, 1, 1); } };
+        while (this.done < cur) { const i = this.done, u = (i % gg.cols + 0.5) / gg.cols, w = (Math.floor(i / gg.cols) + 0.5) / gg.rows; dotF(b, i, s.loud((i + 0.5) * o.per), inks[Math.min(7, Math.floor(w * 8)) * 8 + Math.min(7, Math.floor(u * 8))]); this.done++; }
+        this.x.drawImage(this.base, 0, 0); if (cur < total) { const [x0, y0] = at(cur); dotF(this.x, cur, Math.min(1, s.level * 1.3), rgb(INK)); this.x.fillStyle = rgb(INK, 0.6); this.x.fillRect(x0, y0, gg.cell, 1); this.x.fillRect(x0, y0 + gg.cell - 1, gg.cell, 1); this.x.fillRect(x0, y0, 1, gg.cell); this.x.fillRect(x0 + gg.cell - 1, y0, 1, gg.cell); } } });
+}

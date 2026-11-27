@@ -2,7 +2,7 @@
 
 A full-screen hi-fi display for the 50" TCL mini-LED TV: a top-down record-player instrument driven by whatever the PC plays. Tauri 2 app, Rust engine plus a WebView2 face. The specification is [PLAN.md](PLAN.md); [CLAUDE.md](CLAUDE.md) says how the work is done. The style references are in [references/](references/).
 
-**Status:** Phase 0 (skeleton and tuning system) is done: every check passed on the PC. See [docs/phase-0.md](docs/phase-0.md). Next is Phase 1 (instrument renderer, Cover and Sleeve).
+**Status:** Beta 0.3.0 (27 November 2026): Station shows the Lathe, the Instrument kept on 26 November, from its reader folder (`readers/lathe`), driven by the engine's shared signals, with the evening kept on disk; every milestone check passes on the TV at 4K (120 fps). See [docs/milestone-instrument.md](docs/milestone-instrument.md).
 
 ## Layout
 
@@ -42,7 +42,7 @@ npm run tauri build      # release: src-tauri\target\release\listening-station.e
 
 Before the first run: in Spotify, turn volume normalisation off and set the volume to 100 %. Set the Windows output device to 44.1 kHz / 24-bit. On the TV, use game mode with motion smoothing off.
 
-The release build registers itself to start with Windows (per-user Run key, no prompt) and opens borderless full screen on the largest monitor. `system.monitor` and `system.autostart` change that. A dev build never registers itself.
+The release build starts on demand; with `system.autostart` on it registers itself to start with Windows (per-user Run key, no prompt). It opens borderless full screen on the largest monitor. `system.monitor` and `system.autostart` change that. A dev build never registers itself.
 
 ## Tuning
 

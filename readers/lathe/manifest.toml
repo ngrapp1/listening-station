@@ -1,0 +1,13 @@
+# The Lathe: the Instrument as a lathe (docs/milestone-instrument.md; kept 26 November 2026, docs/dots-11/verdicts.md).
+# Reader contract: docs/reader-contract.md.
+id = "lathe"
+name = "Lathe"
+kind = "device"                      # "medium" (a real carrier: record, tape) or "device" (invented)
+entry = "index.html"                 # built from docs/dots-11 (python docs/dots-11/build.py); opened with ?face
+signals = ["bands", "slow", "level", "chroma", "time", "duration", "playing", "key", "chord", "bpm"]
+metadata = ["title", "artist", "album", "artwork"]
+state = ["evening"]                  # engine-kept state it reads across tracks (/api/evening)
+modes = ["now playing"]              # step 5 adds the evening view (Evening rings)
+controls = { K = "cover colours on or off", G = "inner ring: spiral, renewing ring, off", I = "label: names, nothing, everything", B = "true black or the dark grey ground", P = "Station's settings over the face", H = "readout" }
+lights = ["lit"]
+budget = { fps_min = 60, fps_target = 120, frame_ms_p99 = 16.7 }

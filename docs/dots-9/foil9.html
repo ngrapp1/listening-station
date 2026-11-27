@@ -1,0 +1,946 @@
+<meta charset="utf-8">
+<title>Foil label Round 9</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: the board header and three control rows (study, speed, music), one 16:9 stage drawn at the screen's own
+   device pixels with a loupe and a pixel readout, the study's settings, then what / try / numbers, then verdicts. */
+:root {
+  --bg: #e9ecf2; --panel: #f6f7fa; --ink: #171b26; --muted: #5a6175; --line: #cfd4df; --accent: #c8670a; --ok: #1f8a4c;
+  --display: "Space Grotesk", "Segoe UI", sans-serif; --body: Inter, "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #12141b; --panel: #1a1d27; --ink: #e8eaf1; --muted: #9aa1b5; --line: #2c3140; --accent: #f0962e; --ok: #5fd08a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #12141b; --panel: #1a1d27; --ink: #e8eaf1; --muted: #9aa1b5; --line: #2c3140; --accent: #f0962e; --ok: #5fd08a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 1.5rem 3rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+h1 { font: 600 1.7rem/1.2 var(--display); margin: 0 0 0.4rem; text-wrap: balance; }
+h2 { font: 600 0.8rem/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6rem; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.25rem; }
+button, .file { font: 500 0.875rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.7rem; cursor: pointer; display: inline-flex; gap: 0.5rem; align-items: center; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:focus-visible, input:focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+kbd { font: 0.75rem var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.3rem; }
+.track { font: 0.8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+#stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; max-width: 100%; }
+#stage:fullscreen { border-radius: 0; aspect-ratio: auto; }
+#stage canvas.main { display: block; }
+#stage.drop { outline: 3px dashed var(--accent); outline-offset: -6px; }
+#loupe { position: absolute; right: 0.6rem; top: 0.6rem; border: 1px solid rgba(255,255,255,0.35); border-radius: 4px; image-rendering: pixelated; background: #000; }
+.ro { position: absolute; left: 0.6rem; bottom: 0.6rem; font: 0.72rem var(--mono); background: rgba(10, 12, 18, 0.78); color: #f1f3f8; padding: 0.25rem 0.5rem; border-radius: 4px; max-width: calc(100% - 1.2rem); }
+.ro .good { color: #5fd08a; } .ro .bad { color: #f0962e; }
+.ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.ctl label { display: inline-flex; gap: 0.5rem; align-items: center; }
+.ctl input[type=range] { width: 9rem; accent-color: var(--accent); }
+.ctl output { font: 0.8rem var(--mono); color: var(--ink); min-width: 2.5rem; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols > section { min-width: 0; }
+ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+td { border-top: 1px solid var(--line); padding: 0.45rem 0.6rem 0.45rem 0; vertical-align: top; }
+td:first-child { font-weight: 600; width: 40%; }
+.callout { border-left: 3px solid var(--accent); padding: 0.6rem 0.9rem; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 85ch; font-size: 0.9rem; }
+.chip { font: 0.75rem var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.6rem; color: var(--ink); }
+.nav { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.85rem; margin-bottom: 0.6rem; }
+a { color: var(--accent); }
+#stage.fs .ro, #stage.fs #loupe { display: none; }
+.verdicts { display: flex; flex-direction: column; gap: 0.5rem; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; background: var(--panel); }
+.verdict strong { min-width: 12rem; }
+.verdict textarea { flex: 1 1 16rem; min-width: 0; font: 0.875rem var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.6rem; min-height: 2.4rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <nav class="nav" aria-label="Boards in this round"><a href="https://claude.ai/artifact/WyezP3VrUjPQvwAdpPto2G" data-b="map9" target="_blank" rel="noopener">Annotated map</a> · <a href="https://claude.ai/artifact/Pkszoe3922Q7j3wM9wV86j" data-b="terrain9" target="_blank" rel="noopener">Spectrogram terrain</a> · <a href="https://claude.ai/artifact/Ei1SXpWtm8gG1CRMc8CgjP" data-b="timbre9" target="_blank" rel="noopener">Timbre dye</a> · <a href="https://claude.ai/artifact/CxyEfLWMMkkTf3CKromqM3" data-b="minutedye9" target="_blank" rel="noopener">Minute dye</a> · <a href="https://claude.ai/artifact/NsvEA2mWTGLPpKRGENCoSP" data-b="proof9" target="_blank" rel="noopener">Proof sheet</a> · <a href="https://claude.ai/artifact/2fUcbbyX3WBzHuqn6LEH6g" data-b="musicbox9" target="_blank" rel="noopener">Music box disc</a> · <a href="https://claude.ai/artifact/AWox1G3ok1r8TGPhRQeHYh" data-b="chords9" target="_blank" rel="noopener">Chord chart rim</a> · <a href="https://claude.ai/artifact/9AjtKp2zgq158AeTtvecfS" data-b="canon9" target="_blank" rel="noopener">Canon</a> · <b>Foil label</b> · <a href="https://claude.ai/artifact/CegJ9pxWJHbSkbgYXF9bMR" data-b="watch9" target="_blank" rel="noopener">Watch dial</a></nav>
+    <h1>Foil label, round 9</h1>
+    <p class="muted">Variant 1 is the version you kept in round 7. Variants 2 and 3 refine it further: layout, the job of each pixel, response to particular frequencies, and how the information is set.</p>
+  </header>
+  <div class="callout">Judge on the TV: <b>F</b> for full screen (the readout and loupe then hide; <b>H</b> brings them back). <b>B</b> switches true black: on, every unlit pixel is exactly 0,0,0; off, the ground is the dark grey of round 1. <b>M</b> measures the picture and reports the share of pixels that are fully off. <b>Live from Windows</b> drives the studies with whatever this PC is playing; it needs Station running and the board opened from Station (see the track line if it cannot connect). Browser zoom must be 100 % for one dot to be one device pixel.</div>
+  <div class="bar"><span id="vars" class="bar" role="group" aria-label="Study"></span></div>
+  <div class="bar">
+    <span id="spd" class="bar" role="group" aria-label="Speed"><button data-s="1">1×</button><button data-s="0.5">0.5×</button><button data-s="0.2">0.2×</button><button id="replay"><kbd>0</kbd>Replay</button></span>
+    <span class="sep"></span>
+    <button id="play"><kbd>Space</kbd><span>Pause</span></button>
+    <label class="file"><input id="fileIn" type="file" accept="audio/*">Load a song…</label>
+    <button id="liveBtn">Live from Windows</button>
+    <button id="gen">Generated track</button>
+    <button id="full"><kbd>F</kbd>Full screen</button>
+    <button id="loupeBtn" aria-pressed="true"><kbd>Z</kbd>Loupe</button>
+    <button id="blackBtn" aria-pressed="true"><kbd>B</kbd>True black</button>
+    <button id="colBtn"><kbd>C</kbd><span>Colour</span></button><span id="sw" class="bar" aria-label="The cover's colours"></span>
+    <button id="measBtn"><kbd>M</kbd>Measure</button>
+    <span class="track" id="track"></span>
+  </div>
+  <div id="stage"><canvas id="loupe"></canvas><div class="ro" id="ro"></div></div>
+  <div class="bar"><span class="chip" id="rule"></span><span class="track" id="meas"></span></div>
+  <div class="ctl" id="ctl"></div>
+  <div class="cols">
+    <section><h2>What it is</h2><p id="what"></p></section>
+    <section><h2>What to try</h2><ul id="try"></ul></section>
+    <section><h2>The numbers</h2><table id="spec"></table></section>
+  </div>
+  <section><h2>Your verdicts</h2><div class="verdicts" id="verdicts"></div></section>
+</div>
+
+<script>
+const BOARD = "foil9";
+const GLY = {"0": "01110100011001110101110011000101110", "1": "00100011000010000100001000010001110", "2": "01110100010000100010001000100011111", "3": "11111000100010000010000011000101110", "4": "00010001100101010010111110001000010", "5": "11111100001111000001000011000101110", "6": "00110010001000011110100011000101110", "7": "11111000010001000100010000100001000", "8": "01110100011000101110100011000101110", "9": "01110100011000101111000010001001100", "/": "00001000100001000100010000100010000", "\u00d7": "00000100010101000100010101000100000", "-": "00000000000000011111000000000000000", "+": "00000001000010011111001000010000000", "<": "00010001000100010000010000010000010", ">": "01000001000001000001000100010001000", ":": "0010100", ".": "0000001", " ": "0000000"};
+// The music every dot demo reads. Two sources behind one shape:
+//   generated: a made-up 3:30 song (intro, verses, choruses, break, outro; four chords, kick, hats, stereo field)
+//   file: any audio file dropped on the board, played through Web Audio and analysed live; its whole-song
+//         loudness is computed once from the decoded samples (for the spiral).
+// sig.update(dt) -> fills sig.bands (64 log bands 40 Hz-16 kHz, 0..1), sig.slow (same, smoothed 0.6 s),
+// sig.level (0..1), sig.L / sig.R (1024 samples), sig.time, sig.duration; sig.loud(t) -> 0..1 at song time t.
+const NB = 64, FMIN = 40, FMAX = 16000;
+const bandHz = i => FMIN * Math.pow(FMAX / FMIN, (i + 0.5) / NB);
+function makeSignal() {
+  const sig = { bands: new Float32Array(NB), slow: new Float32Array(NB), level: 0, slowLevel: 0, L: new Float32Array(1024), R: new Float32Array(1024),
+                time: 0, duration: 210, speed: 1, source: "generated", name: "Generated track", env: null, playing: true };
+  // ---- generated song ----
+  const CH = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [164.8, 207.7, 246.9]];   // A, G, F, E
+  const section = t => {                                       // loudness of the song's structure at time t
+    const s = [[0, .25], [16, .55], [48, .85], [72, .55], [104, .9], [128, .3], [144, .95], [184, .6], [200, .15], [210, 0]];
+    for (let i = 0; i < s.length - 1; i++) if (t < s[i + 1][0]) { const f = (t - s[i][0]) / (s[i + 1][0] - s[i][0]); return s[i][1] + (s[i + 1][1] - s[i][1]) * Math.min(1, f * 4); }
+    return 0;
+  };
+  function genFrame(t) {
+    const amp = section(t), chord = CH[Math.floor(t / 8) % 4], beat = (t * 2) % 1, kick = amp > .4 ? Math.exp(-beat * 9) : 0;
+    const hat = amp > .5 ? Math.exp(-((t * 4 + .5) % 1) * 14) : 0;
+    for (let i = 0; i < NB; i++) {
+      const f = bandHz(i), lf = Math.log2(f); let v = 0.04 + 0.02 * Math.sin(i * 1.7 + t * .3);
+      for (const n of chord) for (let h = 1; h <= 4; h++) { const d = lf - Math.log2(n * h); v += amp * Math.exp(-d * d * 60) / h; }
+      v += kick * Math.exp(-Math.pow((lf - Math.log2(55)) / .5, 2)) * .9 + hat * Math.exp(-Math.pow((lf - Math.log2(9000)) / .8, 2)) * .5;
+      sig.bands[i] = Math.min(1, v);
+    }
+    sig.level = Math.min(1, amp * (.75 + .25 * kick));
+    const w = 0.35 * amp + 0.05, ph = t * .21;                 // stereo: the chord with drifting phase between channels
+    for (let k = 0; k < 1024; k++) {
+      const s = k / 48000; let l = 0, r = 0;
+      chord.forEach((n, j) => { l += Math.sin(2 * Math.PI * n * (s + t)) / 3; r += Math.sin(2 * Math.PI * n * (s + t) + ph * (j + 1) + j) / 3; });
+      const kk = kick * Math.sin(2 * Math.PI * 55 * s) * .6;
+      sig.L[k] = w * l + kk * .5; sig.R[k] = w * r + kk * .5;
+    }
+  }
+  // ---- file ----
+  let ctx, an, aL, aR, buf, src, startAt = 0, offset = 0, fd;
+  sig.load = async file => {
+    ctx = ctx || new AudioContext();
+    buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6;
+    const sp = ctx.createChannelSplitter(2); aL = ctx.createAnalyser(); aR = ctx.createAnalyser(); aL.fftSize = aR.fftSize = 1024;
+    sp.connect(aL, 0); sp.connect(aR, 1); an.connect(ctx.destination); an.connect(sp);
+    fd = new Float32Array(an.frequencyBinCount);
+    const ch = [0, Math.min(1, buf.numberOfChannels - 1)].map(c => buf.getChannelData(c)), hop = Math.round(buf.sampleRate / 20), env = [];
+    for (let i = 0; i < ch[0].length; i += hop) { let s = 0; for (let j = i; j < Math.min(i + hop, ch[0].length); j++) s += ch[0][j] * ch[0][j] + ch[1][j] * ch[1][j]; env.push(Math.sqrt(s / hop / 2)); }
+    const pk = Math.max(...env.map(v => v || 0)) || 1;
+    sig.env = env.map(v => Math.pow(v / pk, 0.6)); sig.duration = buf.duration; sig.source = "file"; sig.name = file.name; sig.meta = { title: file.name.replace(/\.[A-Za-z0-9]{2,4}$/, ""), artist: "", album: "", app: "File", device: "", rate: buf.sampleRate, bits: 0 };
+    offset = 0; sig.time = 0; play();
+  };
+  function play() { if (!buf) return; stop(); src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = sig.speed; src.connect(an); src.start(0, offset); startAt = ctx.currentTime; sig.playing = true; ctx.resume(); }
+  function stop() { if (src) { try { src.stop(); } catch (e) {} offset = Math.min(buf.duration, offset + (ctx.currentTime - startAt) * src.playbackRate.value); src = null; } sig.playing = false; }
+  sig.toggle = () => { if (sig.source !== "file") { sig.playing = !sig.playing; return; } sig.playing ? stop() : play(); };
+  sig.restart = () => { sig.time = 0; if (sig.source === "file") { stop(); offset = 0; play(); } };
+  sig.setSpeed = s => { sig.speed = s; if (src) { stop(); play(); } };
+  sig.useGenerated = () => { if (src) stop(); buf = null; sig.source = "generated"; sig.name = "Generated track"; sig.meta = { title: "Generated track", artist: "Listening Station", album: "Test signal", app: "Station", device: "", rate: 0, bits: 0 }; sig.env = null; sig.duration = 210; sig.time = 0; sig.playing = true; };
+  sig.loud = t => sig.env ? (sig.env[Math.min(sig.env.length - 1, Math.max(0, Math.floor(t * 20)))] || 0) : Math.min(1, section(t) * (0.85 + 0.15 * Math.sin(t * 3.1) * Math.sin(t * .7)));
+  sig.update = dt => {
+    if (sig.source === "file") {
+      if (sig.playing && src) sig.time = Math.min(buf.duration, offset + (ctx.currentTime - startAt) * src.playbackRate.value);
+      an.getFloatFrequencyData(fd); aL.getFloatTimeDomainData(sig.L); aR.getFloatTimeDomainData(sig.R);
+      const hz = ctx.sampleRate / an.fftSize; let lev = 0;
+      for (let i = 0; i < NB; i++) {
+        const a = Math.max(1, Math.floor(FMIN * Math.pow(FMAX / FMIN, i / NB) / hz)), b = Math.max(a + 1, Math.ceil(FMIN * Math.pow(FMAX / FMIN, (i + 1) / NB) / hz));
+        let m = -200; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]);
+        sig.bands[i] = Math.max(0, Math.min(1, (m + 85) / 65)); lev += sig.bands[i];
+      }
+      sig.level = sig.playing ? Math.min(1, lev / NB * 1.6) : 0;
+    } else {
+      if (sig.playing) sig.time = (sig.time + dt * sig.speed) % sig.duration;
+      genFrame(sig.time);
+    }
+    const k = 1 - Math.exp(-dt / 0.6);                         // the slow time scale of PLAN.md §3.1
+    for (let i = 0; i < NB; i++) sig.slow[i] += (sig.bands[i] - sig.slow[i]) * k;
+    sig.slowLevel += (sig.level - sig.slowLevel) * k;
+  };
+  // ---- live: whatever Windows is playing, from Station's /pcm stream (interleaved stereo f32 blocks) ----
+  // The song clock runs on the samples received, anchored to the position Windows reports, so every sample a
+  // study asks for has arrived. ponytail: sample counter is a 32-bit index, good for 12 hours; reconnect after.
+  const RING = 1 << 21, FN = 4096, ring = new Float32Array(RING), ringL = new Float32Array(4096), ringR = new Float32Array(4096), fre = new Float32Array(FN), fim = new Float32Array(FN);
+  const hann = Float32Array.from({ length: FN }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / FN));
+  let ws = null, wr = 0, wr0 = 0, t0 = 0, liveRate = 48000, media = null, liveEnv = [], track = "", lastSound = 0, device = "", bits = 0;
+  function fft(re, im) { const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wc = Math.cos(ang), wsn = Math.sin(ang);
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const t = cr * wc - ci * wsn; ci = cr * wsn + ci * wc; cr = t; } } } }
+  const closeLive = () => { if (ws) { ws.onclose = null; ws.onerror = null; ws.close(); ws = null; } };
+  sig.live = (url = (location.port === "47800" ? "ws://" + location.host : "ws://127.0.0.1:47800") + "/pcm") => new Promise((res, rej) => {
+    closeLive(); let sock; try { sock = new WebSocket(url); } catch (e) { return rej(e); }
+    ws = sock; sock.binaryType = "arraybuffer";
+    sock.onopen = () => { if (src) stop(); buf = null; sig.source = "live"; sig.name = "Live"; sig.env = null; sig.playing = true; sig.time = 0; sig.duration = 240; wr = 0; wr0 = 0; t0 = 0; liveEnv = []; track = ""; media = null; lastSound = 0;
+      fetch(url.replace(/^ws/, "http").replace("/pcm", "/api/state")).then(r => r.json()).then(d => { device = d.engine.format.device || ""; bits = d.engine.format.device_bits || 0; }).catch(() => {}); res(); };
+    sock.onerror = () => rej(new Error("Station is not reachable"));
+    sock.onclose = () => { if (sig.source === "live") { sig.name = "Live: the connection to Station was lost"; sig.playing = false; } };
+    sock.onmessage = e => {
+      if (typeof e.data === "string") { media = JSON.parse(e.data); liveRate = media.rate || liveRate; return; }
+      const f = new Float32Array(e.data);
+      for (let i = 0; i + 1 < f.length; i += 2) { ring[wr & (RING - 1)] = (f[i] + f[i + 1]) * 0.5; ringL[wr & 4095] = f[i]; ringR[wr & 4095] = f[i + 1]; wr++; }
+    };
+  });
+  function liveUpdate(dt) {
+    // The picture follows the sound that arrives, never the player's play/pause flag alone: Windows can report
+    // another app's paused session while music is playing.
+    let pk = 0; for (let i = 0; i < 1024; i++) { const k = (wr - 1024 + i) & 4095; sig.L[i] = ringL[k]; sig.R[i] = ringR[k]; pk = Math.max(pk, Math.abs(ringL[k]), Math.abs(ringR[k])); }
+    if (pk > 0.0005) lastSound = performance.now();
+    const active = performance.now() - lastSound < 1500;
+    const m = media || {}, known = !!m.available, playing = known ? (!!m.playing || active) : true, timed = known && m.duration_s > 1;
+    const nm = known ? ((m.artist ? m.artist + " - " : "") + (m.title || m.app || "Windows audio")) : "Windows audio";
+    if (nm !== track) { track = nm; liveEnv = []; t0 = timed ? m.position_s : 0; wr0 = wr; }
+    else if (timed && m.playing && Math.abs(t0 + (wr - wr0) / liveRate - m.position_s) > 1.5) { t0 = m.position_s; wr0 = wr; }   // a seek
+    if (!playing) { t0 = sig.time; wr0 = wr; }                 // paused and silent: hold the clock
+    sig.playing = playing; sig.name = "Live · " + nm; sig.duration = timed ? m.duration_s : 240;
+    sig.meta = { title: m.title || (known ? m.app : "") || "Windows audio", artist: m.artist || "", album: m.album || "", app: m.app || "", device, rate: liveRate, bits };
+    sig.note = active ? "sound arriving, peak " + (20 * Math.log10(pk + 1e-9)).toFixed(0) + " dB" : !wr ? "waiting for Station" :
+      "NO SOUND is arriving from " + (device || "the default Windows output") + (known && !m.playing ? " (" + (m.app || "the player") + " is paused)" : ": is the music playing on a different output device?");
+    const t = t0 + (wr - wr0) / liveRate; sig.time = timed ? Math.min(t, sig.duration) : t % 240;
+    for (let i = 0; i < FN; i++) { const k = wr - FN + i; fre[i] = k >= 0 ? ring[k & (RING - 1)] * hann[i] : 0; fim[i] = 0; }
+    fft(fre, fim);
+    const hz = liveRate / FN; let lev = 0;
+    for (let i = 0; i < NB; i++) { const a = Math.max(1, Math.floor(FMIN * Math.pow(FMAX / FMIN, i / NB) / hz)), b = Math.max(a + 1, Math.ceil(FMIN * Math.pow(FMAX / FMIN, (i + 1) / NB) / hz)); let mx = 0;
+      for (let k = a; k < b && k < FN / 2; k++) { const p = fre[k] * fre[k] + fim[k] * fim[k]; if (p > mx) mx = p; }
+      const v = Math.max(0, Math.min(1, (10 * Math.log10(mx / (FN * FN / 4) + 1e-12) + 85) / 65)); sig.bands[i] += (v - sig.bands[i]) * 0.5; lev += sig.bands[i]; }
+    sig.level = Math.min(1, lev / NB * 1.6);
+    const e = Math.floor(sig.time * 20); liveEnv[e] = Math.max(liveEnv[e] || 0, sig.level); sig.envRev = Math.floor(performance.now() / 1000);
+    const k = 1 - Math.exp(-dt / 0.6); for (let i = 0; i < NB; i++) sig.slow[i] += (sig.bands[i] - sig.slow[i]) * k; sig.slowLevel += (sig.level - sig.slowLevel) * k;
+  }
+  const loud0 = sig.loud, tg0 = sig.toggle, ug0 = sig.useGenerated, ld0 = sig.load;
+  sig.loud = t => sig.source === "live" ? (liveEnv[Math.floor(t * 20)] || 0) : loud0(t);
+  sig.toggle = () => { if (sig.source !== "live") tg0(); };
+  sig.useGenerated = () => { closeLive(); ug0(); };
+  sig.load = f => { closeLive(); return ld0(f); };
+  // ---- additions for round 2: single samples, chroma, onset flux ----
+  let cBuf = null, cA = null, cB = null;
+  sig.rate = () => sig.source === "live" ? liveRate : buf ? buf.sampleRate : 48000;
+  sig.at = n => {                                              // one mono sample by index (the file's own samples, or the generated song at 48 kHz)
+    if (sig.source === "live") { const k = Math.min(wr - 1, wr0 + n - Math.floor(t0 * liveRate)); return k >= 0 && k > wr - RING ? ring[k & (RING - 1)] : 0; }
+    if (buf) { if (cBuf !== buf) { cBuf = buf; cA = buf.getChannelData(0); cB = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1)); } return n >= 0 && n < cA.length ? (cA[n] + cB[n]) * 0.5 : 0; }
+    const t = n / 48000, amp = section(t), ch = CH[Math.floor(t / 8) % 4], beat = (t * 2) % 1;
+    let v = Math.sin(6.2831853 * ch[0] * t) + Math.sin(6.2831853 * ch[1] * t) + Math.sin(6.2831853 * ch[2] * t), h = Math.imul(n, 0x9E3779B1) >>> 0; h ^= h >>> 15;
+    return amp * (0.28 * v / 3 + (amp > .4 ? Math.exp(-beat * 9) * Math.sin(6.2831853 * 55 * t) * 0.45 : 0)) + (amp > .5 ? ((h & 1023) / 1023 - 0.5) * 0.04 * Math.exp(-((t * 4 + .5) % 1) * 14) : 0);
+  };
+  sig.chroma = new Float32Array(12); sig.key = 0; sig.flux = 0; sig.corr = 0;
+  const cAcc = new Float32Array(12); let pLev = 0; const upd0 = sig.update;
+  sig.update = dt => {
+    if (sig.source === "live") liveUpdate(dt); else upd0(dt);
+    const c = new Float32Array(12); let mx = 1e-6;
+    for (let i = 0; i < NB; i++) { const f = bandHz(i); if (f < 80 || f > 4000) continue; const pc = ((Math.round(12 * Math.log2(f / 261.63)) % 12) + 12) % 12; c[pc] += sig.slow[i] * sig.slow[i]; }
+    for (let k = 0; k < 12; k++) mx = Math.max(mx, c[k]);
+    let best = 0; for (let k = 0; k < 12; k++) { sig.chroma[k] = c[k] / mx; cAcc[k] += sig.chroma[k] * dt; if (cAcc[k] > cAcc[best]) best = k; }
+    sig.key = best;
+    const kf = 1 - Math.exp(-dt / 0.25); sig.flux += (Math.min(1, Math.max(0, sig.level - pLev) * 6) - sig.flux) * kf; pLev = sig.level;
+    let lr = 0, ll = 0, rr = 0; for (let k = 0; k < 1024; k++) { lr += sig.L[k] * sig.R[k]; ll += sig.L[k] * sig.L[k]; rr += sig.R[k] * sig.R[k]; }
+    sig.corr += ((ll * rr > 1e-12 ? lr / Math.sqrt(ll * rr) : 0) - sig.corr) * kf;
+  };
+  return sig;
+}
+
+// Shared by every pixel study: the true-black switch, inks, pixel fonts, and fx(), a small engine for studies drawn
+// by a pixel shader (optionally with a state buffer that feeds back, for systems that grow or scroll).
+// A study is { name, rule, init(canvas), frame(dt, sig, opts), resize?(), status?(), opts, what, try, spec }.
+
+// ---- true black: with it on, every unlit pixel is exactly 0,0,0 and ghost dots are not drawn ----
+let BLACK = true, GR = [0, 0, 0], GROUND = "#000000", GHOST = 0;
+function setBlack(v) { BLACK = v; GR = v ? [0, 0, 0] : [11, 12, 15]; GROUND = v ? "#000000" : "#0b0c0f"; GHOST = v ? 0 : 1; }
+const INK = [236, 232, 222], AMBER = [255, 158, 72], TEAL = [127, 245, 230], RED = [232, 64, 48];
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const B8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+            3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+const bayer = (x, y) => (B8[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
+const band = (arr, f) => { const x = Math.max(0, Math.min(arr.length - 1.001, f * (arr.length - 1))), i = Math.floor(x); return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
+const mmss = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+// ---- figures 4 x 7 (the Rewind dot figures) and a 3 x 5 micro face for text ----
+const FONT = { "0": "6999996", "1": "2622227", "2": "691248F", "3": "E11611E", "4": "1359F11", "5": "F8E1196", "6": "688E996", "7": "F112444", "8": "6996996", "9": "6997116", ":": "0220220", " ": "0000000" };
+const glyph = (ch, r, c) => (parseInt((FONT[ch] || FONT[" "])[r], 16) & (8 >> c)) !== 0;
+const figBits = ch => { let v = 0; for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) if (glyph(ch, r, c)) v |= 1 << (27 - (r * 4 + c)); return v; };
+const figCodes = txt => new Int32Array([...txt.padStart(4, " ").slice(-4)].map(figBits));
+const F3 = { A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110", E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101",
+  I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111", M: "101111111101101", N: "110101101101101", O: "010101101101010", P: "110101110100100",
+  Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010", U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101",
+  Y: "101101010010010", Z: "111001010100111", "0": "111101101101111", "1": "010110010010111", "2": "110001010100111", "3": "110001010001110", "4": "101101111001001",
+  "5": "111100110001110", "6": "011100110101010", "7": "111001010010010", "8": "010101010101010", "9": "010101011001110", " ": "000000000000000", ":": "000010000010000",
+  ".": "000000000000010", "-": "000000111000000", "/": "001001010100100", "#": "101111101111101", "+": "000010111010000", "%": "101001010100101" };
+const f3 = ch => parseInt(F3[ch] || F3[" "], 2);                 // 15 bits, row by row, top-left first
+const f3Codes = (txt, n) => { const a = new Int32Array(n); for (let i = 0; i < n; i++) a[i] = f3(txt[i % txt.length]); return a; };
+const clean = s => (s || "").toUpperCase().replace(/\.[A-Z0-9]{2,4}$/, "").replace(/[^A-Z0-9 :.\-\/#+%]/g, " ").replace(/\s+/g, " ").trim() || "UNTITLED";
+// text in the 3 x 5 face on a 2D canvas, each font pixel s x s device pixels; returns the width drawn
+function text3(x, txt, x0, y0, s, col) { x.fillStyle = col; let cx = x0; for (const ch of txt) { const b = f3(ch); for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (b >> (14 - (r * 3 + c)) & 1) x.fillRect(cx + c * s, y0 + r * s, s, s); cx += 4 * s; } return cx - x0; }
+function drawFig(x, txt, x0, y0, p, col) {
+  [...txt].forEach((ch, i) => { for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) { const on = glyph(ch, r, c); if (!on && !GHOST) continue; x.fillStyle = on ? rgb(col) : rgb(col, 0.08); x.fillRect(x0 + (i * 5 + c) * p, y0 + r * p, Math.max(1, p - 1), Math.max(1, p - 1)); } });
+}
+
+// ---- shader studies ----
+const PRELUDE = `#version 300 es
+precision highp float; precision highp int;
+uniform vec2 res, sres, imgres; uniform float time, dur, level, slow, flux, tick, black, init; uniform vec3 gnd;
+uniform sampler2D spec, wave, song, prev, img;
+out vec4 o;
+#define G ivec2(gl_FragCoord.xy)
+#define PX ivec2(int(gl_FragCoord.x), int(res.y) - 1 - int(gl_FragCoord.y))
+const vec3 INK = vec3(236.0, 232.0, 222.0) / 255.0, AMBER = vec3(255.0, 158.0, 72.0) / 255.0, TEAL = vec3(127.0, 245.0, 230.0) / 255.0, RED = vec3(232.0, 64.0, 48.0) / 255.0;
+float bayer(ivec2 p) { int v = 0; for (int i = 0; i < 3; i++) { int x = (p.x >> i) & 1, y = (p.y >> i) & 1; v |= (((x ^ y) << 1) | y) << (2 * (2 - i)); } return (float(v) + 0.5) / 64.0; }
+float hash(ivec2 p) { uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return float((h ^ (h >> 16)) & 0xffffu) / 65536.0; }
+float band(float f) { return texture(spec, vec2(f, 0.25)).r; }      // one of 64 bands, 40 Hz - 16 kHz, now
+float sband(float f) { return texture(spec, vec2(f, 0.75)).r; }     // the same, smoothed over 0.6 s
+vec2 wav(int i) { return texelFetch(wave, ivec2(clamp(i, 0, 1023), 0), 0).rg; }
+float loud(float u) { return texture(song, vec2(u, 0.5)).r; }       // the whole song's loudness, u = 0..1
+vec4 old(ivec2 d) { ivec2 S = ivec2(sres); return texelFetch(prev, (G + d + S) % S, 0); }   // the state one step ago, wrapping at the edges
+vec3 pic(ivec2 p) { float s = min(res.x / imgres.x, res.y / imgres.y); vec2 uv = (vec2(p) + 0.5 - (res - imgres * s) * 0.5) / (imgres * s);
+  return (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? vec3(0.0) : texture(img, uv).rgb; }
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+`;
+const FIG = `uniform int figs[4];
+bool fig(ivec2 p, ivec2 org, int C) { ivec2 q = p - org; if (q.x < 0 || q.y < 0) return false; ivec2 b = q / C; if (b.x >= 19 || b.y >= 7) return false;
+  int ch = b.x / 5, c = b.x - ch * 5; if (c > 3) return false; return ((figs[ch] >> (27 - (b.y * 4 + c))) & 1) == 1; }
+int figC() { return int(floor(min(res.x * 0.8 / 19.0, res.y * 0.6 / 7.0))); }
+ivec2 figO(int C) { return ivec2((res - vec2(19.0, 7.0) * float(C)) * 0.5); }
+`;
+// A WebGL 2 context, or an error that says why the browser refused one (its own reason, when it gives it).
+function getGL(canvas) {
+  let why = ""; canvas.addEventListener("webglcontextcreationerror", e => { why = e.statusMessage || ""; }, { once: true });
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) throw new Error("this browser refused to give the page WebGL 2, which this study is drawn with" + (why ? " (the browser says: " + why + ")" : "") + ". Restarting the browser usually clears it; otherwise open the board in Edge or Chrome");
+  return gl;
+}
+function fx(canvas, def) {
+  const gl = getGL(canvas);
+  if (def.float && !gl.getExtension("EXT_color_buffer_float")) throw new Error("This graphics card cannot render to float textures");
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const vs = sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(c * 4.0 - 1.0, 0, 1); }");
+  const mk = src => { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, PRELUDE + src)); gl.linkProgram(p); p.u = {}; return p; };
+  const U = (p, n) => n in p.u ? p.u[n] : (p.u[n] = gl.getUniformLocation(p, n));
+  const T = (unit, filter, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
+  const show = mk(def.show), sim = def.sim ? mk(def.sim) : null;
+  const tSpec = T(0, gl.LINEAR), tWave = T(1, gl.NEAREST), tSong = T(2, gl.LINEAR), tImg = T(4, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  let iw = 1, ih = 1, songKey = "", sw = 0, sh_ = 0, A, B, fA, fB, tick = 0, first = 1;
+  if (def.img) { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); iw = im.width; ih = im.height; this_.reset(); }; im.src = def.img; }
+  const specBuf = new Uint8Array(64 * 2 * 4), waveBuf = new Float32Array(2048), songBuf = new Uint8Array(2048 * 4);
+  function alloc(c) {
+    sw = Math.ceil(canvas.width / c); sh_ = Math.ceil(canvas.height / c);
+    const one = () => { const t = T(3, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, def.float ? gl.RGBA16F : gl.RGBA8, sw, sh_, 0, gl.RGBA, def.float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+      const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return [t, f]; };
+    [A, fA] = one(); [B, fB] = one(); first = 1; tick = 0; this_.cw = canvas.width; this_.ch = canvas.height; this_.cell = c;
+  }
+  function set(p, s, o, extra) {
+    gl.useProgram(p);
+    gl.uniform2f(U(p, "res"), canvas.width, canvas.height); gl.uniform2f(U(p, "sres"), sw || 1, sh_ || 1); gl.uniform2f(U(p, "imgres"), iw, ih);
+    gl.uniform1f(U(p, "time"), s.time); gl.uniform1f(U(p, "dur"), s.duration); gl.uniform1f(U(p, "level"), s.level); gl.uniform1f(U(p, "slow"), s.slowLevel); gl.uniform1f(U(p, "flux"), s.flux);
+    gl.uniform1f(U(p, "tick"), tick); gl.uniform1f(U(p, "black"), BLACK ? 1 : 0); gl.uniform1f(U(p, "init"), first); gl.uniform3f(U(p, "gnd"), GR[0] / 255, GR[1] / 255, GR[2] / 255);
+    ["spec", "wave", "song", "prev", "img"].forEach((n, i) => gl.uniform1i(U(p, n), i));
+    for (const k in o) gl.uniform1f(U(p, k), o[k]);
+    for (const k in extra || {}) { const v = extra[k], l = U(p, k);
+      if (typeof v === "number") gl.uniform1f(l, v); else if (v instanceof Int32Array) gl.uniform1iv(l, v); else if (v instanceof Float32Array) gl.uniform1fv(l, v);
+      else if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]); }
+  }
+  const this_ = { gl, steps: 0,
+    reset() { sw = 0; },
+    setImg(cv) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); iw = cv.width; ih = cv.height; },   // a picture drawn by the page (e.g. a type mask)
+    draw(s, o, extra, steps = 1) {
+      for (let i = 0; i < 64; i++) { specBuf[i * 4] = s.bands[i] * 255; specBuf[(64 + i) * 4] = s.slow[i] * 255; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSpec); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, specBuf);
+      for (let i = 0; i < 1024; i++) { waveBuf[2 * i] = s.L[i]; waveBuf[2 * i + 1] = s.R[i]; }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tWave); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 1024, 1, 0, gl.RG, gl.FLOAT, waveBuf);
+      const key = s.name + s.duration + (s.envRev || 0);
+      if (key !== songKey) { songKey = key; for (let i = 0; i < 2048; i++) songBuf[i * 4] = s.loud((i + 0.5) / 2048 * s.duration) * 255;
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tSong); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, songBuf); }
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg);
+      if (sim) {
+        const c = typeof def.cell === "string" ? o[def.cell] : def.cell || 1;
+        if (!sw || this_.cw !== canvas.width || this_.ch !== canvas.height || this_.cell !== c) alloc(c);
+        for (let k = 0; k < steps; k++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fB); gl.viewport(0, 0, sw, sh_); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, A);
+          set(sim, s, o, extra); gl.drawArrays(gl.TRIANGLES, 0, 3); [A, B] = [B, A]; [fA, fB] = [fB, fA]; tick++; first = 0; this_.steps++;
+        }
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, A);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); set(show, s, o, extra); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } };
+  return this_;
+}
+// a study that is one shader: S("Name", rule, {show, sim?, cell?, float?, img?}, extra?(s, o, self) -> uniforms, steps?(dt, s, o, self) -> n)
+function shaderStudy(def, extra, steps) {
+  return { gl: true,
+    init(c) { this.c = c; this.acc = 0; this.g = fx(c, def); },
+    resize() { this.g && this.g.reset(); this.acc = 0; },
+    frame(dt, s, o) { if (!this.keep && this.lastT !== undefined && s.time < this.lastT - 1) this.resize(); this.lastT = s.time;
+      this.g.draw(s, o, extra ? extra(s, o, this, dt) : null, steps ? steps(dt, s, o, this) : 1); } };
+}
+// whole steps for a system that runs at `rate` steps a second
+const stepper = rate => (dt, s, o, self) => { self.acc += dt * (typeof rate === "function" ? rate(o, s) : rate); const n = Math.min(64, Math.floor(self.acc)); self.acc -= n; return n; };
+
+const S = (meta, def, extra, steps) => Object.assign(shaderStudy(def, extra, steps), meta);
+
+// ---- checks, run from the console: await __test() ; await __go(index, steps) ----
+window.__test = async (N = 600) => { const out = [];
+  for (let i = 0; i < DEMOS.length; i++) { show(i); await new Promise(r => setTimeout(r, 300)); let e = "", ms = 0, m = null;
+    try { const t0 = performance.now(); __step(N, 1 / 30); ms = (performance.now() - t0) / N; m = __measure(); } catch (x) { e = String(x.message).slice(0, 500); }
+    let ex = ""; for (const end of [3, 4]) { (DEMOS[i].opts || []).forEach(a => opts[i][a[0]] = a[end]); try { __step(3, 1 / 30); } catch (x) { ex += (end === 3 ? " min:" : " max:") + String(x.message).slice(0, 160); } }
+    (DEMOS[i].opts || []).forEach(a => opts[i][a[0]] = a[5]);
+    out.push(DEMOS[i].name + " | " + (e || __err() || "ok") + " | " + (m ? (m.off / m.total * 100).toFixed(1) + "% off, " + m.values + " values" : "") + " | " + ms.toFixed(2) + "ms" + ex); }
+  return out; };
+window.__go = (i, n = 400) => { show(i); window.scrollTo(0, document.getElementById("stage").offsetTop - 6); return new Promise(r => setTimeout(() => { let e = "ok"; try { __step(n, 1 / 30); } catch (x) { e = x.message; } r(__err() || e); }, 300)); };
+
+// Round 3: colour comes from the cover. PAL holds the cover's colours and every study's shader receives them.
+// Sources, cycled with C: the album cover Station reports (live only), six made-up test covers, and round 2's inks.
+const TESTS = [["Dusk", ["#1b1440", "#b0306a", "#f08a2c", "#f6e3c0"]], ["Pool", ["#0b4f5c", "#19b5c8", "#f2f7f5", "#ff6f59"]], ["Forest", ["#12301f", "#5c7a2e", "#c9962b", "#e9e2cf"]],
+               ["Signal", ["#d81e1e", "#111111", "#f4f4f0", "#f2c200"]], ["Orchid", ["#3a1d4d", "#9b6fc0", "#e59ab8", "#cfd3da"]], ["Silver", ["#101010", "#555555", "#9a9a9a", "#e8e8e8"]]];
+const SRC = ["album", 0, 1, 2, 3, 4, 5, "ink"];
+function testCover(p) { const c = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), x = c.getContext("2d"); x.scale(300 / 64, 300 / 64);
+  const g = x.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, p[0]); g.addColorStop(1, p[1]); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = p[2]; x.beginPath(); x.arc(40, 26, 15, 0, 7); x.fill(); x.fillStyle = p[3]; x.fillRect(6, 46, 34, 7); x.setTransform(1, 0, 0, 1, 0, 0);
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2400; i++) { x.fillStyle = p[i % 4]; x.fillRect(Math.floor(rnd() * 300), Math.floor(rnd() * 300), 1 + Math.floor(rnd() * 3), 1); } return c; }
+const lumOf = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const lift = (c, v) => { const m = Math.max(c[0], c[1], c[2]); return m < 0.02 ? [v, v, v] : c.map(k => k * v / m); };
+// The cover's colours: five clusters (k-means from a farthest-point start, so one cover always gives one answer).
+// k1..k3 are the three that cover the most area, weighted toward vivid ones; kl is the lightest; kd a very dark tint of the average.
+function paletteOf(src) {
+  const c = Object.assign(document.createElement("canvas"), { width: 32, height: 32 }), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, 32, 32);
+  const d = x.getImageData(0, 0, 32, 32).data, px = []; for (let i = 0; i < d.length; i += 4) px.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]);
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, mean = [0, 1, 2].map(k => px.reduce((s, p) => s + p[k], 0) / px.length);
+  let cen = [px.reduce((a, p) => d2(p, mean) > d2(a, mean) ? p : a)];
+  const far = p => Math.min(...cen.map(q => d2(p, q)));
+  while (cen.length < 5) cen.push(px.reduce((a, p) => far(p) > far(a) ? p : a));
+  let cnt;
+  for (let it = 0; it < 8; it++) { const sum = cen.map(() => [0, 0, 0]); cnt = cen.map(() => 0);
+    for (const p of px) { let b = 0; for (let k = 1; k < 5; k++) if (d2(p, cen[k]) < d2(p, cen[b])) b = k; cnt[b]++; for (let k = 0; k < 3; k++) sum[b][k] += p[k]; }
+    cen = cen.map((q, i) => cnt[i] ? sum[i].map(v => v / cnt[i]) : q); }
+  const by = cen.map((q, i) => ({ q, w: cnt[i] * (0.15 + Math.max(...q) - Math.min(...q)) })).sort((a, b) => b.w - a.w).map(o => o.q);
+  const ink = q => lift(q, Math.max(0.62, Math.max(...q))), k1 = ink(by[0]), k2 = ink(by[1]), k3 = ink(by[2]);
+  const kl = lift(cen.reduce((a, q) => lumOf(q) > lumOf(a) ? q : a), 0.93), kd = lift(mean, 0.07);
+  return { k1, k2, k3, kl, kd, q: [k1, k2, k3, kl].sort((a, b) => lumOf(a) - lumOf(b)) };
+}
+let PAL, COVER = { name: "", map: "" }, colIx = 1, albumCanvas = null;
+function usePalette(src, name) { PAL = paletteOf(src); const m = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }); m.getContext("2d").drawImage(src, 0, 0, 8, 8); COVER = { name, map: m.toDataURL(), full: src.toDataURL(), w: src.width, h: src.height }; }
+usePalette(testCover(TESTS[0][1]), "Test cover: " + TESTS[0][0]);
+// with true black off, the ground is a very dark tint of the cover instead of round 1's grey
+function tint() { if (!BLACK) { GR = PAL.kd.map(v => Math.round(v * 255)); GROUND = rgb(GR); } }
+function colLabel() { $("colBtn").querySelector("span").textContent = "Colour: " + COVER.name;
+  $("sw").innerHTML = [PAL.k1, PAL.k2, PAL.k3, PAL.kl, PAL.kd].map(c => '<i style="display:inline-block;width:1rem;height:1rem;border:1px solid var(--line);background:' + rgb(c.map(v => Math.round(v * 255))) + '"></i>').join(""); }
+function setCol(ix) { colIx = ix; const s = SRC[ix];
+  if (s === "album") usePalette(albumCanvas, "Album cover");
+  else if (s === "ink") { usePalette(testCover(["#ff9e48", "#7ff5e6", "#e84030", "#ece8de"]), "Round 2 inks"); const f = c => c.map(v => v / 255); Object.assign(PAL, { k1: f(AMBER), k2: f(TEAL), k3: f(RED), kl: f(INK), kd: [11 / 255, 12 / 255, 15 / 255] }); PAL.q = [PAL.k3, PAL.k1, PAL.k2, PAL.kl]; }
+  else usePalette(testCover(TESTS[s][1]), "Test cover: " + TESTS[s][0]);
+  tint(); stage.style.background = GROUND; colLabel(); const i = cur; cur = -1; show(i); }
+function nextCol() { let i = colIx; do i = (i + 1) % SRC.length; while (SRC[i] === "album" && !(albumCanvas && sig.source === "live")); setCol(i); }
+// Live: fetch the cover when the track changes, and a few more times after, because players publish the picture late.
+let artKey = 0, artTries = 0, artName = "";
+setInterval(async () => { if (typeof sig === "undefined" || sig.source !== "live") return; if (sig.name !== artName) { artName = sig.name; artTries = 6; } if (!artTries) return; artTries--;
+  try { const r = await fetch("/art", { cache: "no-store" }); if (!r.ok) return; const b = await r.blob(), u = new Uint8Array(await b.arrayBuffer()); let h = u.length; for (let i = 0; i < u.length; i += 997) h = (h * 31 + u[i]) >>> 0;
+    if (h === artKey) return; const bm = await createImageBitmap(b), first = !albumCanvas; const n = Math.min(512, bm.width, bm.height); albumCanvas = Object.assign(document.createElement("canvas"), { width: n, height: n }); albumCanvas.getContext("2d").drawImage(bm, 0, 0, n, n); artKey = h;
+    if (first || SRC[colIx] === "album") setCol(0); } catch (e) {} }, 1000);
+
+const COLGL = `uniform vec3 k1, k2, k3, kl, kd, q0, q1, q2, q3;
+vec3 stop(int i) { return i <= 0 ? q0 : i == 1 ? q1 : i == 2 ? q2 : q3; }                       // the cover's colours from dark to light
+vec3 pick(float t, float thr) { float x = clamp(t, 0.0, 0.9999) * 3.0; int i = int(x); return stop(thr < x - float(i) ? i + 1 : i); }   // one pure colour, chosen by a threshold
+vec3 cov(vec2 uv) { return texture(img, (0.5 + clamp(uv, 0.0, 1.0) * 7.0) / 8.0).rgb; }          // the cover reduced to 8 x 8 colours, spread smoothly
+vec3 near(vec3 c) { vec3 n = normalize(c + 0.03), b = k1; float d = dot(n, normalize(k1)), e;     // the cover colour closest in hue
+  e = dot(n, normalize(k2)); if (e > d) { d = e; b = k2; } e = dot(n, normalize(k3)); if (e > d) { d = e; b = k3; } e = dot(n, normalize(kl)); if (e > d) b = kl; return b; }
+float vn(vec2 p) { ivec2 i = ivec2(floor(p)); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + ivec2(1, 0)), f.x), mix(hash(i + ivec2(0, 1)), hash(i + ivec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return 0.5 * vn(p) + 0.3 * vn(p * 2.03 + 7.1) + 0.2 * vn(p * 4.01 + 3.3); }
+float blob(vec2 p, vec2 c, float r) { vec2 d = (p - c) / r; return exp(-dot(d, d)); }
+`;
+const colU = () => ({ k1: PAL.k1, k2: PAL.k2, k3: PAL.k3, kl: PAL.kl, kd: PAL.kd, q0: PAL.q[0], q1: PAL.q[1], q2: PAL.q[2], q3: PAL.q[3] });
+// a colour study: S() plus the palette uniforms and the cover map as its picture
+const CS = (meta, def, extra, steps) => { def.show = COLGL + def.show; if (def.sim) def.sim = COLGL + def.sim; Object.defineProperty(def, "img", { get: () => COVER.map });
+  return S(meta, def, (s, o, self, dt) => Object.assign(colU(), extra ? extra(s, o, self, dt) : null), steps); };
+const CELL = ["cell", "Cell size (px)", 1, 4, 1, 2];
+// the frost rule from round 2, with two additions: each frozen pixel remembers how loud the music was (alpha), and it can be confined to a record
+const FROST = `uniform float rate, branch, turn, disc, prog;
+int dirOf(ivec2 d) { return d == ivec2(1, 0) ? 0 : d == ivec2(1, 1) ? 1 : d == ivec2(0, 1) ? 2 : d == ivec2(-1, 1) ? 3 : d == ivec2(-1, 0) ? 4 : d == ivec2(-1, -1) ? 5 : d == ivec2(0, -1) ? 6 : 7; }
+void main() { vec4 c = old(ivec2(0)); bool lit = c.r > 0.5; float fresh = max(0.0, c.g - 1.0 / 255.0), dir = c.b, hue = c.a;
+  vec2 dc = vec2(G) + 0.5 - sres * 0.5; float rr = length(dc), R = floor(sres.y * 0.47);
+  if (init > 0.5) { lit = disc > 0.5 ? (abs(rr - R * 0.36) < 0.75 && hash(G) < 0.1) : G == ivec2(sres) / 2; fresh = lit ? 1.0 : 0.0; dir = 0.0; hue = 0.0; }
+  else if (!lit) { int n4 = 0, n8 = 0, k = 0; float pb = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; vec4 q = old(ivec2(i, j)); if (q.r > 0.5) { n8++; if (i == 0 || j == 0) n4++; k = dirOf(ivec2(-i, -j)); pb = q.b; } }
+    float pr = 0.0;
+    if (n8 == 1) { int pd = int(pb * 16.0 + 0.5) - 1, df = min((k - pd + 8) % 8, (pd - k + 8) % 8); pr = pd < 0 ? 1.0 : df == 0 ? 1.0 : df == 1 ? turn : 0.0; }
+    else if (n4 == 1 && n8 == 2) pr = branch;
+    float e = band(fract(atan(dc.y, dc.x) / 6.2831853 + 0.5));
+    bool room = disc < 0.5 || (rr > R * 0.36 && rr < R * (0.36 + 0.64 * prog));
+    if (room && hash(G + ivec2(int(tick) * 7, int(tick) * 13)) < pr * rate * (disc > 0.5 ? 0.25 + level : 0.02 + level) * (0.5 + e)) { lit = true; fresh = 1.0; dir = (float(k) + 1.0) / 16.0; hue = clamp(slow * slow * 1.1, 0.02, 1.0); } }
+  o = vec4(lit ? 1.0 : 0.0, fresh, dir, hue); }`;
+
+// Round 5: the four studies that landed (Whole-song spiral, Phosphor scope, Pinhole plate, Sequin record), taken deeper, combined,
+// and the same principle in new objects. Every study names what one pixel is, and why many of them make the instrument.
+const hsh = (x, y) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) & 0xffff) / 65536; };
+const WHITE7 = [210, 225, 255];   // the blue-white flash of a P7 radar phosphor (its long afterglow is amber)
+// A spiral groove from the outer edge inward, one point per `step` px of arc, every point on a whole pixel.
+function spiralPts(W, H, pitch, step = 1, off = 0, r0f = 0.46, r1f = 0.12) {
+  const cx = W >> 1, cy = H >> 1, R0 = Math.round(H * r0f), R1 = Math.round(H * r1f), total = (R0 - R1) / pitch * 2 * Math.PI, X = [], Y = [], U = [], A = [], Rr = [];
+  let th = 0, lx = -1, ly = -1;
+  while (th < total) { const r = R0 - (R0 - R1) * th / total - off, x = cx + Math.round(Math.sin(th) * r), y = cy - Math.round(Math.cos(th) * r);
+    if (x !== lx || y !== ly) { X.push(x); Y.push(y); U.push(th / total); A.push(th % (2 * Math.PI)); Rr.push(r); lx = x; ly = y; } th += step / r; }
+  return { X: Int32Array.from(X), Y: Int32Array.from(Y), U: Float32Array.from(U), A: Float32Array.from(A), R: Float32Array.from(Rr), n: X.length, cx, cy, R0, R1 };
+}
+const firstAfter = (U, f) => { let lo = 0, hi = U.length; while (lo < hi) { const m = (lo + hi) >> 1; if (U[m] <= f) lo = m + 1; else hi = m; } return lo; };
+// the stereo goniometer of round 1: mid up, side across
+function msPts(s, cx, cy, R, gain) { const p = new Int32Array(2048);
+  for (let k = 0; k < 1024; k++) { const m = (s.L[k] + s.R[k]) * 0.7071, d = (s.L[k] - s.R[k]) * 0.7071; p[2 * k] = cx + Math.round(d * R * gain); p[2 * k + 1] = cy - Math.round(m * R * gain); } return p; }
+function graticule(x, cx, cy, R) {
+  for (let a = 0; a < 720; a++) { const t = a / 720 * Math.PI * 2; x.fillStyle = rgb(INK, a % 30 ? 0.16 : 0.5); x.fillRect(cx + Math.round(Math.cos(t) * R), cy + Math.round(Math.sin(t) * R), 1, 1); }
+  for (let i = -R; i <= R; i += 4) { x.fillStyle = rgb(INK, 0.13); x.fillRect(cx + Math.round(i * 0.7071), cy - Math.round(i * 0.7071), 1, 1); x.fillRect(cx + Math.round(i * 0.7071), cy + Math.round(i * 0.7071), 1, 1); }
+}
+const geo = c => ({ W: c.width, H: c.height, cx: Math.round(c.width / 2), cy: Math.round(c.height / 2), R: Math.round(c.height * 0.42) });
+// notes held: a group of bands starts a note when it jumps `thr` above its value 0.1 s ago, and holds it while it stays above 85 % of that level
+function holds(s, self, n, thr) {
+  if (!self.hv || self.hv.length !== n) { self.hv = new Float32Array(n); self.ol = new Float32Array(n); self.past = []; }
+  const v = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const b0 = Math.floor(k * 64 / n), b1 = Math.max(b0 + 1, Math.floor((k + 1) * 64 / n)); let m = 0; for (let b = b0; b < b1; b++) m = Math.max(m, s.bands[b]); v[k] = m; }
+  self.past.push(v); if (self.past.length > 6) self.past.shift(); const old = self.past[0];
+  for (let k = 0; k < n; k++) { if (self.hv[k]) { if (v[k] < self.ol[k] * 0.85) self.hv[k] = 0; } else if (v[k] - old[k] > thr) { self.hv[k] = 1; self.ol[k] = v[k]; } }
+  return self.hv;
+}
+const bass = s => { let j = 0; for (let k = 1; k < 7; k++) j += s.bands[k]; return j / 6; };
+// round 1's three lamps behind the plate: amber for the bass, teal for the mids, white for the highs
+const LAMPS = `uniform float lo, mi, hi;
+float blob(vec2 p, vec2 c, float r) { vec2 d = (p - c) / r; return exp(-dot(d, d)); }
+vec3 lamps(vec2 uv) { float a = res.x / res.y, t = time * 6.0;
+  return AMBER * blob(uv, vec2(a * (0.32 + 0.08 * sin(t * 0.05)), 0.45 + 0.1 * sin(t * 0.04)), 0.32) * (0.25 + 1.4 * lo)
+       + TEAL * blob(uv, vec2(a * (0.68 + 0.07 * cos(t * 0.045)), 0.58 + 0.08 * cos(t * 0.06)), 0.26) * (0.15 + 1.3 * mi)
+       + INK * blob(uv, vec2(a * (0.5 + 0.2 * sin(t * 0.03 + 1.0)), 0.3), 0.18) * 0.9 * hi; }
+vec3 tone(vec3 l) { return 1.0 - exp(-l * (0.8 + 1.8 * slow) * 1.4); }
+`;
+const lmh = s => ({ lo: band(s.slow, 0.1), mi: band(s.slow, 0.45), hi: band(s.slow, 0.85) });
+// the Sequin record's facets: each pixel of the turning disc has a fixed random sensitivity
+const REC = `float facet(vec2 d, float ang) { float ca = cos(ang), sa = sin(ang); return hash(ivec2(floor(vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y)))); }
+float bow(float phi, float c, float w) { return max(0.0, 1.0 - abs(sin(phi - c)) / w); }
+float side(float phi, float c, float w) { return max(0.0, 1.0 - (1.0 - cos(phi - c)) / w); }
+`;
+const spin = (o, self, dt) => (self.ang = ((self.ang || 0) + dt * o.spin * 3.4907) % 6.2831853);
+
+// Round 6: track information, made of the elements themselves. Letters are Doto 800 and figures are Rewind's 5 x 7 dots (locked 28 Oct 2026):
+// every dot of a letter or figure is one element of the study (a disc, a hole, a grain, a facet), so type lands exactly on the element grid.
+
+// ---- what we know about the track, computed here from the signal ----
+const KK_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KK_MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+const pearson = (a, b) => { const n = a.length, ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { x += (a[i] - ma) * (b[i] - mb); y += (a[i] - ma) ** 2; z += (b[i] - mb) ** 2; } return y * z > 0 ? x / Math.sqrt(y * z) : 0; };
+const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const fmt = t => (t < 0 ? "-" : "") + Math.floor(Math.abs(t) / 60) + ":" + String(Math.floor(Math.abs(t) % 60)).padStart(2, "0");
+const SESSION = { tracks: 0, listened: 0, key: null };
+function trackInfo(s, self, dt) {
+  const k = s.name + "|" + Math.round(s.duration); let I = self.I;
+  if (!I || I.k !== k || s.time < I.lt - 1) { I = self.I = { k, acc: new Float32Array(12), cs: new Float32Array(12), h: new Float32Array(100 * 1200), hn: 0, bt: 0, bpm: 0, lt: s.time }; if (SESSION.key !== k) { SESSION.key = k; SESSION.tracks++; } }
+  I.lt = s.time; if (s.playing) SESSION.listened += dt;
+  for (let i = 0; i < 12; i++) { I.acc[i] += s.chroma[i] * dt; I.cs[i] += (s.chroma[i] - I.cs[i]) * Math.min(1, dt / 0.3); }
+  let best = -2, key = ""; for (let r = 0; r < 12; r++) { const rot = [...I.acc.slice(r), ...I.acc.slice(0, r)], a = pearson(rot, KK_MAJ), b = pearson(rot, KK_MIN); if (a > best) { best = a; key = NOTE[r] + " MAJOR"; } if (b > best) { best = b; key = NOTE[r] + " MINOR"; } }
+  let cb = 0, chord = "N.C.", mx = Math.max(...I.cs);
+  if (mx > 0.15) for (let r = 0; r < 12; r++) for (const [q, iv] of [["", [0, 4, 7]], ["M", [0, 3, 7]]]) { const v = iv.reduce((a, o) => a + I.cs[(r + o) % 12], 0) - 0.5 * I.cs.reduce((a, x) => a + x, 0) / 4; if (v > cb) { cb = v; chord = NOTE[r] + (q ? " MINOR" : " MAJOR"); } }
+  while (I.hn < Math.min(I.h.length, Math.floor(s.time * 100))) I.h[I.hn++] = bass(s);
+  I.bt += dt; if (I.bt > 2 && I.hn > 400) { I.bt = 0; const n = Math.min(I.hn, 800), d = new Float32Array(n); for (let i = 1; i < n; i++) d[i] = Math.max(0, I.h[I.hn - n + i] - I.h[I.hn - n + i - 1]);
+    let b = 0, bl = 0; for (let L = 30; L <= 120; L++) { let c = 0; for (let i = L; i < n; i++) c += d[i] * d[i - L]; c /= (n - L); if (c > b) { b = c; bl = L; } } if (bl) { let bpm = 6000 / bl; while (bpm < 80) bpm *= 2; while (bpm > 180) bpm /= 2; I.bpm = bpm; } }
+  let l = 0, r = 0, lr = 0; for (let i = 0; i < 1024; i++) { l += s.L[i] * s.L[i]; r += s.R[i] * s.R[i]; lr += s.L[i] * s.R[i]; }
+  const db = 10 * Math.log10((l + r) / 2048 + 1e-12), corr = l * r > 1e-12 ? lr / Math.sqrt(l * r) : 0;
+  I.db = (I.db ?? db) + (db - (I.db ?? db)) * Math.min(1, dt / 0.3); I.corr = (I.corr ?? corr) + (corr - (I.corr ?? corr)) * Math.min(1, dt / 0.3);
+  const m = s.meta || { title: s.name, artist: "", album: "", app: "", device: "", rate: 0, bits: 0 };
+  return { title: m.title || s.name, artist: m.artist, album: m.album, app: (m.app || "").replace(/\.exe$/i, ""), device: (m.device || "").replace(/^\d+\s*-\s*/, "").replace(/\s*\(.*\)$/, ""), rate: m.rate, bits: m.bits,
+    elapsed: s.time, remaining: s.duration - s.time, duration: s.duration, pct: Math.min(1, s.time / Math.max(1, s.duration)), key, chord, bpm: I.bpm, db: I.db, corr: I.corr, playing: s.playing,
+    tracks: SESSION.tracks, listened: SESSION.listened };
+}
+
+// ---- type as dots ----
+// Doto is itself a dot-matrix face. Its dot pitch and the place of its first dot are measured once from a rendered "I";
+// after that, any text is rendered once at 100 px and read back dot by dot, so a letter becomes a small pattern of whole dots.
+let DOTO = null;
+function calibrate() { try { const S = 100, c = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), x = c.getContext("2d", { willReadFrequently: true }); x.font = "800 " + S + "px Doto"; x.textBaseline = "top"; x.fillStyle = "#fff"; x.fillText("I", 50, 50);
+  const d = x.getImageData(0, 0, 300, 300).data, A = (i, j) => d[(j * 300 + i) * 4 + 3]; let bx = 0, bs = 0; for (let i = 0; i < 300; i++) { let t = 0; for (let j = 0; j < 300; j++) t += A(i, j); if (t > bs) { bs = t; bx = i; } }
+  const ys = []; let on = false, st = 0; for (let j = 0; j < 300; j++) { const a = A(bx, j) > 127; if (a && !on) { on = true; st = j; } if (!a && on) { on = false; ys.push((st + j - 1) / 2); } }
+  if (ys.length < 4) return null; const p = (ys[ys.length - 1] - ys[0]) / (ys.length - 1), y0 = Math.round(ys[0]); let a = bx, b = bx; while (a > 0 && A(a - 1, y0) > 127) a--; while (b < 299 && A(b + 1, y0) > 127) b++;
+  let x0 = (a + b) / 2; while (x0 - p > 50) x0 -= p; return { p, ox: x0 - 50, oy: ys[0] - 50, rows: ys.length }; } catch (e) { return null; } }
+const FONT_READY = (document.fonts ? document.fonts.load("800 100px Doto") : Promise.resolve()).then(() => { DOTO = calibrate(); PAT.clear(); }).catch(() => {});
+const PAT = new Map();
+// a pattern: { w, h, a } in dots; a[j * w + i] = 2 lit, 1 ghost (figures only), 0 nothing
+function figPat(txt) { const cols = [...txt].map(ch => { const g = GLY[ch] || GLY[" "]; return { g, w: g.length / 7 }; }), w = cols.reduce((s, c) => s + c.w + 1, -1), a = new Uint8Array(Math.max(1, w) * 7); let x = 0;
+  for (const c of cols) { for (let j = 0; j < 7; j++) for (let i = 0; i < c.w; i++) a[j * w + x + i] = c.g[j * c.w + i] === "1" ? 2 : 1; x += c.w + 1; } return { w: Math.max(1, w), h: 7, a }; }
+function letPat(txt) { const key = "L" + txt; if (PAT.has(key)) return PAT.get(key); let P;
+  if (DOTO) { const S = 100, c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }); x.font = "800 " + S + "px Doto"; const tw = Math.ceil(x.measureText(txt).width) + 20, h = Math.ceil(S * 1.4);
+    c.width = tw + 40; c.height = h + 40; x.font = "800 " + S + "px Doto"; x.textBaseline = "top"; x.fillStyle = "#fff"; x.fillText(txt, 20, 20); const d = x.getImageData(0, 0, c.width, c.height).data;
+    const w = Math.ceil(tw / DOTO.p) + 1, rows = DOTO.rows + 3, a = new Uint8Array(w * rows), top = Math.round((DOTO.rows - 7) / 2);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < w; i++) { const X = Math.round(20 + DOTO.ox + i * DOTO.p), Y = Math.round(20 + DOTO.oy + j * DOTO.p); if (X < c.width && Y < c.height && d[(Y * c.width + X) * 4 + 3] > 127) a[j * w + i] = 2; }
+    P = { w, h: rows, a, top }; }
+  else { const t = clean(txt), w = Math.max(1, t.length * 4 - 1), a = new Uint8Array(w * 5); [...t].forEach((ch, k) => { const b = f3(ch); for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (b >> (14 - (r * 3 + q)) & 1) a[r * w + k * 4 + q] = 2; }); P = { w, h: 5, a, top: 0 }; }
+  if (PAT.size > 400) PAT.clear(); PAT.set(key, P); return P; }
+// fit a letter pattern into maxW dots by cutting characters and adding an ellipsis
+function letFit(txt, maxW) { txt = String(txt || ""); let p = letPat(txt); if (p.w <= maxW) return p; let n = txt.length; while (n > 1) { n = Math.max(1, Math.floor(n * maxW / p.w) - 1); p = letPat(txt.slice(0, n).trimEnd() + "…"); if (p.w <= maxW) return p; } return p; }
+// a grid of cells, one per element
+class Grid { constructor(c, r) { this.c = c; this.r = r; this.a = new Uint8Array(c * r); }
+  put(P, x, y, m = 1, ghosts = true) { for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const v = P.a[j * P.w + i]; if (!v || (v === 1 && !ghosts)) continue; const X = x + i * m, Y = y + j * m; if (X >= 0 && Y >= 0 && X < this.c && Y < this.r && v > this.a[Y * this.c + X]) this.a[Y * this.c + X] = v; } return P.w * m; }
+  // text: figures for digits and their symbols, Doto for everything else; tops aligned on the 7-row figure line
+  text(str, x, y, m = 1, maxW = 1e9, ghosts = true, dry = false) { let cx = x; const runs = String(str).match(/[0-9:.\-+\/ ]+|[^0-9:.\-+\/ ]+/g) || [];
+    for (const r of runs) { const isFig = /^[0-9:.\-+\/ ]+$/.test(r) && /[0-9]/.test(r); const P = isFig ? figPat(r) : letFit(r, Math.max(1, Math.floor((x + maxW - cx) / m)));
+      if (cx + P.w * m > x + maxW) break; cx += (dry ? P.w * m : this.put(P, cx, y - (isFig ? 0 : (P.top || 0)) * m, m, ghosts)) + m; } return Math.max(0, cx - x - m); }
+  bar(x, y, w, h, f) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.a[(y + j) * this.c + x + i] = i < Math.round(w * f) ? 2 : 1; } }
+// the standard readout of a track, laid into a grid region (x, y, w in cells); returns rows used
+function lines(I) { return {
+  title: I.title || "", sub: [I.artist, I.album].filter(Boolean).join(" · "),
+  time: fmt(I.elapsed), left: fmt(-I.remaining), notes: "KEY " + I.key + "  CHORD " + I.chord,
+  meter: (I.bpm ? Math.round(I.bpm) + " BPM  " : "") + Math.round(I.db) + " DB  STEREO " + (I.corr >= 0 ? "+" : "") + I.corr.toFixed(2),
+  source: [I.app, I.rate ? (I.rate / 1000).toFixed(1) + " KHZ" + (I.bits ? " " + I.bits + " BIT" : "") : "", I.device].filter(Boolean).join(" · "),
+  session: I.tracks + " TRACKS  " + fmt(I.listened) + " LISTENED", key: "KEY " + I.key, chord: "CHORD " + I.chord, bpm: I.bpm ? Math.round(I.bpm) + " BPM" : "" }; }
+const maskCanvas = (G) => { const c = Object.assign(document.createElement("canvas"), { width: G.c, height: G.r }), x = c.getContext("2d"), d = x.createImageData(G.c, G.r);
+  for (let i = 0; i < G.a.length; i++) { d.data[i * 4] = G.a[i] === 2 ? 255 : G.a[i] === 1 ? 64 : 0; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return c; };
+
+// Lay the readout into a box of cells. spec: rows of items { k: a key of lines(), or "bar"; m: dot spacing; al: "l" | "r" | "c" }.
+// If it does not fit, the largest spacings shrink first. Returns the number of dots placed.
+function layout(G, I, spec, box, gap = 3) {
+  const L = lines(I), hOf = it => it.k === "bar" ? 2 * it.m : (/^[0-9:.\-+\/ ]+$/.test(L[it.k] || "") ? 7 : 10) * it.m;
+  spec = spec.map(r => r.map(it => Object.assign({}, it)));
+  for (let guard = 0; guard < 40; guard++) { const tot = spec.reduce((s, r) => s + Math.max(...r.map(hOf)) + gap, -gap); if (tot <= box.h) break;
+    let big = null; for (const r of spec) for (const it of r) if (it.m > 1 && (!big || it.m > big.m)) big = it; if (!big) break; big.m--; }
+  let y = box.y;
+  for (const r of spec) { const rh = Math.max(...r.map(hOf));
+    for (const it of r) { if (it.k === "bar") { G.bar(box.x, y + rh - 2 * it.m, box.w, 2 * it.m, I.pct); continue; }
+      const t = L[it.k] || "", w = G.text(t, 0, 0, it.m, box.w, true, true), x = it.al === "r" ? box.x + box.w - w : it.al === "c" ? box.x + Math.floor((box.w - w) / 2) : box.x;
+      G.text(t, x, y + rh - hOf(it) + (hOf(it) === 10 * it.m ? 0 : 0), it.m, box.w); }
+    y += rh + gap; }
+}
+// rebuild a grid only when what it shows has changed
+function readout(self, cols, rows, I, build) { const key = cols + "x" + rows + JSON.stringify(lines(I)) + (DOTO ? 1 : 0) + Math.round(I.pct * 400);
+  if (self.rk === key) return false; self.rk = key; self.G = new Grid(cols, rows); build(self.G); return true; }
+
+// Round 6: Readout. Everything Station knows about the track, written with the elements of the instruments that landed.
+const FLIPC = [232, 214, 52];
+const SPEC_FULL = [[{ k: "title", m: 2 }], [{ k: "sub", m: 1 }], [{ k: "time", m: 3 }, { k: "left", m: 2, al: "r" }], [{ k: "bar", m: 1 }], [{ k: "notes", m: 1 }], [{ k: "meter", m: 1 }], [{ k: "source", m: 1 }], [{ k: "session", m: 1 }]];
+const scale = c => c.height / 1080;
+// for shader studies: the readout grid becomes the study's picture; rebuilt only when the text changes (or a fresh context needs it again)
+function maskUp(self, cols, rows, I, build) { if (self.gref !== self.g) { self.gref = self.g; self.rk = null; } if (readout(self, cols, rows, I, build)) self.g.setImg(maskCanvas(self.G)); }
+function discSprites(D) { const out = [[], []], r = (D - 1.5) / 2, c = (D - 1) / 2;
+  for (let side = 0; side < 2; side++) for (let k = 0; k <= 8; k++) { const cv = Object.assign(document.createElement("canvas"), { width: D, height: D }), x = cv.getContext("2d"), d = x.createImageData(D, D), w = Math.max(0.07, k / 8);
+    const face = k <= 1 ? INK.map(v => v * 0.45) : side ? FLIPC : (BLACK ? GR : GR.map(v => v + 16));
+    for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const dx = (i - c) / (r * w), dy = (j - c) / r, q = (j * D + i) * 4, cc = dx * dx + dy * dy <= 1 ? face : GR; d.data[q] = cc[0]; d.data[q + 1] = cc[1]; d.data[q + 2] = cc[2]; d.data[q + 3] = 255; }
+    x.putImageData(d, 0, 0); out[side].push(cv); } return out; }
+
+const DEMOS = [
+  { name: "Departure board", rule: "on or off, one ink",
+    opts: [["rows", "Discs down", 100, 180, 1, 108], ["flip", "Flip time (s)", 0.04, 0.5, 0.01, 0.12]],
+    what: "One pixel is one disc of a flip-disc departure board, and every letter and figure is made of discs: one dot of the Doto letters or of Rewind's figures is one disc. The board lists everything Station knows about the track: title and artist, elapsed and remaining time with a progress bar, the estimated key and the chord sounding now, the tempo, the level and stereo width, the player, the sample rate and output, and how many tracks you have heard. When anything changes, only the discs that must change flip, sweeping left to right like a station board, so the seconds tick over as a little ripple of turning discs.",
+    try: ["Watch the seconds: a few discs turn every second; a new track turns over the whole board.", "Discs down 108 fits everything; 180 makes finer discs.", "Flip time 0.4 is a sleepy old board; 0.04 a crisp new one."],
+    spec: [["Disc", "A circle in a square cell; yellow face or black face, edge-on while it turns"], ["Type", "Doto 800 letters and Rewind's 5 × 7 figures, one dot per disc, spacing 1 to 3 discs"], ["Key", "Krumhansl-Kessler key profiles against the note strengths so far"], ["Chord", "Best major or minor triad over the last 0.3 s; N.C. when nothing is tonal"], ["Tempo", "Autocorrelation of 50 to 150 Hz onsets over the last 8 s"]],
+    init(c) { this.c = c; this.x = c.getContext("2d"); this.t = 0; this.sz = ""; },
+    resize() { this.sz = ""; },
+    frame(dt, s, o) { const W = this.c.width, H = this.c.height, D = Math.max(4, Math.floor(H / o.rows)), cols = Math.floor(W / D), rows = Math.floor(H / D), x = this.x, ox = (W - cols * D) >> 1, oy = (H - rows * D) >> 1;
+      if (this.sz !== [W, H, D, BLACK].join()) { this.sz = [W, H, D, BLACK].join(); this.sp = discSprites(D); const n = cols * rows; this.side = new Uint8Array(n); this.tgt = new Uint8Array(n); this.st = new Float64Array(n).fill(Infinity); this.ph = new Float32Array(n); this.act = new Set(); this.rk = null;
+        x.fillStyle = GROUND; x.fillRect(0, 0, W, H); for (let i = 0; i < n; i++) x.drawImage(this.sp[0][8], ox + (i % cols) * D, oy + Math.floor(i / cols) * D); this.cols = cols; }
+      this.t += dt; const I = trackInfo(s, this, dt);
+      if (readout(this, cols, rows, I, G => layout(G, I, SPEC_FULL, { x: 3, y: 3, w: cols - 6, h: rows - 6 })))
+        for (let i = 0; i < cols * rows; i++) { const t = this.G.a[i] === 2 ? 1 : 0; if (t !== this.tgt[i]) { this.tgt[i] = t; this.st[i] = this.t + (i % cols) * 0.004 + Math.random() * 0.03; this.act.add(i); } }
+      for (const i of this.act) { if (this.st[i] > this.t) continue; const X = ox + (i % cols) * D, Y = oy + Math.floor(i / cols) * D;
+        this.ph[i] += dt / o.flip; if (this.ph[i] >= 1 || this.tgt[i] === this.side[i] && this.ph[i] === 0) { this.side[i] = this.tgt[i]; this.ph[i] = 0; this.st[i] = Infinity; this.act.delete(i); x.drawImage(this.sp[this.side[i]][8], X, Y); continue; }
+        const p = this.ph[i]; x.drawImage(this.sp[p < 0.5 ? this.side[i] : this.tgt[i]][Math.round(Math.abs(Math.cos(p * Math.PI)) * 8)], X, Y); } } },
+
+  { name: "Scope readout", rule: "any level, never blended (the dots fade)",
+    opts: [["pitch", "Text dot pitch (px at 1080)", 2, 6, 1, 3], ["glow", "Afterglow (s)", 0.2, 3, 0.1, 0.8], ["gain", "Gain", 0.5, 4, 0.1, 2.4]],
+    what: "One pixel is a grain of phosphor, and the readout is written by the same beam as the trace, as on a laboratory oscilloscope with on-screen readout. In the middle, the stereo goniometer in P7 colours. Around it, in the four corners, the track's information is drawn dot by dot: every letter and figure dot is a single grain. The beam refreshes the text in reading order about twice a second, so each dot flashes blue-white as the beam passes and then glows amber until it comes round again: the text is alive, and the newest part of it is always brightest.",
+    try: ["Look at the corners: a white front runs through the text, line by line.", "Text dot pitch 2 is fine instrument print; 5 to 6 is bold and readable from across the room.", "Afterglow 3 s turns the trace into a cloud; the text keeps its own refresh."],
+    spec: [["Text", "Each lit dot is a grain of about half the pitch; dots in reading order"], ["Refresh", "0.6 s per pass; a dot is blue-white for 40 ms after the beam, then amber from full to 45 % level"], ["Trace", "Goniometer, mid up and side across, P7 flash and afterglow"], ["Layout", "Title, artist, key, chord and meters top left; time, remaining, source and session top right"]],
+    init(c) { this.c = c; this.x = c.getContext("2d"); this.hist = []; this.t = 0; },
+    frame(dt, s, o) { const W = this.c.width, H = this.c.height, x = this.x, P = Math.max(2, Math.round(o.pitch * scale(this.c))), cols = Math.floor(W / P), rows = Math.floor(H / P), I = trackInfo(s, this, dt); this.t += dt;
+      if (readout(this, cols, rows, I, G => { const bw = Math.floor(cols * 0.31);
+        layout(G, I, [[{ k: "title", m: 2 }], [{ k: "sub", m: 1 }], [{ k: "key", m: 1 }], [{ k: "chord", m: 1 }], [{ k: "meter", m: 1 }]], { x: 4, y: 4, w: bw, h: rows - 8 });
+        layout(G, I, [[{ k: "time", m: 3, al: "r" }], [{ k: "left", m: 2, al: "r" }], [{ k: "bar", m: 1 }], [{ k: "source", m: 1, al: "r" }], [{ k: "session", m: 1, al: "r" }]], { x: cols - 4 - bw, y: 4, w: bw, h: rows - 8 }); })) {
+        this.dots = []; for (let i = 0; i < this.G.a.length; i++) if (this.G.a[i]) this.dots.push([(i % cols) * P, Math.floor(i / cols) * P, this.G.a[i]]); }
+      const cx = W >> 1, cy = H >> 1, R = Math.round(H * 0.3); if (dt > 0) { this.hist.unshift(msPts(s, cx, cy, R, o.gain)); this.hist.length = Math.min(this.hist.length, Math.round(o.glow * 60)); }
+      x.fillStyle = GROUND; x.fillRect(0, 0, W, H); graticule(x, cx, cy, R); const n = this.hist.length;
+      for (let a = n - 1; a >= 0; a--) { const p = this.hist[a], st = a > 40 ? 8 : a > 18 ? 4 : a > 6 ? 2 : 1; x.fillStyle = a < 2 ? rgb(WHITE7) : rgb(AMBER, Math.pow(1 - a / n, 1.5) * 0.9); for (let k = 0; k < p.length; k += 2 * st) x.fillRect(p[k], p[k + 1], 1, 1); }
+      const g = Math.max(1, Math.round(P * 0.5)), N = this.dots.length, T = 0.6, inks = [rgb(WHITE7), ...Array.from({ length: 8 }, (_, k) => rgb(AMBER, 0.45 + 0.55 * Math.exp(-k / 3)))];
+      const bk = Array.from({ length: 10 }, () => []);
+      for (let i = 0; i < N; i++) { const d = this.dots[i]; if (d[2] === 1) { if (GHOST) bk[9].push(d); continue; } const age = ((this.t - i / N * T) % T + T) % T; bk[age < 0.04 ? 0 : 1 + Math.min(7, Math.floor(age / T * 8))].push(d); }
+      bk.forEach((L, k) => { if (!L.length) return; x.fillStyle = k === 9 ? rgb(AMBER, 0.075) : inks[k]; for (const d of L) x.fillRect(d[0], d[1], g, g); }); } },
+
+  S({ name: "Punched plate", rule: "any level, never blended",
+    opts: [["pitch", "Hole pitch (px at 1080)", 3, 12, 1, 5], ["size", "Hole size (px at 1080)", 1, 6, 1, 3]],
+    what: "One pixel is a hole punched in a dark plate, and the track's information is the pattern of holes. Every dot of every letter and figure is one hole; nothing else on the plate is open. Behind it the three coloured lamps of the Pinhole plate move with the bass, mids and highs, so the readout glows warmer or cooler with the music and the light drifts across the letters. When the seconds change, a few holes close and a few open. From the chair it is a lit sign; at the screen it is a field of single holes.",
+    try: ["Watch the elapsed time: its holes re-punch every second.", "Hole pitch 3 makes small, dense type; 10 to 12 makes a big perforated sign.", "With true black off, the unlit dots of the figures show as faint closed holes."],
+    spec: [["Hole", "Square, size × size device pixels, centred in its pitch cell"], ["Type", "Doto 800 letters and Rewind's 5 × 7 figures, one dot per hole, spacing 1 to 6"], ["Light", "Round 1's three lamps: amber bass, teal mids, white highs"], ["From", "Pinhole plate + the Departure board's readout"]] },
+  { show: LAMPS + `uniform float P, sz;
+    void main() { ivec2 p = PX; int Pi = int(P); ivec2 c = p / Pi, q = p - c * Pi; int s = int(sz), m0 = (Pi - s) / 2; vec3 col = gnd;
+      if (q.x >= m0 && q.x < m0 + s && q.y >= m0 && q.y < m0 + s && c.x < int(imgres.x) && c.y < int(imgres.y)) { float v = texelFetch(img, c, 0).r;
+        if (v > 0.6) col = min(vec3(1.0), tone(lamps((vec2(p) + 0.5) / res.y)) + INK * 0.2); else if (v > 0.1 && black < 0.5) col = INK * 0.06; }
+      o = vec4(col, 1.0); }` },
+  (s, o, self, dt) => { const k = scale(self.c), P = Math.max(2, Math.round(o.pitch * k)), sz = Math.max(1, Math.min(P - 1, Math.round(o.size * k))), cols = Math.floor(self.c.width / P), rows = Math.floor(self.c.height / P), I = trackInfo(s, self, dt);
+    maskUp(self, cols, rows, I, G => layout(G, I, [[{ k: "title", m: 3 }], [{ k: "sub", m: 2 }], [{ k: "time", m: 6 }, { k: "left", m: 3, al: "r" }], [{ k: "bar", m: 2 }], [{ k: "notes", m: 2 }], [{ k: "meter", m: 2 }], [{ k: "source", m: 1 }], [{ k: "session", m: 1 }]], { x: 4, y: 4, w: cols - 8, h: rows - 8 }));
+    return Object.assign(lmh(s), { P, sz }); }),
+
+  S({ name: "Label", rule: "any level, never blended",
+    opts: [["spin", "Spin (1 = 33⅓ rpm)", 0, 1, 0.01, 0.06], ["width", "Highlight width", 0.05, 0.6, 0.01, 0.22], ["pitch", "Print pitch (px at 1080)", 1, 4, 1, 2]],
+    what: "The record from Worn grooves, with everything about the track printed on its label. One pixel of the label is one dot of print: the paper is lit at an even level and the letters are the dots left unprinted, as with ink on a real label, so the type is made of pixels that are fully off. Title, artist and album, the running time and the time remaining, the key, chord and tempo are set in the label's centre in Doto and Rewind's figures. Outside the label, the played grooves shine and the unplayed are matte, with the stylus at the boundary.",
+    try: ["Read the label from the chair: the elapsed time is the biggest thing on it.", "Print pitch 1 gives the finest print a 4K screen allows; 3 to 4 is a bold label.", "Spin 0 holds the vinyl still; the label does not turn, so it stays readable."],
+    spec: [["Label", "Radius 44 % of the disc; paper = amber at a fixed level, print = off"], ["Type", "Doto 800 letters and Rewind's 5 × 7 figures, centred, one dot per print cell"], ["Grooves", "Worn grooves: played facets polished, unplayed matte"], ["Note", "A real label would turn with the record; it is held still here so it can be read"]] },
+  { show: REC + `uniform float ang, width, P;
+    void main() { vec2 d = vec2(PX) + 0.5 - res * 0.5; float R = floor(res.y * 0.47), r = length(d); vec3 col = gnd;
+      float now = clamp(time / max(dur, 1.0), 0.0, 1.0), rn = R - now * R * 0.53;
+      if (r < R && r > R * 0.47) { float h = facet(d, ang), phi = atan(d.y, d.x), u = (R - r) / (R * 0.53), m = 0.35 + 0.65 * loud(u); bool played = r >= rn, land = int(r) % 3 == 0;
+        float w = width * (played ? 0.6 : 1.6), g1 = bow(phi, 0.9, w), g2 = bow(phi, -0.7, w * 0.6), k = played ? 1.0 : 0.5;
+        if (!land && h < g1 * g1 * m * k) col = played ? INK : INK * 0.35; else if (!land && h < g2 * g2 * m * 0.8 * k) col = played ? AMBER : AMBER * 0.35; }
+      else if (r <= R * 0.44 && r > R * 0.025) { ivec2 c = PX / int(P); float v = c.x < int(imgres.x) && c.y < int(imgres.y) ? texelFetch(img, c, 0).r : 0.0; if (v < 0.6) col = AMBER * (0.3 + 0.08 * slow); }
+      if (length(d - vec2(rn, 0.0)) < 2.0) col = RED;
+      o = vec4(col, 1.0); }` },
+  (s, o, self, dt) => { const P = Math.max(1, Math.round(o.pitch * scale(self.c))), W = self.c.width, H = self.c.height, cols = Math.floor(W / P), rows = Math.floor(H / P), RL = Math.floor(H * 0.47) * 0.44, I = trackInfo(s, self, dt);
+    const bw = Math.floor(RL * 1.5 / P), bh = Math.floor(RL * 1.3 / P), bx = Math.floor(W / 2 / P - bw / 2), by = Math.floor(H / 2 / P - bh / 2);
+    const hole = Math.ceil(H * 0.47 * 0.06 / P), half = Math.floor(bh / 2) - hole;   // keep the spindle hole clear: print above and below it
+    maskUp(self, cols, rows, I, G => { layout(G, I, [[{ k: "title", m: 2, al: "c" }], [{ k: "sub", m: 1, al: "c" }], [{ k: "time", m: 4, al: "c" }]], { x: bx, y: by, w: bw, h: half }, 2);
+      layout(G, I, [[{ k: "left", m: 2, al: "c" }], [{ k: "key", m: 1, al: "c" }], [{ k: "chord", m: 1, al: "c" }], [{ k: "bpm", m: 1, al: "c" }]], { x: bx, y: by + half + 2 * hole, w: bw, h: half }, 2); });
+    return { ang: spin(o, self, dt), P }; }),
+
+  S({ name: "Minute spiral", rule: "any level, never blended",
+    opts: [["glow", "Afterglow (s)", 2, 60, 1, 12], ["pitch", "Print pitch (px at 1080)", 1, 4, 1, 2]],
+    what: "Whole-song spiral where one turn is one minute, so the record is also a clock face. One pixel of the groove is one moment; the groove is wider where the song was louder, and the part just played glows blue-white, then amber. Seconds 0, 15, 30 and 45 are marked around the rim like a watch bezel, and each turn is numbered with its minute where it starts at the top, so you can read the elapsed time from the needle's place: count the rings, read the seconds off the bezel. In the centre, printed in the same dots: the running time, the time left, the title, the key and the chord.",
+    try: ["Read the position: third ring, needle at the 30 mark, means 2:30.", "A long track has many rings close together; a two-minute song has two broad ones.", "Afterglow 60 s keeps the whole last minute warm."],
+    spec: [["Groove", "One turn = 60 s; ring spacing = space ÷ the number of minutes in the song"], ["Width", "0.5 px + loudness × 18 % of the ring spacing; dots dithered by loudness"], ["Bezel", "Rewind figures at 0, 15, 30, 45 s; minute numbers at the start of each ring"], ["Centre", "Elapsed (large), remaining, title, key, chord"]] },
+  { show: `uniform float glow, P;
+    void main() { vec2 d = vec2(PX) + 0.5 - res * 0.5; float r = length(d), R0 = floor(res.y * 0.42), R1 = floor(res.y * 0.21), turns = max(1.0, ceil(dur / 60.0)), pitch = (R0 - R1) / turns; vec3 col = gnd;
+      if (r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float a = fract(atan(d.x, -d.y) / 6.2831853), s = (R0 - r) / pitch - a, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + a) * 60.0;
+        if (t >= 0.0 && t <= dur) { float l = loud(t / max(dur, 1.0)); if (off < 0.5 + l * pitch * 0.18) {
+          if (t <= time) { float age = time - t; if (off < 0.5 || l > bayer(PX)) col = age < 0.3 ? vec3(0.82, 0.88, 1.0) : AMBER * (0.3 + 0.7 * exp(-age / glow)); }
+          else if (off < 0.5 && hash(PX) < 0.12) col = INK * 0.12; } } }
+      ivec2 c = PX / int(P); float v = c.x < int(imgres.x) && c.y < int(imgres.y) ? texelFetch(img, c, 0).r : 0.0; if (v > 0.6) col = INK; else if (v > 0.1 && black < 0.5) col = INK * 0.075;
+      o = vec4(col, 1.0); }` },
+  (s, o, self, dt) => { const P = Math.max(1, Math.round(o.pitch * scale(self.c))), W = self.c.width, H = self.c.height, cols = Math.floor(W / P), rows = Math.floor(H / P), I = trackInfo(s, self, dt);
+    const cx = W / 2, cy = H / 2, R0 = Math.floor(H * 0.42), R1 = Math.floor(H * 0.21), turns = Math.max(1, Math.ceil(s.duration / 60)), pitch = (R0 - R1) / turns, bw = Math.floor(R1 * 1.4 / P), bh = Math.floor(R1 * 1.3 / P);
+    maskUp(self, cols, rows, I, G => { const fig = (t, X, Y, m) => { const p = figPat(t); G.put(p, Math.round(X / P - p.w * m / 2), Math.round(Y / P - 3.5 * m), m); }, gap = R0 + pitch * 0.5 + 10 * P;
+      fig("0", cx, cy - gap, 2); fig("15", cx + gap + 6 * P, cy, 2); fig("30", cx, cy + gap, 2); fig("45", cx - gap - 6 * P, cy, 2);
+      for (let n = 1; n < turns; n++) fig(String(n), cx - 9 * P, cy - (R0 - n * pitch), 1);
+      layout(G, I, [[{ k: "time", m: 3, al: "c" }], [{ k: "left", m: 1, al: "c" }], [{ k: "title", m: 1, al: "c" }], [{ k: "key", m: 1, al: "c" }], [{ k: "chord", m: 1, al: "c" }]], { x: Math.floor(cx / P - bw / 2), y: Math.floor(cy / P - bh / 2), w: bw, h: bh }, 2); });
+    return { P }; }),
+];
+
+// Round 7: refinements of the 13 studies kept from rounds 3 to 6. Each board shows the study as kept, then two refinements.
+// Shared here: a type mask that also carries the cover (8 x 8) for shader studies, curved type, and a record label in print.
+const px1080 = (c, v) => Math.max(1, Math.round(v * c.height / 1080));
+const TGL = `uniform float mrows;
+vec3 cv8(vec2 uv) { ivec2 q = clamp(ivec2(floor(uv * 8.0)), ivec2(0), ivec2(7)); return texelFetch(img, ivec2(q.x, int(mrows) + q.y), 0).rgb; }   // the cover, 8 x 8, nearest
+float mk(ivec2 c) { return c.x >= 0 && c.y >= 0 && c.x < int(imgres.x) && c.y < int(mrows) ? texelFetch(img, c, 0).r : 0.0; }                        // the type mask, one texel per cell (row 0 = top)
+`;
+let COVIMG = null, COVKEY = "";
+function coverImg() { if (COVKEY !== COVER.map) { COVKEY = COVER.map; COVIMG = new Image(); COVIMG.src = COVER.map; } return COVIMG; }
+function maskWithCover(G) { const c = Object.assign(document.createElement("canvas"), { width: Math.max(8, G.c), height: G.r + 8 }), x = c.getContext("2d"), d = x.createImageData(c.width, G.r);
+  for (let j = 0; j < G.r; j++) for (let i = 0; i < G.c; i++) { const v = G.a[j * G.c + i], q = (j * c.width + i) * 4; d.data[q] = v === 2 ? 255 : v === 1 ? 64 : 0; d.data[q + 1] = G.b && G.b[j * G.c + i] === 2 ? 255 : 0; d.data[q + 3] = 255; }
+  x.putImageData(d, 0, 0); const im = coverImg(); if (im.complete && im.naturalWidth) { x.imageSmoothingEnabled = false; x.drawImage(im, 0, G.r, 8, 8); } return c; }
+// upload the mask when the text, the cover or the GL context changes; returns the number of mask rows (the cover sits below them)
+function upMask(self, cols, rows, I, build, extraKey = "") { if (self.gref !== self.g) { self.gref = self.g; self.rk = null; } const ck = COVER.map + (coverImg().complete ? 1 : 0) + extraKey; if (self.ck !== ck) { self.ck = ck; self.rk = null; }
+  if (readout(self, cols, rows, I, build)) self.g.setImg(maskWithCover(self.G)); return self.G ? self.G.r : rows; }
+// a shader study with the cover's colours (k1 k2 k3 kl kd, q0..q3) and the type mask
+const TS = (meta, def, extra, steps) => { def.show = COLGL + TGL + def.show; if (def.sim) def.sim = COLGL + TGL + def.sim; return S(meta, def, (s, o, self, dt) => Object.assign(colU(), extra ? extra(s, o, self, dt) : null), steps); };
+// mixed letters and figures as one pattern (14 rows; caps occupy rows 2 to 8)
+function textPat(str, maxW = 1e9) { const g = new Grid(Math.min(6000, Math.max(8, String(str).length * 14 + 8)), 14), w = Math.max(1, g.text(str, 0, 2, 1, maxW)), a = new Uint8Array(w * 14);
+  for (let j = 0; j < 14; j++) for (let i = 0; i < w; i++) a[j * w + i] = g.a[j * g.c + i] === 2 ? 2 : 0; return { w, h: 14, a, top: 2 }; }
+// a pattern laid along a circle: top arcs read clockwise with letter tops outward, bottom arcs read the other way with tops inward
+Grid.prototype.arc = function (P, cx, cy, r, a0, m = 1, bottom = false) { const n = P.w, dth = m / r;
+  for (let j = 0; j < P.h; j++) for (let i = 0; i < n; i++) { if (P.a[j * n + i] !== 2) continue; const k = i - (n - 1) / 2, a = bottom ? a0 - k * dth : a0 + k * dth, rr = bottom ? r + (j - P.h / 2) * m : r - (j - P.h / 2) * m;
+    const X = Math.round(cx + Math.sin(a) * rr), Y = Math.round(cy - Math.cos(a) * rr); if (X >= 0 && Y >= 0 && X < this.c && Y < this.r) this.a[Y * this.c + X] = 2; } };
+// a record label in print, in cells: title on the top arc, artist on the bottom arc, the time above the spindle, time left and key below
+function labelText(G, I, cx, cy, rc) {
+  const arcW = Math.floor(rc * 0.8 * 2.3); G.arc(textPat(I.title || "", arcW), cx, cy, rc * 0.8, 0, 1, false);
+  G.arc(textPat([I.artist, I.album].filter(Boolean).join(" · "), arcW), cx, cy, rc * 0.8, Math.PI, 1, true);
+  const t = figPat(fmt(I.elapsed)), m = Math.max(1, Math.min(4, Math.floor(rc * 1.0 / t.w))); G.put(t, Math.round(cx - t.w * m / 2), Math.round(cy - rc * 0.16 - 7 * m), m);
+  const l = textPat(fmt(-I.remaining) + "  " + (I.bpm ? Math.round(I.bpm) + " BPM" : "")); G.put(l, Math.round(cx - l.w / 2), Math.round(cy + rc * 0.14), 1);
+  const k = textPat(I.key + "  " + I.chord.replace(" MAJOR", "").replace(" MINOR", "M"), Math.floor(rc * 1.3)); G.put(k, Math.round(cx - k.w / 2), Math.round(cy + rc * 0.14 + 12), 1); }
+const swap = (keep, ...more) => { keep.name += " (as kept)"; DEMOS.length = 0; DEMOS.push(keep, ...more); };
+
+// Board: Label (round 6, Readout board)
+{ const GROOVES = `float now = clamp(time / max(dur, 1.0), 0.0, 1.0), rn = R - now * R * 0.53;
+      if (r < R && r > R * 0.47) { float h = facet(d, ang), u = (R - r) / (R * 0.53), m = 0.35 + 0.65 * loud(u); bool played = r >= rn, land = int(r) % 3 == 0;
+        float w = width * (played ? 0.6 : 1.6), g1 = bow(phi, 0.9, w), g2 = bow(phi, -0.7, w * 0.6), k = played ? 1.0 : 0.5;
+        if (!land && h < g1 * g1 * m * k) col = played ? INK : INK * 0.35; else if (!land && h < g2 * g2 * m * 0.8 * k) col = played ? AMBER : AMBER * 0.35; }`;
+  const OPTS = [["spin", "Spin (1 = 33⅓ rpm)", 0, 1, 0.01, 0.06], ["width", "Highlight width", 0.05, 0.6, 0.01, 0.22], ["pitch", "Print pitch (px at 1080)", 1, 4, 1, 2]];
+  const MASK = (deadwax) => (s, o, self, dt) => { const P = px1080(self.c, o.pitch), W = self.c.width, H = self.c.height, cols = Math.floor(W / P), rows = Math.floor(H / P), I = trackInfo(s, self, dt), R = Math.floor(H * 0.47), RL = R * 0.44;
+    return { ang: spin(o, self, dt), P, mrows: upMask(self, cols, rows, I, G => { labelText(G, I, W / 2 / P, H / 2 / P, RL / P);
+      if (deadwax) { const t = textPat([I.app, I.rate ? (I.rate / 1000).toFixed(1) + " KHZ" : "", I.bits ? I.bits + " BIT" : "", I.device, "SIDE A"].filter(Boolean).join("  ·  ")), rr = R * 0.455 / P; G.arc(t, W / 2 / P, H / 2 / P, rr + 3, Math.PI * 0.5, 1, false); } }) }; };
+  swap(DEMOS[3],
+    TS({ name: "Label conventions", rule: "any level, never blended", opts: OPTS,
+      what: "One pixel is a dot of print, and the label is set the way record labels are. The title follows the top of the label in an arc, the artist and album follow the bottom arc the other way up, as on a real label; the running time sits large above the spindle and the time left, tempo, key and chord small below it. Between the label and the grooves, in the smooth run-out, the technical facts are engraved the way pressing plants scratch matrix numbers into the dead wax: player, sample rate, bit depth and output. Engraving shows only where the lamp catches it.",
+      try: ["Read the curved title from the chair; then walk up and read the dead-wax engraving inside the highlight.", "Print pitch 1 is real label small print; 3 to 4 is bold.", "Spin 0 holds the grooves still; the label stays still either way."],
+      spec: [["Arcs", "Title clockwise round the top, letter tops outward; artist · album round the bottom, tops inward; one dot per print cell"], ["Centre", "Elapsed (largest figures that fit), remaining · tempo, key · chord"], ["Dead wax", "A ring between label and grooves; engraved dots lit where the lamp's highlight falls, faint elsewhere"], ["Real", "Label typography and dead-wax matrix engravings"]] },
+    { show: REC + `uniform float ang, width, P;
+      void main() { vec2 d = vec2(PX) + 0.5 - res * 0.5; float R = floor(res.y * 0.47), r = length(d), phi = atan(d.y, d.x); vec3 col = gnd; float v = mk(PX / int(P));
+        ` + GROOVES + `
+        else if (r <= R * 0.47 && r > R * 0.44) { float g = bow(phi, 0.9, 0.3) + bow(phi, -0.7, 0.2); if (v > 0.6) col = g > 0.15 ? INK : INK * 0.22; }
+        else if (r <= R * 0.44 && r > R * 0.025) { if (v < 0.6) col = AMBER * (0.3 + 0.08 * slow); }
+        if (length(d - vec2(rn, 0.0)) < 2.0) col = RED;
+        o = vec4(col, 1.0); }` }, MASK(true)),
+    TS({ name: "Foil label", rule: "on or off, two inks at two levels",
+      opts: OPTS,
+      what: "One pixel is a dot of foil on a turning label. Here the label turns with the record, as a real one does, and its print is foil-stamped: the letters are made of tiny reflective facets, so they are dim like the paper until the lamp's highlight sweeps across them, and then they flash white, a few letters at a time. At slow spin you read the title, the artist and the time as they pass through the light, the way you catch a label's gold print on a turntable; the paper itself is a dim even amber.",
+      try: ["Spin 0.03: words come into the light one after another as the label turns.", "Spin 0 with the label at rest: the parts under the highlight glint, the rest is dim print.", "Highlight width 0.6 lights most of the label at once."],
+      spec: [["Foil", "A print dot is white when its own fixed facet value is below the lamp highlight² at its current angle; otherwise 30 % white"], ["Turning", "Print is sampled from the label rotated by the record's angle, nearest cell"], ["Paper", "Amber at 22 %"], ["Real", "Foil-stamped record labels"]] },
+    { show: REC + `uniform float ang, width, P;
+      void main() { vec2 d = vec2(PX) + 0.5 - res * 0.5; float R = floor(res.y * 0.47), r = length(d), phi = atan(d.y, d.x); vec3 col = gnd;
+        ` + GROOVES + `
+        else if (r <= R * 0.44 && r > R * 0.025) { float ca = cos(ang), sa = sin(ang); vec2 rd = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y); float v = mk(ivec2(floor((rd + res * 0.5) / P)));
+          if (v > 0.6) { float g = bow(phi, 0.9, width) + bow(phi, -0.7, width * 0.6); col = hash(ivec2(floor(rd))) < g * g * 1.2 ? INK : INK * 0.3; } else col = AMBER * 0.22; }
+        if (length(d - vec2(rn, 0.0)) < 2.0) col = RED;
+        o = vec4(col, 1.0); }` }, MASK(false)));
+}
+
+// Board: Foil label (round 7 keep), refined
+{ const GROOVES = `float now = clamp(time / max(dur, 1.0), 0.0, 1.0), rn = R - now * R * 0.53;
+      if (r < R && r > R * 0.47) { float h = facet(d, ang), u = (R - r) / (R * 0.53), m = 0.35 + 0.65 * loud(u); bool played = r >= rn, land = int(r) % 3 == 0;
+        float w = width * (played ? 0.6 : 1.6), g1 = bow(phi, 0.9, w), g2 = bow(phi, -0.7, w * 0.6), k = played ? 1.0 : 0.5;
+        if (!land && h < g1 * g1 * m * k) col = played ? INK : INK * 0.35; else if (!land && h < g2 * g2 * m * 0.8 * k) col = played ? AMBER : AMBER * 0.35; }`;
+  const OPTS = [["spin", "Spin (1 = 33⅓ rpm)", 0, 1, 0.01, 0.06], ["width", "Highlight width", 0.05, 0.6, 0.01, 0.22], ["pitch", "Print pitch (px at 1080)", 1, 4, 1, 2]];
+  // layer 1 (red): the foil, curved title and artist; layer 2 (green): matte print that does not turn
+  const masks = (matte, deadwax) => (s, o, self, dt) => { const P = px1080(self.c, o.pitch), W = self.c.width, H = self.c.height, cols = Math.floor(W / P), rows = Math.floor(H / P), I = trackInfo(s, self, dt), R = Math.floor(H * 0.47), RL = R * 0.44, cx = W / 2 / P, cy = H / 2 / P, rc = RL / P;
+    return { ang: spin(o, self, dt), P, mrows: upMask(self, cols, rows, I, G => { const aw = Math.floor(rc * 0.8 * 2.3); G.arc(textPat(I.title || "", aw), cx, cy, rc * 0.8, 0, 1, false); G.arc(textPat([I.artist, I.album].filter(Boolean).join(" · "), aw), cx, cy, rc * 0.8, Math.PI, 1, true);
+      G.b = new Uint8Array(cols * rows); const T = new Grid(cols, rows); if (matte) { const t = figPat(fmt(I.elapsed)), m = Math.max(1, Math.min(4, Math.floor(rc / t.w))); T.put(t, Math.round(cx - t.w * m / 2), Math.round(cy - rc * 0.16 - 7 * m), m); const l = textPat(fmt(-I.remaining) + "  " + I.key); T.put(l, Math.round(cx - l.w / 2), Math.round(cy + rc * 0.14), 1); }
+      else { const t = figPat(fmt(I.elapsed)), m = Math.max(1, Math.min(3, Math.floor(rc * 0.9 / t.w))); G.put(t, Math.round(cx - t.w * m / 2), Math.round(cy - rc * 0.16 - 7 * m), m); }
+      if (deadwax) { const t = textPat([I.app, I.rate ? (I.rate / 1000).toFixed(1) + " KHZ" : "", I.bits ? I.bits + " BIT" : "", I.device].filter(Boolean).join("  ·  ")); T.arc(t, cx, cy, R * 0.455 / P + 3, Math.PI * 0.5, 1, false); }
+      for (let i = 0; i < T.a.length; i++) if (T.a[i] === 2) G.b[i] = 2; }) }; };
+  const SHOW = (paper, foil) => REC + `uniform float ang, width, P;
+    void main() { vec2 d = vec2(PX) + 0.5 - res * 0.5; float R = floor(res.y * 0.47), r = length(d), phi = atan(d.y, d.x); vec3 col = gnd; ivec2 cc = PX / int(P); float m2 = mk(cc) >= 0.0 && cc.y < int(mrows) ? texelFetch(img, cc, 0).g : 0.0;
+      ` + GROOVES + `
+      else if (r <= R * 0.47 && r > R * 0.44) { float g = bow(phi, 0.9, 0.3) + bow(phi, -0.7, 0.2); if (m2 > 0.5) col = g > 0.15 ? INK : INK * 0.22; }
+      else if (r <= R * 0.44 && r > R * 0.025) { float ca = cos(ang), sa = sin(ang); vec2 rd = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y); float v = mk(ivec2(floor((rd + res * 0.5) / P)));
+        if (m2 > 0.5) col = gnd; else if (v > 0.6) { float g = bow(phi, 0.9, width) + bow(phi, -0.7, width * 0.6); col = hash(ivec2(floor(rd / 2.0))) < g * g * 1.2 ? ` + foil + ` : ` + foil + ` * 0.3; } else col = ` + paper + `; }
+      if (length(d - vec2(rn, 0.0)) < 2.0) col = RED;
+      o = vec4(col, 1.0); }`;
+  const keep = DEMOS[2]; keep.name += " (as kept)";
+  DEMOS.length = 0; DEMOS.push(keep,
+    TS({ name: "Matte time", rule: "on or off, two inks at two levels", opts: OPTS,
+      what: "Foil label with a hierarchy of finishes. One pixel is a dot of print or of paper. The decorative parts, the title round the top and the artist round the bottom, stay foil: they turn with the label and only flash white as they pass under the lamp. The information you need at a glance, the running time, the time left and the key, is printed in matte ink in the middle of the label, held still and always readable. Foil glints sparkle in 2 × 2 grains, coarser than the vinyl's, as stamped foil does.",
+      try: ["From the chair the time is always readable; the title arrives as it turns into the light.", "Spin 0.03 for a slow, readable rotation.", "Highlight width 0.5 lights more of the foil at once."],
+      spec: [["Foil", "Title and artist arcs; rotate with the record; white where a 2 × 2 grain's fixed value is below the highlight², else 30 %"], ["Matte", "Elapsed (large), remaining and key; pixels off, held still"], ["Paper", "Amber at 22 %"], ["Real", "Foil stamping with matte overprint"]] },
+    { show: SHOW("AMBER * 0.22", "INK") }, masks(true, false)),
+    TS({ name: "Coloured label", rule: "on or off, the cover's colours at two levels", opts: OPTS,
+      what: "Foil label printed on paper in the cover's colour, with the dead wax engraved. One pixel is a dot of foil, paper or engraving. The label paper takes the cover's first colour at a low level, the foil glints in its lightest colour, and the running time is printed in the middle as matte print. In the smooth run-out between label and grooves, the technical facts are engraved (player, sample rate, bit depth, output) and show only where the lamp catches them, as on Label conventions.",
+      try: ["Press C to reprint the label for another cover.", "Read the dead wax inside the highlight.", "Spin 0 holds the foil still."],
+      spec: [["Paper", "Cover colour 1 at 35 %"], ["Foil", "Lightest cover colour, glint as Matte time"], ["Dead wax", "Engraved dots lit where the lamp's highlight falls, faint elsewhere"], ["Matte", "Elapsed and remaining, held still"]] },
+    { show: SHOW("k1 * 0.35", "kl") }, masks(true, true)));
+}
+
+const $ = id => document.getElementById(id);
+const sig = makeSignal(), stage = $("stage"), loupe = $("loupe");
+let cur = -1, demo, canvas, speed = 1, loupeOn = true, ptr = null, workMs = 0, hideOv = true, err = "", opts = DEMOS.map(d => Object.fromEntries((d.opts || []).map(o => [o[0], o[5]])));
+function fit() {
+  const dpr = devicePixelRatio || 1, r = stage.getBoundingClientRect();
+  const fs = document.fullscreenElement === stage, cssW = r.width, cssH = fs ? r.height : r.width * 9 / 16;
+  const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; demo.c && demo.resize && demo.resize(); }
+  canvas.style.width = W / dpr + "px"; canvas.style.height = H / dpr + "px";
+  const L = Math.round(Math.min(240, cssW * 0.3)); loupe.width = Math.round(L * dpr); loupe.height = loupe.width; loupe.style.width = loupe.style.height = loupe.width / dpr + "px";
+}
+function show(i) {
+  if (i === cur) return;
+  if (canvas) { const g = canvas.getContext("webgl2"); g && g.getExtension("WEBGL_lose_context")?.loseContext(); canvas.remove(); }
+  cur = i; demo = DEMOS[i]; demo.c = null;
+  canvas = Object.assign(document.createElement("canvas"), { className: "main" }); stage.prepend(canvas);
+  canvas.width = canvas.height = 0; fit();
+  err = ""; try { demo.init(canvas, sig, opts[i]); } catch (e) { err = "Could not start: " + e.message; demo.c = null; }
+  $("rule").textContent = "Pixel rule: " + demo.rule; $("meas").textContent = "";
+  document.querySelectorAll("#vars button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  $("what").textContent = ""; $("what").innerHTML = demo.what;
+  $("try").innerHTML = demo.try.map(t => "<li>" + t + "</li>").join("");
+  $("spec").innerHTML = [["Pixel rule", demo.rule]].concat(demo.spec).map(([a, b]) => "<tr><td>" + a + "</td><td>" + b + "</td></tr>").join("");
+  $("ctl").innerHTML = "";
+  (demo.opts || []).forEach(([k, label, mn, mx, st]) => {
+    const l = document.createElement("label"), inp = Object.assign(document.createElement("input"), { type: "range", min: mn, max: mx, step: st, value: opts[i][k], id: "o-" + i + "-" + k }), out = document.createElement("output");
+    out.textContent = opts[i][k]; inp.oninput = () => { opts[i][k] = +inp.value; out.textContent = inp.value; };
+    l.append(label, inp, out); $("ctl").append(l);
+  });
+}
+DEMOS.forEach((d, i) => { const b = document.createElement("button"); b.innerHTML = "<kbd>" + (i + 1) + "</kbd>" + d.name; b.onclick = () => show(i); $("vars").append(b); });
+const setSpeed = s => { speed = s; sig.setSpeed(s); document.querySelectorAll("#spd button[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === s)); };
+document.querySelectorAll("#spd button[data-s]").forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+const replay = () => { sig.restart(); demo.c && demo.resize && demo.resize(); };
+$("replay").onclick = replay;
+const toggle = () => { sig.toggle(); $("play").querySelector("span").textContent = sig.playing ? "Pause" : "Play"; };
+$("play").onclick = toggle;
+const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => {}); };
+$("full").onclick = full;
+const setLoupe = v => { loupeOn = v; loupe.hidden = !v; $("loupeBtn").setAttribute("aria-pressed", v); };
+$("loupeBtn").onclick = () => setLoupe(!loupeOn);
+const setBlk = v => { setBlack(v); tint(); $("blackBtn").setAttribute("aria-pressed", v); stage.style.background = GROUND; demo && demo.c && demo.resize && demo.resize(); $("meas").textContent = ""; };
+$("blackBtn").onclick = () => setBlk(!BLACK);
+function measure() {
+  const W = canvas.width, H = canvas.height, c2 = canvas.getContext("2d"); let d;
+  if (c2) d = c2.getImageData(0, 0, W, H).data; else { const gl = canvas.getContext("webgl2"); d = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+  let off = 0; const seen = new Set();
+  for (let i = 0; i < d.length; i += 4) { const v = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; if (!v) off++; if (seen.size < 9999) seen.add(v); }
+  const n = W * H;
+  $("meas").textContent = "Measured: " + (off / n * 100).toFixed(2) + " % of pixels fully off (0,0,0) \u00b7 " + (n - off).toLocaleString() + " of " + n.toLocaleString() + " lit \u00b7 " + (seen.size > 9998 ? "10,000+" : seen.size) + " distinct values";
+  return { off, lit: n - off, total: n, values: seen.size };
+}
+window.__measure = measure;
+const goLive = async () => { $("track").textContent = "Connecting to Station…";
+  try { await sig.live(); replay(); } catch (e) { sig.name = "Live audio not reachable: start Station, then open this board from http://127.0.0.1:47800/dots/" + BOARD + ".html · generated track"; } };
+$("liveBtn").onclick = goLive;
+if (location.port === "47800") { goLive(); document.querySelectorAll(".nav a[data-b]").forEach(a => { a.href = a.dataset.b + ".html"; a.removeAttribute("target"); }); }
+$("measBtn").onclick = measure;
+$("gen").onclick = () => { sig.useGenerated(); replay(); };
+async function loadFile(f) { if (!f) return; $("track").textContent = "Decoding " + f.name + "…"; try { await sig.load(f); replay(); } catch (e) { $("track").textContent = "Could not read that file: " + e.message; } }
+$("fileIn").onchange = e => loadFile(e.target.files[0]);
+stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("drop"); });
+stage.addEventListener("dragleave", () => stage.classList.remove("drop"));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); stage.classList.remove("drop"); loadFile(e.dataTransfer.files[0]); });
+stage.addEventListener("pointermove", e => { const r = canvas.getBoundingClientRect(); ptr = [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; });
+stage.addEventListener("pointerleave", () => ptr = null);
+addEventListener("keydown", e => {
+  if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return;
+  const k = e.key.toLowerCase(), n = "123456".indexOf(k);
+  if (n >= 0 && n < DEMOS.length) show(n); else if (k === "0") replay(); else if (k === "f") full(); else if (k === "z") setLoupe(!loupeOn); else if (k === "b") setBlk(!BLACK); else if (k === "m") measure(); else if (k === "c") nextCol();
+  else if (k === "h") { hideOv = !hideOv; stage.classList.toggle("fs", document.fullscreenElement === stage && hideOv); }
+  else if (k === " ") { e.preventDefault(); toggle(); } else return;
+});
+new ResizeObserver(() => canvas && fit()).observe(stage);
+document.addEventListener("fullscreenchange", () => { stage.classList.toggle("fs", document.fullscreenElement === stage && hideOv); setTimeout(fit, 50); });
+let last = performance.now(), fpsN = 0, fpsT = last, fps = 0;
+window.__err = () => err;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!canvas.width || !canvas.height) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  sig.update(dt);
+  const t0 = performance.now(); if (demo.c) try { demo.frame(sig.playing ? dt * speed : 0, sig, opts[cur]); } catch (e) { err = e.message; }
+  workMs += (performance.now() - t0 - workMs) * 0.05;
+  if (loupeOn) {
+    const lx = loupe.getContext("2d"), z = 12, n = Math.ceil(loupe.width / z), c = ptr || [canvas.width / 2, canvas.height / 2];
+    lx.imageSmoothingEnabled = false; lx.fillStyle = "#000"; lx.fillRect(0, 0, loupe.width, loupe.height);
+    lx.drawImage(canvas, Math.round(c[0] - n / 2), Math.round(c[1] - n / 2), n, n, 0, 0, n * z, n * z);
+  }
+  fpsN++; if (now - fpsT > 500) {
+    fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now;
+    const dpr = devicePixelRatio || 1, r = canvas.getBoundingClientRect(), exact = Math.abs(r.width * dpr - canvas.width) < 0.01 && Math.abs(r.height * dpr - canvas.height) < 0.01;
+    $("ro").innerHTML = canvas.width + " × " + canvas.height + " device px · pixel ratio " + dpr + " · " + (exact ? '<span class="good">1 dot = 1 device pixel</span>' : '<span class="bad">scaled: set browser zoom to 100 %</span>') + " · " + Math.round(fps) + " fps · " + workMs.toFixed(1) + " ms work" + (demo.status && demo.c ? " · " + demo.status(sig, opts[cur]) : "") + (err ? ' · <span class="bad">' + err + "</span>" : "");
+    $("track").textContent = sig.name + " · " + mmss(sig.time) + " / " + mmss(sig.duration) + (sig.source === "live" && sig.note ? " · " + sig.note : "");
+  }
+}
+setBlack(true); show(0); setSpeed(1); colLabel(); $("colBtn").onclick = nextCol; requestAnimationFrame(loop);
+// For checking without a visible window: advance the song by n frames of dt seconds and draw each.
+window.__step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { sig.update(dt); demo.frame(dt * speed, sig, opts[cur]); } return sig.time; };
+$("verdicts").innerHTML = DEMOS.map((d, i) => '<div class="verdict" data-v="' + BOARD + "-" + (i + 1) + '"><strong>' + (i + 1) + ". " + d.name + '</strong><button data-k="keep" aria-pressed="false">Keep</button><button data-k="drop" aria-pressed="false">Drop</button><textarea placeholder="Optional note" aria-label="Note on ' + d.name + '"></textarea><button data-k="save">Save note</button><span class="muted">Loading&hellip;</span></div>').join("");
+
+// Verdicts live in the page's shared data, where Claude reads them and copies them to docs/dots-9/verdicts.md.
+(async () => {
+  const boxes = [...document.querySelectorAll(".verdict")];
+  const say = (b, t) => b.querySelector("span").textContent = t;
+  const giveUp = setTimeout(() => boxes.forEach(b => say(b, "Cannot be saved here: tell Claude in chat")), 10000);
+  const db = window.claude && await window.claude.use("db");
+  clearTimeout(giveUp);
+  if (!db) return boxes.forEach(b => say(b, "Cannot be saved here: tell Claude in chat"));
+  for (const b of boxes) {
+    const doc = db.doc("verdicts/" + b.dataset.v), note = b.querySelector("textarea");
+    let verdict = "";
+    const paint = t => { b.querySelectorAll("button[data-k=keep],button[data-k=drop]").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === verdict)); say(b, t); };
+    const save = async () => { paint("Saving…"); try { await doc.set({ verdict, note: note.value, at: new Date().toISOString() }); paint("Saved"); } catch (e) { paint("Could not save: tell Claude in chat"); } };
+    b.querySelectorAll("button").forEach(x => x.onclick = () => { if (x.dataset.k !== "save") verdict = x.dataset.k; save(); });
+    try { const d = await doc.get(); if (d.exists) { verdict = d.data().verdict || ""; note.value = d.data().note || ""; } paint(verdict ? "Saved earlier" : "Not judged yet"); } catch (e) { paint("Not judged yet"); }
+  }
+})();
+</script>

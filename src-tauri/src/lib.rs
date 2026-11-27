@@ -2,6 +2,7 @@ pub mod core;
 pub mod dial;
 pub mod lights;
 pub mod engine;
+pub mod readers;
 pub mod refframe;
 pub mod registry;
 pub mod server;
@@ -209,13 +210,41 @@ pub fn run() {
             core.start_dial();
             crate::lights::start(&dir, core.bus.clone());
             let win = app.get_webview_window("main").expect("main window");
-            let (monitor, hide_cursor, autostart) = {
+            let (monitor, hide_cursor, autostart, player) = {
                 let st = core.store.lock().unwrap();
-                (st.get("system.monitor").and_then(|v| v.as_i64()).unwrap_or(-1), st.bool("system.hide_cursor"), st.bool("system.autostart"))
+                let player = st.get("system.player").and_then(|v| v.as_str()).unwrap_or("instrument").to_string();
+                (st.get("system.monitor").and_then(|v| v.as_i64()).unwrap_or(-1), st.bool("system.hide_cursor"), st.bool("system.autostart"), player)
             };
             // Beta: the new turntable ships beside Station (bundle resource "turntable/"). When it is
             // there, Station stays windowed and starts it windowed (the owner presses F for full screen).
-            let turntable = app.path().resource_dir().ok().map(|r| r.join("turntable")).filter(|r| r.join("godot").join("Godot.exe").exists());
+            if let Ok(r) = app.path().resource_dir() {
+                readers::set_bundled(r.join("readers"));
+            }
+            let turntable = app.path().resource_dir().ok().map(|r| r.join("turntable")).filter(|r| r.join("godot").join("Godot.exe").exists()).filter(|_| player == "turntable");
+            // The Instrument (docs/milestone-instrument.md): Station's own window shows the round-11 Lathe (docs/dots-11), the
+            // Instrument in face mode, served by the engine on this port. Only one renderer runs.
+            if player == "instrument" {
+                let page = readers::entry("lathe").unwrap_or_else(|| "/dots/spin.html".into());   // the Lathe reader (readers/lathe)
+                // LS_FACE_QUERY adds to the face's query (step 6: "measure&frames=states.jsonl" runs the measured checks)
+                let extra = std::env::var("LS_FACE_QUERY").map(|q| format!("&{q}")).unwrap_or_default();
+                if let Ok(u) = format!("http://127.0.0.1:{}{page}?face{extra}", port_from_env()).parse() {
+                    let _ = win.navigate(u);
+                }
+                // `{"cmd":"reader_query","query":"measure&frames=states.jsonl"}` reopens the face with that query (step 7:
+                // the measured checks on an installed build, which has no environment variables to set)
+                let (w4, base) = (win.clone(), format!("http://127.0.0.1:{}{page}?face", port_from_env()));
+                core.set_reader_nav(Box::new(move |c| {
+                    let q = c.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                    let u = if q.is_empty() { base.clone() } else { format!("{base}&{q}") };
+                    let w = w4.clone();
+                    w4.run_on_main_thread(move || {
+                        if let Ok(u) = u.parse() {
+                            let _ = w.navigate(u);
+                        }
+                    })
+                    .map_err(|e| e.to_string())
+                }));
+            }
             if std::env::var("LS_WINDOWED").is_err() && turntable.is_none() {
                 place_window(&win, monitor, hide_cursor);
             }

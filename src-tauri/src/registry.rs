@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
-pub const REGISTRY_TOML: &str = include_str!("../../registry/params.toml");
+pub const REGISTRY_TOML: &str = include_str!(concat!(env!("OUT_DIR"), "/registry.toml")); // registry/params.toml + readers/*/params.toml (build.rs)
 /// Graphics tiers (registry/graphics.toml): `render.quality` options, each a
 /// full set of `render.*` lever values.
 pub const GRAPHICS_TOML: &str = include_str!("../../registry/graphics.toml");

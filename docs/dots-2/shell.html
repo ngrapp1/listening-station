@@ -1,0 +1,210 @@
+<meta charset="utf-8">
+<title>/*TITLE*/</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: the board header and three control rows (study, speed, music), one 16:9 stage drawn at the screen's own
+   device pixels with a loupe and a pixel readout, the study's settings, then what / try / numbers, then verdicts. */
+:root {
+  --bg: #e9ecf2; --panel: #f6f7fa; --ink: #171b26; --muted: #5a6175; --line: #cfd4df; --accent: #c8670a; --ok: #1f8a4c;
+  --display: "Space Grotesk", "Segoe UI", sans-serif; --body: Inter, "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #12141b; --panel: #1a1d27; --ink: #e8eaf1; --muted: #9aa1b5; --line: #2c3140; --accent: #f0962e; --ok: #5fd08a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #12141b; --panel: #1a1d27; --ink: #e8eaf1; --muted: #9aa1b5; --line: #2c3140; --accent: #f0962e; --ok: #5fd08a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); padding-block: 1.5rem 3rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+h1 { font: 600 1.7rem/1.2 var(--display); margin: 0 0 0.4rem; text-wrap: balance; }
+h2 { font: 600 0.8rem/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6rem; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 0.25rem; }
+button, .file { font: 500 0.875rem var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.7rem; cursor: pointer; display: inline-flex; gap: 0.5rem; align-items: center; }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button:focus-visible, input:focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+kbd { font: 0.75rem var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.3rem; }
+.track { font: 0.8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+#stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; max-width: 100%; }
+#stage:fullscreen { border-radius: 0; aspect-ratio: auto; }
+#stage canvas.main { display: block; }
+#stage.drop { outline: 3px dashed var(--accent); outline-offset: -6px; }
+#loupe { position: absolute; right: 0.6rem; top: 0.6rem; border: 1px solid rgba(255,255,255,0.35); border-radius: 4px; image-rendering: pixelated; background: #000; }
+.ro { position: absolute; left: 0.6rem; bottom: 0.6rem; font: 0.72rem var(--mono); background: rgba(10, 12, 18, 0.78); color: #f1f3f8; padding: 0.25rem 0.5rem; border-radius: 4px; max-width: calc(100% - 1.2rem); }
+.ro .good { color: #5fd08a; } .ro .bad { color: #f0962e; }
+.ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.ctl label { display: inline-flex; gap: 0.5rem; align-items: center; }
+.ctl input[type=range] { width: 9rem; accent-color: var(--accent); }
+.ctl output { font: 0.8rem var(--mono); color: var(--ink); min-width: 2.5rem; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols > section { min-width: 0; }
+ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+td { border-top: 1px solid var(--line); padding: 0.45rem 0.6rem 0.45rem 0; vertical-align: top; }
+td:first-child { font-weight: 600; width: 40%; }
+.callout { border-left: 3px solid var(--accent); padding: 0.6rem 0.9rem; background: var(--panel); border-radius: 0 6px 6px 0; max-width: 85ch; font-size: 0.9rem; }
+.chip { font: 0.75rem var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.6rem; color: var(--ink); }
+.nav { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.85rem; margin-bottom: 0.6rem; }
+a { color: var(--accent); }
+#stage.fs .ro, #stage.fs #loupe { display: none; }
+.verdicts { display: flex; flex-direction: column; gap: 0.5rem; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; background: var(--panel); }
+.verdict strong { min-width: 12rem; }
+.verdict textarea { flex: 1 1 16rem; min-width: 0; font: 0.875rem var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.6rem; min-height: 2.4rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <nav class="nav" aria-label="Boards in this round">/*NAV*/</nav>
+    <h1>/*H1*/</h1>
+    <p class="muted">/*LEDE*/</p>
+  </header>
+  <div class="callout">Judge on the TV: <b>F</b> for full screen (the readout and loupe then hide; <b>H</b> brings them back). <b>B</b> switches true black: on, every unlit pixel is exactly 0,0,0; off, the ground is the dark grey of round 1. <b>M</b> measures the picture and reports the share of pixels that are fully off. <b>Live from Windows</b> drives the studies with whatever this PC is playing; it needs Station running and the board opened from Station (see the track line if it cannot connect). Browser zoom must be 100 % for one dot to be one device pixel.</div>
+  <div class="bar"><span id="vars" class="bar" role="group" aria-label="Study"></span></div>
+  <div class="bar">
+    <span id="spd" class="bar" role="group" aria-label="Speed"><button data-s="1">1×</button><button data-s="0.5">0.5×</button><button data-s="0.2">0.2×</button><button id="replay"><kbd>0</kbd>Replay</button></span>
+    <span class="sep"></span>
+    <button id="play"><kbd>Space</kbd><span>Pause</span></button>
+    <label class="file"><input id="fileIn" type="file" accept="audio/*">Load a song…</label>
+    <button id="liveBtn">Live from Windows</button>
+    <button id="gen">Generated track</button>
+    <button id="full"><kbd>F</kbd>Full screen</button>
+    <button id="loupeBtn" aria-pressed="true"><kbd>Z</kbd>Loupe</button>
+    <button id="blackBtn" aria-pressed="true"><kbd>B</kbd>True black</button>
+    <button id="measBtn"><kbd>M</kbd>Measure</button>
+    <span class="track" id="track"></span>
+  </div>
+  <div id="stage"><canvas id="loupe"></canvas><div class="ro" id="ro"></div></div>
+  <div class="bar"><span class="chip" id="rule"></span><span class="track" id="meas"></span></div>
+  <div class="ctl" id="ctl"></div>
+  <div class="cols">
+    <section><h2>What it is</h2><p id="what"></p></section>
+    <section><h2>What to try</h2><ul id="try"></ul></section>
+    <section><h2>The numbers</h2><table id="spec"></table></section>
+  </div>
+  <section><h2>Your verdicts</h2><div class="verdicts" id="verdicts"></div></section>
+</div>
+
+<script>
+/*SCRIPTS*/
+const $ = id => document.getElementById(id);
+const sig = makeSignal(), stage = $("stage"), loupe = $("loupe");
+let cur = -1, demo, canvas, speed = 1, loupeOn = true, ptr = null, workMs = 0, hideOv = true, err = "", opts = DEMOS.map(d => Object.fromEntries((d.opts || []).map(o => [o[0], o[5]])));
+function fit() {
+  const dpr = devicePixelRatio || 1, r = stage.getBoundingClientRect();
+  const fs = document.fullscreenElement === stage, cssW = r.width, cssH = fs ? r.height : r.width * 9 / 16;
+  const W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; demo.c && demo.resize && demo.resize(); }
+  canvas.style.width = W / dpr + "px"; canvas.style.height = H / dpr + "px";
+  const L = Math.round(Math.min(240, cssW * 0.3)); loupe.width = Math.round(L * dpr); loupe.height = loupe.width; loupe.style.width = loupe.style.height = loupe.width / dpr + "px";
+}
+function show(i) {
+  if (i === cur) return;
+  if (canvas) { const g = canvas.getContext("webgl2"); g && g.getExtension("WEBGL_lose_context")?.loseContext(); canvas.remove(); }
+  cur = i; demo = DEMOS[i]; demo.c = null;
+  canvas = Object.assign(document.createElement("canvas"), { className: "main" }); stage.prepend(canvas);
+  canvas.width = canvas.height = 0; fit();
+  err = ""; try { demo.init(canvas, sig, opts[i]); } catch (e) { err = "Could not start: " + e.message; demo.c = null; }
+  $("rule").textContent = "Pixel rule: " + demo.rule; $("meas").textContent = "";
+  document.querySelectorAll("#vars button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  $("what").textContent = ""; $("what").innerHTML = demo.what;
+  $("try").innerHTML = demo.try.map(t => "<li>" + t + "</li>").join("");
+  $("spec").innerHTML = [["Pixel rule", demo.rule]].concat(demo.spec).map(([a, b]) => "<tr><td>" + a + "</td><td>" + b + "</td></tr>").join("");
+  $("ctl").innerHTML = "";
+  (demo.opts || []).forEach(([k, label, mn, mx, st]) => {
+    const l = document.createElement("label"), inp = Object.assign(document.createElement("input"), { type: "range", min: mn, max: mx, step: st, value: opts[i][k], id: "o-" + i + "-" + k }), out = document.createElement("output");
+    out.textContent = opts[i][k]; inp.oninput = () => { opts[i][k] = +inp.value; out.textContent = inp.value; };
+    l.append(label, inp, out); $("ctl").append(l);
+  });
+}
+DEMOS.forEach((d, i) => { const b = document.createElement("button"); b.innerHTML = "<kbd>" + (i + 1) + "</kbd>" + d.name; b.onclick = () => show(i); $("vars").append(b); });
+const setSpeed = s => { speed = s; sig.setSpeed(s); document.querySelectorAll("#spd button[data-s]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.s === s)); };
+document.querySelectorAll("#spd button[data-s]").forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+const replay = () => { sig.restart(); demo.c && demo.resize && demo.resize(); };
+$("replay").onclick = replay;
+const toggle = () => { sig.toggle(); $("play").querySelector("span").textContent = sig.playing ? "Pause" : "Play"; };
+$("play").onclick = toggle;
+const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => {}); };
+$("full").onclick = full;
+const setLoupe = v => { loupeOn = v; loupe.hidden = !v; $("loupeBtn").setAttribute("aria-pressed", v); };
+$("loupeBtn").onclick = () => setLoupe(!loupeOn);
+const setBlk = v => { setBlack(v); $("blackBtn").setAttribute("aria-pressed", v); stage.style.background = GROUND; demo && demo.c && demo.resize && demo.resize(); $("meas").textContent = ""; };
+$("blackBtn").onclick = () => setBlk(!BLACK);
+function measure() {
+  const W = canvas.width, H = canvas.height, c2 = canvas.getContext("2d"); let d;
+  if (c2) d = c2.getImageData(0, 0, W, H).data; else { const gl = canvas.getContext("webgl2"); d = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+  let off = 0; const seen = new Set();
+  for (let i = 0; i < d.length; i += 4) { const v = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; if (!v) off++; if (seen.size < 9999) seen.add(v); }
+  const n = W * H;
+  $("meas").textContent = "Measured: " + (off / n * 100).toFixed(2) + " % of pixels fully off (0,0,0) \u00b7 " + (n - off).toLocaleString() + " of " + n.toLocaleString() + " lit \u00b7 " + (seen.size > 9998 ? "10,000+" : seen.size) + " distinct values";
+  return { off, lit: n - off, total: n, values: seen.size };
+}
+window.__measure = measure;
+const goLive = async () => { $("track").textContent = "Connecting to Station…";
+  try { await sig.live(); replay(); } catch (e) { sig.name = "Live audio not reachable: start Station, then open this board from http://127.0.0.1:47800/dots/" + BOARD + ".html · generated track"; } };
+$("liveBtn").onclick = goLive;
+if (location.port === "47800") { goLive(); document.querySelectorAll(".nav a[data-b]").forEach(a => { a.href = a.dataset.b + ".html"; a.removeAttribute("target"); }); }
+$("measBtn").onclick = measure;
+$("gen").onclick = () => { sig.useGenerated(); replay(); };
+async function loadFile(f) { if (!f) return; $("track").textContent = "Decoding " + f.name + "…"; try { await sig.load(f); replay(); } catch (e) { $("track").textContent = "Could not read that file: " + e.message; } }
+$("fileIn").onchange = e => loadFile(e.target.files[0]);
+stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("drop"); });
+stage.addEventListener("dragleave", () => stage.classList.remove("drop"));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); stage.classList.remove("drop"); loadFile(e.dataTransfer.files[0]); });
+stage.addEventListener("pointermove", e => { const r = canvas.getBoundingClientRect(); ptr = [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; });
+stage.addEventListener("pointerleave", () => ptr = null);
+addEventListener("keydown", e => {
+  if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return;
+  const k = e.key.toLowerCase(), n = "123456".indexOf(k);
+  if (n >= 0 && n < DEMOS.length) show(n); else if (k === "0") replay(); else if (k === "f") full(); else if (k === "z") setLoupe(!loupeOn); else if (k === "b") setBlk(!BLACK); else if (k === "m") measure();
+  else if (k === "h") { hideOv = !hideOv; stage.classList.toggle("fs", document.fullscreenElement === stage && hideOv); }
+  else if (k === " ") { e.preventDefault(); toggle(); } else return;
+});
+new ResizeObserver(() => canvas && fit()).observe(stage);
+document.addEventListener("fullscreenchange", () => { stage.classList.toggle("fs", document.fullscreenElement === stage && hideOv); setTimeout(fit, 50); });
+let last = performance.now(), fpsN = 0, fpsT = last, fps = 0;
+window.__err = () => err;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!canvas.width || !canvas.height) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  sig.update(dt);
+  const t0 = performance.now(); if (demo.c) try { demo.frame(sig.playing ? dt * speed : 0, sig, opts[cur]); } catch (e) { err = e.message; }
+  workMs += (performance.now() - t0 - workMs) * 0.05;
+  if (loupeOn) {
+    const lx = loupe.getContext("2d"), z = 12, n = Math.ceil(loupe.width / z), c = ptr || [canvas.width / 2, canvas.height / 2];
+    lx.imageSmoothingEnabled = false; lx.fillStyle = "#000"; lx.fillRect(0, 0, loupe.width, loupe.height);
+    lx.drawImage(canvas, Math.round(c[0] - n / 2), Math.round(c[1] - n / 2), n, n, 0, 0, n * z, n * z);
+  }
+  fpsN++; if (now - fpsT > 500) {
+    fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now;
+    const dpr = devicePixelRatio || 1, r = canvas.getBoundingClientRect(), exact = Math.abs(r.width * dpr - canvas.width) < 0.01 && Math.abs(r.height * dpr - canvas.height) < 0.01;
+    $("ro").innerHTML = canvas.width + " × " + canvas.height + " device px · pixel ratio " + dpr + " · " + (exact ? '<span class="good">1 dot = 1 device pixel</span>' : '<span class="bad">scaled: set browser zoom to 100 %</span>') + " · " + Math.round(fps) + " fps · " + workMs.toFixed(1) + " ms work" + (demo.status && demo.c ? " · " + demo.status(sig, opts[cur]) : "") + (err ? ' · <span class="bad">' + err + "</span>" : "");
+    $("track").textContent = sig.name + " · " + mmss(sig.time) + " / " + mmss(sig.duration) + (sig.source === "live" && sig.note ? " · " + sig.note : "");
+  }
+}
+setBlack(true); show(0); setSpeed(1); requestAnimationFrame(loop);
+// For checking without a visible window: advance the song by n frames of dt seconds and draw each.
+window.__step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { sig.update(dt); demo.frame(dt * speed, sig, opts[cur]); } return sig.time; };
+$("verdicts").innerHTML = DEMOS.map((d, i) => '<div class="verdict" data-v="' + BOARD + "-" + (i + 1) + '"><strong>' + (i + 1) + ". " + d.name + '</strong><button data-k="keep" aria-pressed="false">Keep</button><button data-k="drop" aria-pressed="false">Drop</button><textarea placeholder="Optional note" aria-label="Note on ' + d.name + '"></textarea><button data-k="save">Save note</button><span class="muted">Loading&hellip;</span></div>').join("");
+
+// Verdicts live in the page's shared data, where Claude reads them and copies them to docs/dots-2/verdicts.md.
+(async () => {
+  const boxes = [...document.querySelectorAll(".verdict")];
+  const say = (b, t) => b.querySelector("span").textContent = t;
+  const giveUp = setTimeout(() => boxes.forEach(b => say(b, "Cannot be saved here: tell Claude in chat")), 10000);
+  const db = window.claude && await window.claude.use("db");
+  clearTimeout(giveUp);
+  if (!db) return boxes.forEach(b => say(b, "Cannot be saved here: tell Claude in chat"));
+  for (const b of boxes) {
+    const doc = db.doc("verdicts/" + b.dataset.v), note = b.querySelector("textarea");
+    let verdict = "";
+    const paint = t => { b.querySelectorAll("button[data-k=keep],button[data-k=drop]").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === verdict)); say(b, t); };
+    const save = async () => { paint("Saving…"); try { await doc.set({ verdict, note: note.value, at: new Date().toISOString() }); paint("Saved"); } catch (e) { paint("Could not save: tell Claude in chat"); } };
+    b.querySelectorAll("button").forEach(x => x.onclick = () => { if (x.dataset.k !== "save") verdict = x.dataset.k; save(); });
+    try { const d = await doc.get(); if (d.exists) { verdict = d.data().verdict || ""; note.value = d.data().note || ""; } paint(verdict ? "Saved earlier" : "Not judged yet"); } catch (e) { paint("Not judged yet"); }
+  }
+})();
+</script>

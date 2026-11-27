@@ -1,0 +1,62 @@
+{
+  "at": "2026-11-26T23:08:53.912Z",
+  "flicker_paused": {
+    "crop": [
+      1024,
+      1024
+    ],
+    "frames": 120,
+    "one_frame_flips": 0,
+    "pixels_that_flipped": 0,
+    "step_s": 0
+  },
+  "flicker_playing": {
+    "crop": [
+      1024,
+      1024
+    ],
+    "frames": 120,
+    "one_frame_flips": 757174,
+    "pixels_that_flipped": 132016,
+    "step_s": 0.008333333333333333
+  },
+  "pass": {
+    "black": true,
+    "flicker_paused": true,
+    "fps120": true,
+    "fps60": true,
+    "pixels": true
+  },
+  "pixels": {
+    "canvas": [
+      3840,
+      2160
+    ],
+    "css": [
+      3072,
+      1728
+    ],
+    "dpr": 1.25,
+    "exact": true,
+    "screen": [
+      3840,
+      2160
+    ]
+  },
+  "timing": {
+    "fps": 120,
+    "frames": 1200,
+    "late_frames": 1,
+    "max_ms": 14.3,
+    "p50_ms": 8.3,
+    "p999_ms": 12.1,
+    "p99_ms": 11,
+    "script_ms": 0.2
+  },
+  "true_black": {
+    "outside_disc": 4927120,
+    "outside_not_000": 0,
+    "share_of_screen_000": 94.24
+  },
+  "ua": "Chrome/158.0.0.0"
+}

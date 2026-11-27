@@ -1,0 +1,154 @@
+// Round 11: the Instrument, spinning. "Idle fascination, just watching a vinyl spin" (owner, 26 Nov).
+// Same instrument as kept (dots-10/i1.js: INST_SIM, instExtra, instMask); only the show shader and the clock differ.
+// The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
+// Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
+// reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw; uniform vec3 emph;
+  void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
+    vec2 d = vec2(cr * d0.x - sr * d0.y, sr * d0.x + cr * d0.y);                       // the disc's frame
+    ivec2 Gd = ivec2(floor(d + res * 0.5)), Gm = ivec2(floor(vec2(-d.x, d.y) + res * 0.5)); // disc pixel; mirrored disc pixel (groove, score)
+    Gm = clamp(Gm, ivec2(0), ivec2(res) - 1); Gd = clamp(Gd, ivec2(0), ivec2(res) - 1);
+    float r = length(d0), R = floor(res.y * 0.47), a = atan(-d.x, d.y); if (a < 0.0) a += 6.2831853;   // groove angle, in the writer's convention
+    float a0 = atan(d0.x, d0.y); if (a0 < 0.0) a0 += 6.2831853;                         // room angle
+    vec3 col = gnd; vec4 st = texelFetch(prev, Gm, 0); float h = hash(Gm), hd = hash(Gd);
+    float phi = atan(-d0.y, d0.x);                                                        // the lamps are in the room
+    float v = mk(ivec2(Gd.x, int(res.y) - 1 - Gd.y) / int(P)), vb = mk(PX / int(P));     // label print turns; bezel does not
+    // Score rings on whole pixels (owner, 26 Nov: fix the moire): each of the 24 tracks is a whole number of pixels (2 or
+    // more), its line centred, and ring membership comes from this screen pixel's own radius, which does not change as the
+    // disc turns. Only whether the slot is punched comes from the disc, stored across the whole track so rounding stays in it.
+    float sr0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - sr0, lw = max(1.0, floor(tp / 2.0)), lo = floor((tp - lw) / 2.0), pq = mod(q, tp);
+    if (q >= 0.0 && q < tp * 24.0) { if (st.r > 0.5 && pq >= lo && pq < lo + lw) col = inkA() * (0.55 + 0.45 * slow); float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
+    float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns;
+    if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = a / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
+      if (st.a > 0.5 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < 0.6 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+          else { float w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6)); col = h < g1 * g1 * (0.4 + 0.6 * st.b) ? inkA() : h < g2 * g2 * (0.4 + 0.6 * st.b) * 0.8 ? inkB() : gnd; } }
+      else if (t > time && t <= dur && off < 0.5 && hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))) < 0.12) col = inkA() * 0.14;   // the spiral still to come: dots chosen by place on the disc (lane, arc length), so they turn with it instead of reshuffling each frame
+      float rn = R0 - pitch * time / tpt; if (length(d0 - vec2(sin(nA), cos(nA)) * rn) < 2.5) col = RED; }   // the needle stays in the room, moving inward
+    if (gmode > 0.5 && gmode < 1.5) {                                                      // the inner ring renewing each turn, as the score does
+      float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw, off = abs(r - Rm), ago = mod(mod(time, tpt) - a / 6.2831853 * tpt + tpt, tpt);
+      if (st.a > 0.5 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < 0.6 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (length(d0 - vec2(sin(nA), cos(nA)) * Rm) < 2.5) col = RED; }
+    if (strobeN > 0.5 && r > R * 0.905 && r < R * 0.925) {                                // strobe dots on the platter rim, one print pitch each
+      float sp = 6.2831853 / strobeN, ad = atan(d.x, d.y), k = floor(ad / sp + 0.5), ak = k * sp + rot, Rs = R * 0.915;
+      vec2 c = floor(vec2(sin(ak), cos(ak)) * Rs / P) * P; vec2 q = d0 - c; if (q.x >= 0.0 && q.y >= 0.0 && q.x < P && q.y < P) col = inkB(); }
+    if (r > R * 0.93 && r < R) { if (vb > 0.6) col = inkA(); else if (vb > 0.1 && black < 0.5) col = inkA() * 0.075; }
+    if (r < R * 0.38 && r > R * 0.03) { if (mode < 0.5) col = v > 0.6 ? gnd : paper(); else col = v > 0.6 ? (hd < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : paper(); }
+    o = vec4(col, 1.0); }`;
+
+// The spiral's moments are written across their whole lane plus a pixel (was only the line's width, 1 to 3 px at 4 s a
+// turn): the show draws the line from this pixel's exact position but reads the moment from the nearest disc pixel, up to
+// 0.7 px away through the rotation, so a thin write was missed and hit on alternate frames (measured: 3.1 % of groove
+// pixels flipped each frame while turning).
+const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, H0,").replace(/60\.0/g, "tpt")
+  .replace("if (r > R * 0.72 && r < R * 0.9) { bool pass", "if (r > R * 0.72 - 1.0 && r < R * 0.95) { bool pass")
+  .replace("float tr = (r - R * 0.72) / (R * 0.18) * 24.0; int k = int(floor(tr)); float f = fract(tr); c.r = f > 0.28 && f < 0.72 && notes[min(k, 23)] > 0.5 ? 1.0 : 0.0;",
+           "float r0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - r0; c.r = q >= 0.0 && q < tp * 24.0 && notes[min(int(q / tp), 23)] > 0.5 ? 1.0 : 0.0;")
+  .replace("if (t >= 0.0 && t <= time && t > time - 0.35 && off < 0.5 + pitch * 0.24)", "if (gmode < 0.5 ? t >= 0.0 && t <= time && t > time - 0.35 && off < pitch * 0.5 + 1.0 : gmode < 1.5 && abs(r - (R0 + R1) * 0.5) < (R0 - R1) * 0.5 * ringw + 1.0 && mod(mod(time, tpt) - fa * tpt + tpt, tpt) < 0.35)");   // the kept sim, with the groove's seconds a turn as a setting
+// The clock. Lathe: the disc is time itself (one turn a minute, the needle always on "now"). Platter: a motor at `rpm`
+// that spins up and coasts down with the music, advanced in whole display frames so the strobe can stand still.
+const REFRESH = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
+const NEEDLE = Math.PI / 2;   // needle and comb at three o'clock, where a tonearm rests
+const spinExtra = (kind, mode) => (s, o, self, dt) => {
+  const H = self.c ? self.c.height : 1080, lathe = kind === "lathe";
+  // Lathe: print pitch in device pixels (1 = one dot per screen pixel), and the punch threshold calibrated per song: it
+  // drifts slowly (about 10 s to double) toward the set share of punched slots, so loud and quiet passages still differ.
+  if (lathe && self.gm !== undefined && self.gm !== o.groove && o.groove < 2 && self.g) self.resize(); if (lathe) self.gm = o.groove;
+  // a track is its name (a browser stream grows its length every second)
+  if (lathe) { const key = s.name; if (self.song !== key) { self.song = key; self.thr = 0.1; }
+    o = Object.assign({}, o, { pitch: o.pitch * 1080 / H, thr: self.thr, rev: o.tpt }); }
+  const u = instExtra(mode)(s, o, self, dt), TAU = 2 * Math.PI, now = performance.now(), rd = self.lt ? Math.min(0.1, (now - self.lt) / 1000) : 0; self.lt = now;
+  (self.iv = self.iv || []).push(rd || 1 / 60); if (self.iv.length > 120) self.iv.shift();
+  const med = [...self.iv].sort((x, y) => x - y)[self.iv.length >> 1], raw = 1 / Math.max(1 / 360, med);
+  const f = REFRESH.reduce((b, x) => Math.abs(x - raw) < Math.abs(b - raw) ? x : b, REFRESH[0]);   // the display's own rate, snapped to a standard one
+  self.hz = f;
+  if (lathe) { self.rot = NEEDLE + TAU * ((s.time / o.tpt) % 1);
+    const held = u.notes.reduce((a, v) => a + v, 0) / u.notes.length; if (dt > 0) self.thr = Math.min(0.5, Math.max(0.005, self.thr * Math.exp(0.3 * (held - o.busy) * rd))); }
+  else { const frames = Math.round(rd * f), tgt = s.playing ? o.rpm / 60 * TAU : 0, k = Math.min(1, 3 / (f * Math.max(0.05, o.spinup)));
+    self.w = self.w ?? tgt; for (let i = 0; i < frames; i++) { self.w += (tgt - self.w) * k; self.rot = ((self.rot || 0) + self.w * speed / f) % TAU; } self.rot = self.rot || 0; }
+  const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
+  const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
+  return Object.assign(u, { H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, mode: mode === "record" ? 1 : 0 });
+};
+const LATHE_OPTS = [["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
+const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
+const spinStatus = function () { return this.hz ? this.hz + " Hz display" + (this.N ? " · " + this.N + " strobe dots" : "") : ""; };
+DEMOS.length = 0; DEMOS.push(
+  TS({ name: "Lathe", rule: "on or off, the cover's colours or round 2's inks", opts: LATHE_OPTS, status: function () { return spinStatus.call(this) + (this.thr ? " · punch threshold " + this.thr.toFixed(3) : ""); },
+    what: "The Instrument as a lathe, kept (26 Nov). The whole disc (score, groove and label) turns clockwise under a needle that stays at three o'clock, by default once every 4 seconds. The groove is cut at the same rate, so the needle is always on now and the song so far winds out from under it as a tight spiral, like a record being cut. The comb that punches the score sits on the same line; its threshold calibrates itself to each song so the score stays busy but not solid. One dot is one screen pixel. The bezel stays still.",
+    try: ["Watch the groove come out from under the needle.", "Seconds a turn: 4 is the owner's setting; 60 is the slow original.", "Change songs: the punch threshold (in the readout) resets to 0.1 and settles in about 10 s; Share of slots punched sets how busy the score is."],
+    spec: [["Rotation", "Seconds a turn (4 by default), clockwise; disc angle = time / seconds a turn, so the needle is always on now"], ["Groove", "Cut at the same seconds a turn: a 3-minute song is 45 turns between 69 % and 41 % of the radius"], ["Needle and comb", "Fixed at three o'clock; the needle moves inward one groove pitch per turn"], ["Score", "Holds the last turn; punch threshold per song: multiplied by e^(0.3 × (share punched − target) × s), from 0.1, within 0.005 to 0.5"], ["Pixels", "Print pitch in device pixels (1 = one dot per screen pixel); every disc pixel is taken from the nearest disc pixel, no blending"]] },
+    { sim: SPIN_SIM, show: SPIN_SHOW }, spinExtra("lathe", "all")),
+  TS({ name: "Platter, 33⅓", rule: "on or off, the cover's colours or round 2's inks", opts: [...INST_OPTS, ...SPIN_OPTS], status: spinStatus,
+    what: "The Instrument on a turntable platter. The disc turns at 33⅓ like a record: the groove, the punched score and the printed label all go round, while the needle stays at three o'clock and creeps inward through the song. It spins up when the music starts and coasts to a stop when it pauses, like a platter with weight. The groove's dye stays (the song so far as colour), so the colour bands go round with it.",
+    try: ["Pause and play: watch it coast down and spin up (Start and stop time sets how heavy it is).", "Try 0.2× playback: the spin slows with it.", "Look closely at the label print in motion: does it shimmer at your screen's rate?"],
+    spec: [["Rotation", "33⅓ rpm (1.8 s a turn), clockwise; advanced in whole display frames"], ["Start and stop", "Speed eases to its target over the set time (0.8 s by default, a direct-drive deck)"], ["Needle", "Fixed at three o'clock at the groove's now-radius; the comb on the same line"], ["Score", "Holds the last turn (1.8 s): a music box that keeps replaying its newest bar"], ["Pixels", "Nearest disc pixel; at 4K the rim moves about 30 px a frame at 120 Hz"]] },
+    { sim: SPIN_SIM, show: SPIN_SHOW }, spinExtra("platter", "all")),
+  TS({ name: "Platter, record finish and strobe", rule: "on or off, the cover's colours or round 2's inks", opts: [...INST_OPTS, ...SPIN_OPTS.map(x => x[0] === "strobe" ? [...x.slice(0, 5), 1] : x)], status: spinStatus,
+    what: "The record-finish Instrument spinning at 33⅓. The groove's facets turn but the two lamps do not, so the bowtie highlight stands still while the record moves through it: the thing you watch on a real deck. The label is foil and glints as it passes the lamp. On the platter rim a row of strobe dots, as on a turntable's speed strobe: their number is set from the screen's own refresh rate, so at exactly 33⅓ each dot lands where the last one was and the row stands still. If the speed or the frame rate slips, the row crawls.",
+    try: ["Watch the highlight hold still while the record turns under it.", "Find the strobe row on the rim: it stands still. Change the platter speed by 0.1 rpm and it starts to crawl.", "Anything that drops a frame makes the strobe jump: it is also a frame-rate meter."],
+    spec: [["Rotation", "33⅓ rpm, clockwise, whole display frames"], ["Highlights", "Two bowties fixed in the room (as Instrument, record finish)"], ["Strobe", "Dots = refresh rate × 60 / rpm (216 at 120 Hz, 259 at 144 Hz); one print pitch square each, at 91.5 % of the radius"], ["Label", "Foil print, glint fixed in the room"], ["Pixels", "Nearest disc pixel"]] },
+    { sim: SPIN_SIM, show: SPIN_SHOW }, spinExtra("platter", "record")));
+
+// Keys (owner, 26 Nov): K switches the cover's colours on and off; G steps the inner ring: spiral, renewing ring, off, spiral.
+addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return;
+  const k = e.key.toLowerCase(), set = (id, v) => { if (!(id in opts[cur])) return; opts[cur][id] = v; const inp = document.getElementById("o-" + cur + "-" + id); if (inp) { inp.value = v; inp.nextSibling.textContent = v; } };
+  if (k === "k") set("palette", opts[cur].palette ? 0 : 1); else if (k === "g") set("groove", ((opts[cur].groove || 0) + 1) % 3); else return; if (cur === 0) latheChanged(k === "k" ? "palette" : "groove"); });
+
+// Label information (owner, 26 Nov: "almost too much movement and information to process passively"). Key I steps it:
+// title and artist only (start), nothing, everything as kept (times, tempo, key, chord), and back.
+let INFO = 1; const instMaskAll = instMask;
+instMask = function (G, I, W, H, P) { if (INFO > 1) return instMaskAll(G, I, W, H, P); const cx = W / 2 / P, cy = H / 2 / P, R = Math.floor(H * 0.47) / P, cols = G.c;
+  for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * Math.PI, big = k % 5 === 0; for (let q = 0; q < (big ? 6 : 3); q++) { const rr = R * 0.995 - q; G.a[Math.round(cy - Math.cos(a) * rr) * cols + Math.round(cx + Math.sin(a) * rr)] = 2; } }
+  [["0", 0], ["15", 0.25], ["30", 0.5], ["45", 0.75]].forEach(([t, f]) => { const a = f * 2 * Math.PI, rr = R * 0.955, w = figW(t, 2); G.figs(t, Math.round(cx + Math.sin(a) * rr - w / 2), Math.round(cy - Math.cos(a) * rr - 7), 2, false); });
+  if (!INFO) return;
+  const RL = R * 0.38, cap = Math.max(5, Math.round(RL * 0.09)); G.arc(michPat(I.title, cap, 1), cx, cy, RL * 0.8, 0, 1, false); G.arc(arcFit(I.artist, Math.max(4, cap - 2), RL * 0.8 * 2 * Math.PI / 3), cx, cy, RL * 0.8, Math.PI, 1, true);   // artist only (owner, 26 Nov); cut at 120° so it never reaches the key line
+};
+addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return; if (e.key.toLowerCase() === "i") { INFO = (INFO + 2) % 3; FONTREV++; latheChanged("info"); } });
+
+// Settings (owner, 26 Nov: "both"). Served by Station: the Lathe's settings are Station's parameters (registry group
+// "lathe", shown in Station's panel); the face follows them live over /ws and writes back what its keys and sliders change.
+// On claude.ai: the board keeps them in its own database, where Claude reads them.
+const LABELS = ["none", "names", "all"], GROOVES = ["spiral", "ring", "off"];
+const LATHE_IDS = { tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black" };
+const toParam = (k, v) => k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
+const fromParam = (k, v) => k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
+const latheVal = k => k === "info" ? INFO : k === "black" ? BLACK : opts[0][k];
+const latheNow = () => Object.fromEntries(Object.entries(LATHE_IDS).map(([k, id]) => [id, toParam(k, latheVal(k))]));
+function latheApply(values) {
+  for (const [k, id] of Object.entries(LATHE_IDS)) { if (!(id in values)) continue; const v = fromParam(k, values[id]);
+    if (k === "info") { if (INFO !== v) { INFO = v; FONTREV++; } continue; }
+    if (k === "black") { if (BLACK !== v) setBlk(v); continue; }
+    opts[0][k] = v; const inp = document.getElementById("o-0-" + k); if (inp) { inp.value = v; inp.nextSibling.textContent = v; } } }
+let latheDb = null, latheSave = 0;
+function latheChanged(k) {
+  if (location.port === "47800") { const id = LATHE_IDS[k]; if (id) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "set", id, value: toParam(k, latheVal(k)) }) }).catch(() => {}); }
+  if (latheDb) { clearTimeout(latheSave); latheSave = setTimeout(() => latheDb.doc("settings/lathe").set({ values: latheNow(), at: new Date().toISOString() }).catch(() => {}), 600); } }
+document.addEventListener("input", e => { const m = /^o-0-(\w+)$/.exec(e.target.id || ""); if (m && cur === 0) latheChanged(m[1]); });
+if (location.port === "47800") { const go = () => { const ws = new WebSocket("ws://" + location.host + "/ws");
+    ws.onmessage = m => { try { const x = JSON.parse(m.data); if (x.type === "hello") latheApply(x.bootstrap.values); else if (x.type === "params") latheApply(x.values); } catch (e) {} };
+    ws.onclose = () => setTimeout(go, 1000); }; go(); }
+else (async () => { try { latheDb = window.claude && await window.claude.use("db"); if (!latheDb) return; const d = await latheDb.doc("settings/lathe").get(); if (d.exists && d.data().values) latheApply(d.data().values); } catch (e) {} })();
+// The ground defaults to the dark grey (owner, 26 Nov: "a nice atmosphere"); B still switches true black, and is saved.
+setTimeout(() => { if (typeof setBlk === "function" && BLACK) setBlk(false); }, 0);
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "b" && !/TEXTAREA|INPUT/.test(e.target.tagName)) setTimeout(() => latheChanged("black"), 0); });
+
+// The evening view (milestone step 5): the Evening board's "Evening rings", exactly as kept (docs/dots-10/i2.js), as a
+// fourth study. Served by Station, its tracks are the engine's evening (/api/evening, kept on disk across restarts)
+// instead of this browser's storage. E switches between the Lathe and the evening.
+DEMOS.push(EVENING_RINGS);
+if (location.port === "47800") { const eve0 = eveUpdate; let eng = [], at = -1e9;
+  eveUpdate = (s, dt, demo) => { if (demo || s.source !== "live") return eve0(s, dt, demo);
+    if (performance.now() - at > 2000) { at = performance.now(); fetch("/api/evening").then(r => r.json()).then(e => { eng = e.tracks || []; EVENING_RINGS.drawn = 0; })   /* redraw on new data, also while paused */.catch(() => {}); }
+    return eng; }; }
+addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) || e.key.toLowerCase() !== "e") return; show(cur === DEMOS.length - 1 ? 0 : DEMOS.length - 1); });
+
+// Step 6 (measured on the TV: 22.5 fps, 64 ms of script a frame): the label's dot mask was rebuilt and uploaded almost
+// every frame, because its cache key held values the label never shows (loudness, stereo correlation, progress), and
+// at one dot per pixel the mask is the whole 3840 x 2160 screen. Key it on what the label shows: the names, plus time,
+// tempo, key and chord only when the label shows everything (I).
+const upMask0 = upMask;
+upMask = (self, cols, rows, I, build, extraKey) => {
+  const all = INFO > 1, k = { ...I, db: 0, corr: 0, pct: 0, listened: 0, tracks: 0, app: "", device: "", rate: 0, bits: 0,
+    elapsed: all ? Math.floor(I.elapsed) : 0, remaining: all ? Math.floor(I.remaining) : 0, bpm: all ? Math.round(I.bpm || 0) : 0, key: all ? I.key : "", chord: all ? I.chord : "" };
+  return upMask0(self, cols, rows, k, build, extraKey);
+};

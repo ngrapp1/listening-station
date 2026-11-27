@@ -9,6 +9,8 @@
 
 pub mod capture;
 pub mod level;
+pub mod evening;
+pub mod signals;
 pub mod sources;
 #[cfg(windows)]
 mod win;
@@ -192,6 +194,10 @@ pub(crate) struct Shared {
     pub scope: Mutex<std::collections::VecDeque<[f32; 2]>>,
     /// The stereo blocks the meters receive, for clients that want the samples themselves (server `/pcm`).
     pub pcm: tokio::sync::broadcast::Sender<Arc<Vec<f32>>>,
+    /// Shared signals, one frame per 1/120 s of audio (server `/signals`; signals.rs).
+    pub signals: tokio::sync::broadcast::Sender<Arc<signals::SignalFrame>>,
+    /// The evening (evening.rs), fed from live audio only.
+    pub evening: Mutex<Option<evening::Evening>>,
 }
 
 impl Shared {
@@ -231,6 +237,8 @@ impl Engine {
             clock_rate: AtomicU64::new(44_100),
             scope: Mutex::new(std::collections::VecDeque::with_capacity(SCOPE_KEEP)),
             pcm: tokio::sync::broadcast::channel(256).0,
+            signals: tokio::sync::broadcast::channel(512).0,
+            evening: Mutex::new(None),
         });
         let (cmd_tx, cmd_rx) = mpsc::channel();
         let sh = shared.clone();
@@ -245,6 +253,21 @@ impl Engine {
     /// Interleaved stereo f32 blocks as the audio thread receives them.
     pub fn pcm(&self) -> tokio::sync::broadcast::Receiver<Arc<Vec<f32>>> {
         self.shared.pcm.subscribe()
+    }
+
+    /// Keep the evening in `<dir>/evening.json` (a gap of `gap_h` hours without sound starts a new one).
+    pub fn keep_evening(&self, dir: &std::path::Path, gap_h: f64) {
+        *self.shared.evening.lock().unwrap() = Some(evening::Evening::open(dir, gap_h));
+    }
+
+    /// The evening so far, as stored.
+    pub fn evening(&self) -> Option<evening::EveningFile> {
+        self.shared.evening.lock().unwrap().as_ref().map(|e| e.file.clone())
+    }
+
+    /// Shared signal frames as the analyser produces them.
+    pub fn signals(&self) -> tokio::sync::broadcast::Receiver<Arc<signals::SignalFrame>> {
+        self.shared.signals.subscribe()
     }
 
     /// Sample rate of the audio the engine is receiving.
@@ -374,6 +397,10 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
     // the stereo trace draws smooth loops instead of jitter.
     let mut scope_lp_hz = 250.0;
     let mut scope_lp = [[0f32; 2]; 2];
+    let mut analyzer: Option<signals::Analyzer> = None;
+    // While recording: the frames a fresh analyser gives on exactly the recorded blocks, saved beside the capture as
+    // <name>.signals.jsonl, so a replay can be checked against live (scripts/signals-replay-check.mjs).
+    let mut shadow: Option<(signals::Analyzer, Vec<String>)> = None;
 
     loop {
         while let Ok(c) = rx.try_recv() {
@@ -381,12 +408,14 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
                 Cmd::Source(r) => {
                     req = r;
                     source = None;
+                    analyzer = None; // a new stream starts a new analysis
                     next_try = Instant::now();
                 }
                 Cmd::Record { seconds, path, name } => {
                     let fmt = sh.status.lock().unwrap().format.clone();
                     let rate = sh.meter.lock().unwrap().rate();
                     recorder = Some((Recorder::new(name, fmt, rate, seconds), path));
+                    shadow = Some((signals::Analyzer::new(rate), Vec::new()));
                     last_media_seq = u64::MAX;
                     sh.set_status(|s| s.recording = Some(RecordingStatus { elapsed_s: 0.0, total_s: seconds }));
                 }
@@ -436,13 +465,16 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
         buf.clear();
         match source.as_mut() {
             Some(s) => {
+                // The player's state for this block is read before the block, so it describes the block's start (as the
+                // live poller's does), and a replay that loops mid-block does not look like a seek.
+                let block_media = s.media();
                 if let Err(e) = s.read(&mut buf) {
                     log::warn!("audio source error: {e}");
                     sh.set_status(|st| st.error = Some(e));
                     source = None;
                     next_try = Instant::now() + LIVE_RETRY;
                 }
-                if let Some(m) = s_media(&source) {
+                if let Some(m) = block_media {
                     sh.replay_media.lock().unwrap().update(m);
                 }
                 if let Some(ev) = source.as_ref().and_then(|s| s.endpoint_volume()) {
@@ -479,6 +511,39 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
             continue;
         }
         sh.meter.lock().unwrap().push(&buf);
+        let mut media_in = None;
+        if source.is_some() {
+            // Shared signals: always computed (a 4096-point FFT 120 times a second), so every reader gets the same frames.
+            let rate = sh.clock_rate.load(Ordering::Relaxed).max(1) as u32;
+            if analyzer.as_ref().is_none_or(|a| a.rate() != rate) {
+                analyzer = Some(signals::Analyzer::new(rate));
+            }
+            let m = {
+                let media = sh.effective_media();
+                signals::MediaIn {
+                    available: media.state.available,
+                    playing: media.state.playing,
+                    app: media.state.app.clone(),
+                    title: media.state.title.clone(),
+                    artist: media.state.artist.clone(),
+                    album: media.state.album.clone(),
+                    duration_s: media.state.duration_s,
+                    // live: the poller's last reading carried forward by wall clock; a replay: exactly the capture's
+                    // timeline at this block, so the same capture always gives the same clock
+                    position_s: if matches!(req, SourceRequest::Live) { media.position() } else { media.state.position_s },
+                }
+            };
+            let live = matches!(req, SourceRequest::Live);
+            for f in analyzer.as_mut().unwrap().push(&buf, &m) {
+                if live {
+                    if let Some(ev) = sh.evening.lock().unwrap().as_mut() {
+                        ev.update(&f, 1.0 / signals::HOPS_PER_S);
+                    }
+                }
+                let _ = sh.signals.send(Arc::new(f));
+            }
+            media_in = Some(m);
+        }
         if sh.pcm.receiver_count() > 0 {
             let _ = sh.pcm.send(Arc::new(buf.clone()));
         }
@@ -506,17 +571,25 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
             if media.seq != last_media_seq {
                 last_media_seq = media.seq;
                 let mut st = media.state.clone();
-                st.position_s = media.position();
+                // the very position the analyser used for this block, so a replay starts its clock where live did
+                st.position_s = media_in.as_ref().map_or_else(|| media.position(), |m| m.position_s);
                 drop(media);
                 rec.media(st);
             } else {
                 drop(media);
+            }
+            if let (Some((a, out)), Some(m)) = (shadow.as_mut(), media_in.as_ref()) {
+                out.extend(a.push(&buf, m).iter().filter_map(|f| serde_json::to_string(f).ok()));
             }
             let done = rec.push(&buf);
             let (el, tot) = rec.progress();
             if done {
                 let (rec, path) = recorder.take().unwrap();
                 let res = rec.finish().write(&path);
+                if let Some((_, lines)) = shadow.take() {
+                    let _ = std::fs::write(path.with_extension("signals.jsonl"), lines.join("
+"));
+                }
                 sh.set_status(|st| {
                     st.recording = None;
                     match &res {
@@ -531,8 +604,4 @@ fn audio_thread(sh: Arc<Shared>, rx: Receiver<Cmd>, initial: SourceRequest, mut 
             }
         }
     }
-}
-
-fn s_media(source: &Option<Box<dyn PcmSource>>) -> Option<MediaState> {
-    source.as_ref().and_then(|s| s.media())
 }
