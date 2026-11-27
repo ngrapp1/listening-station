@@ -3,7 +3,7 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut; uniform vec3 emph;
   void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
     vec2 d = vec2(cr * d0.x - sr * d0.y, sr * d0.x + cr * d0.y);                       // the disc's frame
     ivec2 Gd = ivec2(floor(d + res * 0.5)), Gm = ivec2(floor(vec2(-d.x, d.y) + res * 0.5)); // disc pixel; mirrored disc pixel (groove, score)
@@ -20,13 +20,13 @@ const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt,
     if (q >= 0.0 && q < tp * 24.0) { if (st.r > 0.5 && pq >= lo && pq < lo + lw) col = inkA() * (0.55 + 0.45 * slow); float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
     float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns;
     if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = a / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
-      if (st.a > 0.5 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < 0.6 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (st.a > 0.5 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
           else { float hf = hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6)); col = hf < g1 * g1 * (0.4 + 0.6 * st.b) ? inkA() : hf < g2 * g2 * (0.4 + 0.6 * st.b) * 0.8 ? inkB() : gnd; } }   // facets chosen by place on the disc (lane, arc length), so they turn with it
       else if (t > time && t <= dur && off < 0.5 && hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))) < 0.12) col = inkA() * 0.14;   // the spiral still to come: dots chosen by place on the disc (lane, arc length), so they turn with it instead of reshuffling each frame
       float rn = R0 - pitch * time / tpt; if (length(d0 - vec2(sin(nA), cos(nA)) * rn) < 2.5) col = RED; }   // the needle stays in the room, moving inward
     if (gmode > 0.5 && gmode < 1.5) {                                                      // the inner ring renewing each turn, as the score does
       float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw, off = abs(r - Rm), ago = mod(mod(time, tpt) - a / 6.2831853 * tpt + tpt, tpt);
-      if (st.a > 0.5 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < 0.6 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (st.a > 0.5 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
       if (length(d0 - vec2(sin(nA), cos(nA)) * Rm) < 2.5) col = RED; }
     if (strobeN > 0.5 && r > R * 0.905 && r < R * 0.925) {                                // strobe dots on the platter rim, one print pitch each
       float sp = 6.2831853 / strobeN, ad = atan(d.x, d.y), k = floor(ad / sp + 0.5), ak = k * sp + rot, Rs = R * 0.915;
@@ -40,11 +40,11 @@ const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt,
 // turn): the show draws the line from this pixel's exact position but reads the moment from the nearest disc pixel, up to
 // 0.7 px away through the rotation, so a thin write was missed and hit on alternate frames (measured: 3.1 % of groove
 // pixels flipped each frame while turning).
-const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, H0,").replace(/60\.0/g, "tpt")
+const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, cut, H0,").replace(/60\.0/g, "tpt")
   .replace("if (r > R * 0.72 && r < R * 0.9) { bool pass", "if (r > R * 0.72 - 1.0 && r < R * 0.95) { bool pass")
   .replace("float tr = (r - R * 0.72) / (R * 0.18) * 24.0; int k = int(floor(tr)); float f = fract(tr); c.r = f > 0.28 && f < 0.72 && notes[min(k, 23)] > 0.5 ? 1.0 : 0.0;",
            "float r0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - r0; c.r = q >= 0.0 && q < tp * 24.0 && notes[min(int(q / tp), 23)] > 0.5 ? 1.0 : 0.0;")
-  .replace("if (t >= 0.0 && t <= time && t > time - 0.35 && off < 0.5 + pitch * 0.24)", "if (gmode < 0.5 ? t >= 0.0 && t <= time && t > time - 0.35 && off < pitch * 0.5 + 1.0 : gmode < 1.5 && abs(r - (R0 + R1) * 0.5) < (R0 - R1) * 0.5 * ringw + 1.0 && mod(mod(time, tpt) - fa * tpt + tpt, tpt) < 0.35)");   // the kept sim, with the groove's seconds a turn as a setting
+  .replace("if (t >= 0.0 && t <= time && t > time - 0.35 && off < 0.5 + pitch * 0.24)", "if (gmode < 0.5 ? t >= 0.0 && t <= time && t > time - cut && off < pitch * 0.5 + 1.0 : gmode < 1.5 && abs(r - (R0 + R1) * 0.5) < (R0 - R1) * 0.5 * ringw + 1.0 && mod(mod(time, tpt) - fa * tpt + tpt, tpt) < cut)");   // the kept sim, with the groove's seconds a turn as a setting
 // The clock. Lathe: the disc is time itself (one turn a minute, the needle always on "now"). Platter: a motor at `rpm`
 // that spins up and coasts down with the music, advanced in whole display frames so the strobe can stand still.
 const REFRESH = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
@@ -83,7 +83,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     self.w = self.w ?? tgt; for (let i = 0; i < frames; i++) { self.w += (tgt - self.w) * k; self.rot = ((self.rot || 0) + self.w * speed / f) % TAU; } self.rot = self.rot || 0; }
   const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
-  return Object.assign(u, { H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  return Object.assign(u, { H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
 const LATHE_OPTS = [["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
 const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
@@ -132,6 +132,8 @@ const fromParam = (k, v) => k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v)
 const latheVal = k => k === "info" ? INFO : k === "black" ? BLACK : opts[0][k];
 const latheNow = () => Object.fromEntries(Object.entries(LATHE_IDS).map(([k, id]) => [id, toParam(k, latheVal(k))]));
 function latheApply(values) {
+  // Station-wide settings the face uses (the Dial's Station page, room dimming) follow live too
+  if (typeof STV !== "undefined") { for (const id in values) if (id in STV) STV[id] = values[id]; if (typeof SHEET !== "undefined") SHEET.dirty = true; }
   for (const [k, id] of Object.entries(LATHE_IDS)) { if (!(id in values)) continue; const v = fromParam(k, values[id]);
     if (k === "info") { if (INFO !== v) { INFO = v; FONTREV++; } continue; }
     if (k === "black") { if (BLACK !== v) setBlk(v); continue; }

@@ -128,3 +128,33 @@ Carry into the new design brief:
   script entering full screen instead.
 - The settings sheet is Station's panel in a window owned by the player (key P, Escape closes). Its layout is the
   old panel's; the panel redesign (review item 35) replaces it.
+
+- After the Unity baked-finish round is reviewed: Caged deck believability passes (who/where/community, how it is made, functional necessity, material physics, photographic context), per the universal "From concept to 3D" checks. Parked 18 Nov 2026 by the owner until the new graphics are judged.
+
+- Live route (Unity, Caged deck): grey veil on the screen glass. Parked 19 Nov 2026 after four wrong theories. Measured on the top view, screen patch in display values: benchmark 65; live 147; without the glass 90; glass at one smoothness 0.97 -> 147, 0.5 -> 109 (smoother = more veil); traced reflections off on the glass -> 172; room light off -> 172. Ruled out: unlit panel dots emitting (fixed anyway), baked smudge roughness, the room. Not yet tried: glass as an opaque clear-coat on the panel instead of a transparent part; HDRP recursive rendering for the glass. Trims left in DeckScene.cs: LS_NOGLASS, LS_GLASS, LS_GLASS_SSR, LS_SKY.
+- Live route: the aluminium dial reflects hard-edged shapes where the benchmark shows soft bands; the Bar Lamp cone falls off differently (12 % off even at the best strength). Both parked with the veil.
+
+## Build routes (parked 19 November 2026 by the owner, after the "ways to build" boards)
+- Boards: docs/ways-1/ (verdicts.md lists the eight links). The owner found them "not really what I was looking for"; the "how I'd build it" part did not come across.
+- Finding that stands: route A (Cycles layers mixed live) is already proven on the Caged deck (0.26 % off the still at 4K, 538 fps, 0 flicker; star-fi-20) and runs in a browser page (docs/ways-1/a-layers.html, 1.8 ms a frame at 1280 x 720 on integrated graphics). It has not been applied to the turntable.
+- Live routes measured on the deck: C 5.59 % / 6.7 fps, D 5.20 % / 4.4 fps, D + FSR 2 16.6 fps. Bakery (Unity lightmapper) cannot bake on AMD.
+- Revisit when a device is ready to leave Godot; show it as one object built each way, animated, or as a step-by-step walkthrough (owner's options, not yet chosen).
+
+## Pixel studies (active visual track from 19 November 2026)
+- Round 1: docs/dots-1 (six studies). Round 2: docs/dots-2 (36 new studies on six boards, plus round 1 on the same shell; links in docs/dots-2/verdicts.md). Every study has the true-black switch and names its pixel rule.
+- Live audio works (19 Nov): the engine streams raw PCM on /pcm and serves the boards on /dots/; the page computes its own spectrum from the samples. Still to do for the platform: the shared signals computed once in the engine (finish line item 4), so readers stop doing their own analysis; and the reader contract (item 6). Nothing has been judged on the TV yet.
+- For the owner to rule on: Sequin record (turning glints are flicker), Domains (shimmers when hot), Comb clock (deliberate moire).
+
+Round 3 (19 November 2026, docs/dots-3): round 2 verdicts were 14 kept of 42 (docs/dots-2/verdicts.md). Owner's brief: complement the music, do not distract; colour, atmosphere, album cover as colour source. 18 studies on three boards (Colour, Atmosphere, Hybrids), all coloured from the cover through a five-colour palette. Engine gained `/art`. Open: covers with little colour give greyish palettes (no saturation control yet); palette extraction belongs in the engine with the other shared signals (finish-line item 4).
+Round 4 (19 November 2026, docs/dots-4): owner called round 3 too safe. 12 studies on Consume and Extremes boards; the cover is material (burned, melted, collapsed, sand on a Chladni plate, cyclic war, palimpsest of the evening). Shatter is below 60 fps at 4K while in flight (49): needs a cheaper shard lookup if kept.
+Round 5 (19 November 2026, docs/dots-5): 32 studies on eight boards built from the four that landed (spiral, phosphor, pinhole, record), combined, new objects, improvisers, and type from researched precedents. See docs/dots-5/verdicts.md.
+Round 6 (19 November 2026, docs/dots-6): Readout board, five studies showing all wired track information (title to session) in Doto + Rewind figures, one dot per element. Key, chord and tempo are estimated in the page; they belong in the engine's shared signals (finish-line item 4).
+Round 7 (19 November 2026, docs/dots-7): refinements of the 13 kept studies, one board each (kept + 2 refinements). See docs/dots-7/verdicts.md.
+Round 8 (19 November 2026, docs/dots-8): 11 dimensional illusions (glass, liquid, surface, space) over kept scenes. See docs/dots-8/verdicts.md.
+Atlas (19 November 2026): docs/atlas (build.py, thumbs/), published https://claude.ai/artifact/LgBQF2kB55kEdrrcEu1gH2. 166 studies over 9 rounds, 33 kept; observations, hypotheses H1-H4, next experiments E1-E6.
+Round 10 (19 November 2026, docs/dots-10): one instrument, evening, finishes, harmony, phenomena; 18 studies. Round 9 verdicts in docs/dots-9/verdicts.md. See docs/dots-10/verdicts.md.
+
+Pixel exploration PARKED (20 November 2026) after round 10 by the owner: circling, no visible end point. Final keeps: Instrument and Evening rings (round 10), plus the round 9 keeps (docs/dots-9/verdicts.md). Overview: docs/atlas (https://claude.ai/artifact/LgBQF2kB55kEdrrcEu1gH2). Live audio for boards (/pcm, /dots, /art in src-tauri/src/server.rs) stays available.
+Milestone chosen 20 Nov 2026: ship the Instrument face to the TV as a beta (docs/milestone-instrument.md).
+
+Native to this screen, round 1 (20 November 2026, docs/native-1): one board of eight studies, one per native property of the TV (single pixels, real black, light above white, refresh strobe, life size, falloff, lamp in the room, tonight). Keeps feed the Instrument beta. Published https://claude.ai/artifact/2gLT8WUgPj3ZrcQoUMJ7jX.

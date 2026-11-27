@@ -30,6 +30,10 @@ const SETTINGS = [
   // (Face removed 27 Nov: the Lathe is Station's only face; the Godot turntable no longer ships)
   { g: "STATION", id: "system.monitor", label: "Screen", kind: "num", min: -1, max: 3, step: 1, fmt: v => v < 0 ? "LARGEST" : "SCREEN " + (v + 1),
     desc: "Which screen Station fills, from its next start." },
+  { g: "STATION", id: "system.room_dim", label: "Dim with the room", kind: "pick", opts: ["OFF", "ON"],
+    desc: "The webcam reads only how bright the room is and dims the picture when it is dark." },
+  { g: "STATION", id: "system.room_dim_floor", label: "Darkest picture", kind: "num", min: 0.05, max: 1, step: 0.05, fmt: v => v.toFixed(2),
+    desc: "How dark the picture may go in a dark room, as a share of full." },
   { g: "STATION", id: "system.hide_cursor", label: "Cursor on the TV", kind: "pick", opts: ["SHOWN", "HIDDEN"],
     desc: "Show the mouse pointer over the picture." },
   { g: "STATION", id: "system.autostart", label: "Start with Windows", kind: "pick", opts: ["NO", "YES"],
@@ -42,7 +46,7 @@ const SETTINGS = [
     desc: "The silence that starts a new evening, from the next start." },
 ];
 const ON_STATION = location.port === "47800";
-const STV = { "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "engine.evening_gap_h": 3 };
+const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "engine.evening_gap_h": 3 };
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option

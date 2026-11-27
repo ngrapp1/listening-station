@@ -308,3 +308,14 @@ Song survey on 0.3.5 (Tash Sultana, "Gemini", 166 s), against the first survey:
 | Onsets a second | 1.3 to 2.7 | 7.4 |
 
 Raw loudness still sits high on dense music (median 0.87); the groove's width is recalibrated per song in the face. Next: webcam dimming (approved, 20 % floor), then the per-song signature board, then full Surface Dial control.
+
+### Dim with the room (27 November 2026)
+- **Built in `docs/dots-11/room.js`, in the Lathe reader.** The Dial gains "Dim with the room" (off by default) and "Darkest picture" (0.20), both Station settings; the face follows Station settings live.
+- **How it reads the room:** one 64 × 48 webcam frame every 2 s, fixed exposure where the camera allows it, mean luminance smoothed over about 20 s. The picture brightness eases from the floor to full as a plain multiply.
+- **Tested in the real WebView2 (dev build):** the camera opened without a prompt, with fixed exposure supported. The daytime room read 0.345, so the picture stayed at full.
+- **Not yet tested:** a dark room. The mapping (0.04 dark to 0.34 bright) is a guess and needs calibrating in the owner's room at night. The face writes its readings to Station's log ("reader: room: ...") for that.
+
+### Beta 0.3.6 (27 November 2026)
+- **Inner ring cut only at the needle** (owner: "originate just from the starting point, instead of the visible reacting shape"). The groove and the inner ring are written only within `cut` seconds behind the needle (1.6 frames, about 13 ms at 120 fps), and the newest-moment highlight is twice that. Before, the last 0.35 s were rewritten and the last 0.6 s highlighted, a large live shape.
+- **Includes room dimming** (above).
+- **beta-check on the installed 0.3.6: all pass.** 120 fps (p99 10.9 ms, 1 late of 1200), 3840 x 2160 exact, true black, 0 flips in a still picture. Captures on the TV at the needle show only a point of new cut on the inner ring.

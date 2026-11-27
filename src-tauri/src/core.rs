@@ -577,6 +577,11 @@ impl AppCore {
                 g.as_ref().ok_or("overlay: not available")?(c)?;
                 Ok(Value::Null)
             }
+            "log" => {
+                // a reader reports something worth keeping in Station's log (e.g. the room camera's state)
+                log::info!("reader: {}", c.get("msg").and_then(|v| v.as_str()).unwrap_or(""));
+                Ok(Value::Null)
+            }
             "dial_capture" => {
                 let on = c.get("on").and_then(|v| v.as_bool()).unwrap_or(false);
                 self.dial_captured.store(on, Ordering::Relaxed);

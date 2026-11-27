@@ -2635,6 +2635,27 @@ default = "instrument"
 preset = false
 
 [[param]]
+id = "system.room_dim"
+label = "Dim with the room (webcam reads the room's brightness)"
+group = "system"
+scope = "global"
+type = "bool"
+default = false
+preset = false
+
+[[param]]
+id = "system.room_dim_floor"
+label = "Dim with the room: darkest picture (share of full)"
+group = "system"
+scope = "global"
+type = "float"
+min = 0.05
+max = 1.0
+step = 0.05
+default = 0.2
+preset = false
+
+[[param]]
 id = "system.hide_cursor"
 label = "Hide cursor on the TV"
 group = "system"
