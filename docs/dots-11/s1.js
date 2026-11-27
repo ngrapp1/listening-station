@@ -206,17 +206,26 @@ upMask = (self, cols, rows, I, build, extraKey) => {
 let COVM = +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0;
 const LCOV = { key: "", src: "", img: null, D: 0, cv: null };
 function labelCover(D) {   // D: the label diameter in device pixels
-  // the source: a recorded song's cover (?art=) or Station's /art, fetched again when the song changes
-  const src = new URLSearchParams(location.search).get("art") || (location.port === "47800" ? "/art?" + encodeURIComponent(COVER.name) : "");
-  if (!src) return null;
-  if (LCOV.src !== src) { LCOV.src = src; LCOV.img = null; LCOV.cv = null; const im = new Image(); im.onload = () => { if (LCOV.src === src) LCOV.img = im; }; im.src = src; }
+  // the source: a recorded song's cover (?art=), or live, the cover colour.js re-fetches on every track change (albumCanvas,
+  // keyed by its content hash artKey). 27 Nov: the old live source was /art?<cover name>, but that name is always
+  // "Album cover", so the label never changed with the song.
+  const arg = new URLSearchParams(location.search).get("art");
+  let src;
+  if (arg) {
+    src = arg;
+    if (LCOV.src !== src) { LCOV.src = src; LCOV.img = null; LCOV.cv = null; const im = new Image(); im.onload = () => { if (LCOV.src === src) LCOV.img = { im, w: im.naturalWidth, h: im.naturalHeight }; }; im.src = src; }
+  } else {
+    if (typeof albumCanvas === "undefined" || !albumCanvas) return null;
+    src = "live:" + artKey;
+    if (LCOV.src !== src) { LCOV.src = src; LCOV.img = { im: albumCanvas, w: albumCanvas.width, h: albumCanvas.height }; LCOV.cv = null; }
+  }
   if (!LCOV.img) return null;
   const key = src + "|" + D;
   if (LCOV.key === key && LCOV.cv) return LCOV.cv;
   // centre-crop the cover to a square, then resize once to D / 2 x D / 2 with high-quality smoothing
   D = D / 2;
-  const im = LCOV.img, s = Math.min(im.naturalWidth, im.naturalHeight), c = Object.assign(document.createElement("canvas"), { width: D, height: D }), x = c.getContext("2d");
-  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, D, D);
+  const { im, w, h } = LCOV.img, s = Math.min(w, h), c = Object.assign(document.createElement("canvas"), { width: D, height: D }), x = c.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(im, (w - s) / 2, (h - s) / 2, s, s, 0, 0, D, D);
   LCOV.key = key; LCOV.cv = c; return c;
 }
 {

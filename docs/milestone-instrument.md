@@ -328,3 +328,8 @@ Raw loudness still sits high on dense music (median 0.87); the groove's width is
 - **Cover label (boards cover-1 to cover-4):** the album cover as the label, always turning with the disc. Kept after four rounds: irregular dots on the disc, one per 2 x 2 cell at a fixed random spot, full colour. Round 2's regular dot grid had strong moire (1.4 % of dots pairing into sweeping bands); measured on a grey test cover, the kept variant has no bands (grain sd 0.010). New Lathe setting Label art: paper (default) / album cover (`lathe.cover_label`). The dropped variants' code is removed.
 - **Score finish:** new Lathe setting (`lathe.score_finish`, kept / bowtie, default kept): the outer ring's punched slots lit like a record by the two bowtie highlights.
 - **Fixed on the way:** a mid-line `//` in colour.js swallowed the cover-loading code (cover colours stopped loading) and one in the shader broke the GLSL; both caught before a build. The JS parse check misses both kinds, so every build now also loads the page and reads its error line.
+
+## 0.3.8 (27 Nov)
+
+- **Room dimming calibrated** from two hours in the owner's room with a fixed exposure. Lamps on read a steady 0.145, and the old mapping dimmed the picture to 48 %. Lights off read 0.000. The picture is now at full from 0.12 up and at the floor (20 %) at 0.01 and below.
+- **The cover label now follows the song.** It used to fetch `/art?<cover name>`, but that name is always "Album cover", so it never fetched again. It now draws from the cover the colours re-fetch on each track change.

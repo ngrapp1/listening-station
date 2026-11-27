@@ -37,7 +37,9 @@
     const want = !!STV["system.room_dim"];
     if (want !== ROOM.on) { ROOM.on = want; if (want) start(); else { stop(); } }
     const now = performance.now(); if (ROOM.on && now - ROOM.last > 2000) { ROOM.last = now; sample(); }
-    const floor = +(STV["system.room_dim_floor"] ?? 0.2), target = ROOM.on && ROOM.lum !== null ? floor + (1 - floor) * Math.min(1, Math.max(0, (ROOM.lum - 0.04) / 0.3)) : 1;
+    // Calibrated 27 Nov in the owner's room (fixed exposure): lamps on read a steady 0.145, lights off 0.000. So full
+    // brightness from 0.12 up, the floor at 0.01 and below (the first guess, 0.04 to 0.34, dimmed the lit room to 48 %).
+    const floor = +(STV["system.room_dim_floor"] ?? 0.2), target = ROOM.on && ROOM.lum !== null ? floor + (1 - floor) * Math.min(1, Math.max(0, (ROOM.lum - 0.01) / 0.11)) : 1;
     ROOM.factor += (target - ROOM.factor) * 0.01;   // eases with the room, never in a jump
     const f = Math.round(ROOM.factor * 100) / 100; if (f !== ROOM.shown) { ROOM.shown = f; stage.style.filter = f < 0.995 ? `brightness(${f})` : ""; }
   }
