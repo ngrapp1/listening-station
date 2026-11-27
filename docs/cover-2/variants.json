@@ -1,0 +1,14 @@
+[
+ {"name": "Dots, with the label's print", "cov": 4, "info": 1,
+  "what": "Round 1's kept variant 4, redrawn as you asked: the cover in full colour, one pixel on, one pixel off, turning with the disc. Every dot is one cover cell (the cover resized to half the label's diameter, 390 dots across at 4K) and is drawn as exactly one whole screen pixel at its turned place, so no dot splits or flickers. The title and artist are printed over it, knocked out.",
+  "try": ["Watch it turn at 1x and 0.2x: every dot should stay one whole pixel, none dropping out.", "Click a disc for full screen and look up close.", "Press S to light the outer ring like a record."],
+  "spec": [["Dots", "Every other pixel each way, on a lattice fixed to the disc"], ["Colour", "Full colour: the cover resized once to 390 x 390 (half the label's 780 px)"], ["Drawing", "Each dot is the one screen pixel nearest its turned position"], ["Print", "Label: names (title and artist), knocked out"]]},
+ {"name": "Dots, no print", "cov": 4, "info": 0,
+  "what": "The same dot cover with the label's print off (the Label setting's NONE, key I), so the cover is the whole label.",
+  "try": ["Compare with 1: is the cover better without the type?", "The title and artist are still in Station's own info and the evening view."],
+  "spec": [["Print", "Label: none"], ["Otherwise", "As 1"]]},
+ {"name": "Staggered dots, no print", "cov": 5, "info": 0,
+  "what": "The dots in staggered rows: each row shifted by one pixel against the next, so the dots sit in a diagonal weave instead of a square grid. The same number of dots; the square grid's straight lines are gone, which may read better as it turns.",
+  "try": ["Compare with 2 while it turns: square grid or weave?", "Look at a straight edge in the cover (Nevermind's frame, Homework's patch)."],
+  "spec": [["Dots", "Every other pixel; odd rows shifted by one pixel"], ["Otherwise", "As 2"]]}
+]

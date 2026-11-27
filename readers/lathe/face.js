@@ -20,5 +20,7 @@ if (new URLSearchParams(location.search).has("face")) {
   stage.addEventListener("mousedown", e => { if (e.button !== 0 || e.target.closest && e.target.closest("#sheet")) return;
     const full = Math.abs(innerWidth - screen.width) < 2 && Math.abs(innerHeight - screen.height) < 2; if (full || location.port !== "47800") return;
     e.preventDefault(); fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "reader_query", drag: true }) }).catch(() => {}); });
+  // a recorded song (?frames=) plays anywhere, not only from Station
+  if (location.port !== "47800" && new URLSearchParams(location.search).has("frames")) goLive();
   // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/
 }

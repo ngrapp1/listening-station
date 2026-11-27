@@ -1,0 +1,14 @@
+[
+ {"name": "As built (0.3.6)", "sigv": 0,
+  "what": "The Lathe as it ships. The groove's colour is the sound's brightness (spectral centroid) on one fixed scale for every song, in four steps. Its width is the loudness placed within the song's own recent range. The score's punch threshold drifts per song toward a quarter of the slots punched. The disc turns once every 4 s for every song.",
+  "try": ["Compare the six groove colours: do they differ, or do most songs sit in the same one or two steps?", "Watch the score: every song settles to about the same share of punched slots.", "Keep this as the reference for 2 and 3."],
+  "spec": [["Groove colour", "Centroid on a fixed 0–1 scale, four dithered steps"], ["Groove width", "Loudness placed within the song's last ~8 s (mean ± 2.5 sd)"], ["Score", "Threshold calibrates toward 25 % of slots held"], ["Turn", "4 s a turn, all songs"]]},
+ {"name": "Calibrated to the song", "sigv": 1,
+  "what": "Every reading placed within the song's own range. The groove's colour now uses the song's own brightness range too (mean ± 2.5 sd over the last ~8 s), so a dark song uses every colour step as a bright one does. Width and score as built. Each disc moves fully with its own music, at the cost of the songs looking more alike.",
+  "try": ["Watch a quiet, dark song (Pink Moon, An Ending): its groove now uses every colour.", "Compare the six discs: do they still look like different songs?", "Look for flicker in the colour: a narrow-range song is magnified most."],
+  "spec": [["Groove colour", "Centroid placed in the song's last ~8 s: 0.5 + z / 2.5"], ["Groove width", "As built"], ["Score", "As built (25 %)"], ["Turn", "4 s a turn"]]},
+ {"name": "The song's character", "sigv": 2,
+  "what": "The song's own character decides where each reading sits, and its moments move around that. Its overall brightness sets the groove's base colour (a bright song sits high, a dark song low), with moments swinging around it. Its dynamic range sets how far the width swings (a compressed song stays near its middle, a dynamic one uses the whole range). Its density sets how busy the score is (a dense song punches more slots, a sparse one fewer). Its tempo sets the turn: once every 8 beats. The character is learned over the first minute and then holds.",
+  "try": ["Compare the six discs side by side: each should read as a different song at a glance.", "Watch the first 20 s of each: the character settles as it is learned.", "Check the turn speeds differ with the tempo."],
+  "spec": [["Groove colour", "Base from the song's mean centroid, 0.30 to 0.48 mapped to the whole colour range, plus 0.18 × the moment's z"], ["Groove width", "Swing × (loudness sd / 0.20), 0.25 to 1: Nirvana 0.47, Daft Punk 1"], ["Score", "Share punched 8 % to 45 % from mean flux 0.01 to 0.08: Eno 8 %, Daft Punk 45 %"], ["Turn", "8 beats a turn (tempo locked after 16 s)"], ["Learning", "Running mean over min(time, 60 s)"]]}
+]

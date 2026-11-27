@@ -3,7 +3,7 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin; uniform vec3 emph;
   void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
     vec2 d = vec2(cr * d0.x - sr * d0.y, sr * d0.x + cr * d0.y);                       // the disc's frame
     ivec2 Gd = ivec2(floor(d + res * 0.5)), Gm = ivec2(floor(vec2(-d.x, d.y) + res * 0.5)); // disc pixel; mirrored disc pixel (groove, score)
@@ -17,7 +17,12 @@ const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt,
     // more), its line centred, and ring membership comes from this screen pixel's own radius, which does not change as the
     // disc turns. Only whether the slot is punched comes from the disc, stored across the whole track so rounding stays in it.
     float sr0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - sr0, lw = max(1.0, floor(tp / 2.0)), lo = floor((tp - lw) / 2.0), pq = mod(q, tp);
-    if (q >= 0.0 && q < tp * 24.0) { if (st.r > 0.5 && pq >= lo && pq < lo + lw) col = inkA() * (0.55 + 0.45 * slow); float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
+    if (q >= 0.0 && q < tp * 24.0) { 
+      // score finish "record bowtie": the punched slots are facets that catch the room's two lamps, as the groove's record
+      // finish does; chosen by place on the disc (track, arc length), so they turn with it
+      if (st.r > 0.5 && pq >= lo && pq < lo + lw) { if (sfin < 0.5) col = inkA() * (0.55 + 0.45 * slow);
+        else { float hf = hash(ivec2(int(q / tp), int(floor(a * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6));
+          col = hf < g1 * g1 * 1.1 ? inkA() : hf < g2 * g2 * 0.9 ? inkB() : inkA() * 0.12; } } float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
     float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns;
     if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = a / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
       if (st.a > 0.5 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
@@ -34,6 +39,18 @@ const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt,
     if (r > R * 0.93 && r < R) { if (vb > 0.6) col = inkA(); else if (vb > 0.1 && black < 0.5) col = inkA() * 0.075; }
     float al = atan(d.x, d.y), hl = hash(ivec2(int(r), int(floor(al * r))));   // the foil's grain by place on the label (ring, arc length)
     if (r < R * 0.38 && r > R * 0.03) { if (foil < 0.5) col = v > 0.6 ? gnd : paper(); else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : paper(); }
+    if (covM > 0.5 && covD > 0.5 && r < R * 0.38 && r > R * 0.03) {
+      // The cover as the label (Label: cover; boards docs/cover-1 to 4, kept 27 Nov: "irregular dots on the disc"). One dot
+      // in each 2 x 2 cell of the disc, at its own fixed spot in the cell (from the cell's hash), in the cover's full
+      // colour, turning with the disc. Irregular, so the dots have no regular spacing to beat against the pixels (a
+      // regular grid gave a strong moire). Each dot is one whole screen pixel, the one nearest its turned place; this
+      // pixel looks at the nine cells around its own place on the disc. The cover sits below the mask, one texel a cell.
+      int y0 = int(mrows) + 8; vec3 cc = gnd; vec2 e = vec2(d.x, -d.y), cb = floor(e / 2.0);
+      for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) { vec2 cl = cb + vec2(ox, oy); ivec2 ic = ivec2(cl);
+        vec2 L = cl * 2.0 + vec2(hash(ic), hash(ic + ivec2(7919, 104729))) * 2.0, Ld = vec2(L.x, -L.y);
+        vec2 p = vec2(cr * Ld.x + sr * Ld.y, -sr * Ld.x + cr * Ld.y);
+        if (ivec2(floor(p + res * 0.5)) == ivec2(G)) { ivec2 c = clamp(ivec2(cl + covD * 0.25), ivec2(0), ivec2(int(covD) / 2 - 1)); cc = texelFetch(img, ivec2(c.x, y0 + c.y), 0).rgb; } }
+      col = v > 0.6 ? gnd : cc; }
     o = vec4(col, 1.0); }`;
 
 // The spiral's moments are written across their whole lane plus a pixel (was only the line's width, 1 to 3 px at 4 s a
@@ -49,6 +66,12 @@ const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode
 // that spins up and coasts down with the music, advanced in whole display frames so the strobe can stand still.
 const REFRESH = [24, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240];
 const NEEDLE = Math.PI / 2;   // needle and comb at three o'clock, where a tonearm rests
+// Per-song signature (owner, 27 Nov: "every song should be its own visual signature and dynamic"; board docs/signature-1,
+// kept: "Calibrated to the song"): the groove's colour is placed within the song's own brightness range (mean and
+// spread over about 8 s), as its width already is, so a dark song uses every colour step as a bright one does.
+// ?sigv=0 shows the Lathe as built before (0.3.6), for boards.
+const SIGV = +(new URLSearchParams(location.search).get("sigv") ?? 1);
+const clamp01 = v => Math.min(1, Math.max(0, v));
 const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const H = self.c ? self.c.height : 1080, lathe = kind === "lathe";
   // Lathe: print pitch in device pixels (1 = one dot per screen pixel), and the punch threshold calibrated per song: it
@@ -78,14 +101,19 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     // first 4 s), so a loud song uses the whole width range as a quiet one does.
     { const lv = u.lev, a = Math.min(1, rd / (s.time < 4 ? 1 : 8)); if (self.lvSong !== self.song) { self.lvSong = self.song; self.lvM = lv; self.lvV = 0.01; }
       self.lvM += (lv - self.lvM) * a; self.lvV += ((lv - self.lvM) ** 2 - self.lvV) * a; u.lev = Math.min(1, Math.max(0, 0.5 + (lv - self.lvM) / (2.5 * Math.sqrt(Math.max(1e-4, self.lvV))))); }
+    if (SIGV > 0) { const c = u.cen, a = Math.min(1, rd / (s.time < 4 ? 1 : 8));
+      if (self.cnSong !== self.song) { self.cnSong = self.song; self.cnM = c; self.cnV = 0.002; }
+      self.cnM += (c - self.cnM) * a; self.cnV += ((c - self.cnM) ** 2 - self.cnV) * a;
+      u.cen = clamp01(0.5 + (c - self.cnM) / (2.5 * Math.sqrt(Math.max(1e-5, self.cnV)))); }
   const held = u.notes.reduce((a, v) => a + v, 0) / u.notes.length; if (dt > 0) self.thr = Math.min(0.5, Math.max(0.005, self.thr * Math.exp(0.3 * (held - o.busy) * rd))); }
   else { const frames = Math.round(rd * f), tgt = s.playing ? o.rpm / 60 * TAU : 0, k = Math.min(1, 3 / (f * Math.max(0.05, o.spinup)));
     self.w = self.w ?? tgt; for (let i = 0; i < frames; i++) { self.w += (tgt - self.w) * k; self.rot = ((self.rot || 0) + self.w * speed / f) % TAU; } self.rot = self.rot || 0; }
   const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
-  return Object.assign(u, { H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  if (lathe) COVM = o.cover ? 1 : 0;
+  return Object.assign(u, { sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
-const LATHE_OPTS = [["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
+const LATHE_OPTS = [["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
 const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
 const spinStatus = function () { return this.hz ? this.hz + " Hz display" + (this.N ? " · " + this.N + " strobe dots" : "") : ""; };
 DEMOS.length = 0; DEMOS.push(
@@ -112,7 +140,7 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 
 // Label information (owner, 26 Nov: "almost too much movement and information to process passively"). Key I steps it:
 // title and artist only (start), nothing, everything as kept (times, tempo, key, chord), and back.
-let INFO = 1; const instMaskAll = instMask;
+let INFO = +(new URLSearchParams(location.search).get("info") ?? 1); const instMaskAll = instMask;
 instMask = function (G, I, W, H, P) { if (INFO > 1) return instMaskAll(G, I, W, H, P); const cx = W / 2 / P, cy = H / 2 / P, R = Math.floor(H * 0.47) / P, cols = G.c;
   for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * Math.PI, big = k % 5 === 0; for (let q = 0; q < (big ? 6 : 3); q++) { const rr = R * 0.995 - q; G.a[Math.round(cy - Math.cos(a) * rr) * cols + Math.round(cx + Math.sin(a) * rr)] = 2; } }
   [["0", 0], ["15", 0.25], ["30", 0.5], ["45", 0.75]].forEach(([t, f]) => { const a = f * 2 * Math.PI, rr = R * 0.955, w = figW(t, 2); G.figs(t, Math.round(cx + Math.sin(a) * rr - w / 2), Math.round(cy - Math.cos(a) * rr - 7), 2, false); });
@@ -125,10 +153,10 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 // "lathe", shown in Station's panel); the face follows them live over /ws and writes back what its keys and sliders change.
 // On claude.ai: the board keeps them in its own database, where Claude reads them.
 const LABELS = ["none", "names", "all"], GROOVES = ["spiral", "ring", "off"];
-const LATHE_IDS = { tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn" };
-const FINISHES = ["kept", "groove", "foil", "full"], TEMPOS = ["off", "4", "8", "16"];
-const toParam = (k, v) => k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
-const fromParam = (k, v) => k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
+const LATHE_IDS = { tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn", sfin: "lathe.score_finish", cover: "lathe.cover_label" };
+const FINISHES = ["kept", "groove", "foil", "full"], SFINS = ["kept", "bowtie"], COVERS = ["paper", "cover"], TEMPOS = ["off", "4", "8", "16"];
+const toParam = (k, v) => k === "cover" ? COVERS[v] : k === "sfin" ? SFINS[v] : k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
+const fromParam = (k, v) => k === "cover" ? Math.max(0, COVERS.indexOf(String(v))) : k === "sfin" ? Math.max(0, SFINS.indexOf(String(v))) : k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
 const latheVal = k => k === "info" ? INFO : k === "black" ? BLACK : opts[0][k];
 const latheNow = () => Object.fromEntries(Object.entries(LATHE_IDS).map(([k, id]) => [id, toParam(k, latheVal(k))]));
 function latheApply(values) {
@@ -171,3 +199,32 @@ upMask = (self, cols, rows, I, build, extraKey) => {
     elapsed: all ? Math.floor(I.elapsed) : 0, remaining: all ? Math.floor(I.remaining) : 0, bpm: all ? Math.round(I.bpm || 0) : 0, key: all ? I.key : "", chord: "" };   // the chord is no longer printed, so it never rebuilds the mask
   return upMask0(self, cols, rows, k, build, extraKey);
 };
+
+// The cover as the label (owner, 27 Nov: "the actual album artwork, pixel per pixel"): Lathe setting Label: cover
+// (lathe.cover_label), or ?cov=1 on boards. The cover (Station's /art, or a recorded song's ?art=) is resized once per
+// song to half the label's diameter, one texel per 2 x 2 cell of dots, in full colour.
+let COVM = +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0;
+const LCOV = { key: "", src: "", img: null, D: 0, cv: null };
+function labelCover(D) {   // D: the label diameter in device pixels
+  // the source: a recorded song's cover (?art=) or Station's /art, fetched again when the song changes
+  const src = new URLSearchParams(location.search).get("art") || (location.port === "47800" ? "/art?" + encodeURIComponent(COVER.name) : "");
+  if (!src) return null;
+  if (LCOV.src !== src) { LCOV.src = src; LCOV.img = null; LCOV.cv = null; const im = new Image(); im.onload = () => { if (LCOV.src === src) LCOV.img = im; }; im.src = src; }
+  if (!LCOV.img) return null;
+  const key = src + "|" + D;
+  if (LCOV.key === key && LCOV.cv) return LCOV.cv;
+  // centre-crop the cover to a square, then resize once to D / 2 x D / 2 with high-quality smoothing
+  D = D / 2;
+  const im = LCOV.img, s = Math.min(im.naturalWidth, im.naturalHeight), c = Object.assign(document.createElement("canvas"), { width: D, height: D }), x = c.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, D, D);
+  LCOV.key = key; LCOV.cv = c; return c;
+}
+{
+  const mwc0 = maskWithCover;
+  maskWithCover = G => { const m = mwc0(G), cv = LCOV.cv; if (!cv) return m;
+    const c = Object.assign(document.createElement("canvas"), { width: Math.max(m.width, cv.width), height: m.height + cv.height }), x = c.getContext("2d");
+    x.drawImage(m, 0, 0); x.drawImage(cv, 0, m.height); return c; };
+  const upM = upMask;
+  upMask = (self, cols, rows, I, build, extraKey = "") => { const H = self.c ? self.c.height : 1080, R = Math.floor(H * 0.47), D = 2 * Math.ceil(R * 0.38);
+    const cv = COVM ? labelCover(D) : null; self.covD = cv ? D : 0; return upM(self, cols, rows, I, build, extraKey + (cv ? LCOV.key : "")); };
+}

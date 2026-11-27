@@ -1,7 +1,8 @@
 // Served by Station, live audio comes as the engine's shared signals (/signals, src-tauri/src/engine/signals.rs: the same
 // analysis as signal.js and info.js, ported and checked frame by frame by scripts/signals-parity.mjs). The page no longer
 // analyses /pcm itself. Anywhere else (claude.ai, a file, the generated track) the board's own analysis runs as before.
-if (location.port === "47800") {
+// Also anywhere a recorded frame file is given (?frames=): boards replay songs recorded from Station (docs/signature-1).
+if (location.port === "47800" || new URLSearchParams(location.search).has("frames")) {
   const makeSignal0 = makeSignal, trackInfo0 = trackInfo;
   makeSignal = function () {
     const sig = makeSignal0(), up0 = sig.update, ug0 = sig.useGenerated, ld0 = sig.load;
@@ -16,12 +17,14 @@ if (location.port === "47800") {
     // Test mode (milestone step 5): ?frames=<file> plays a scripted frame file (scripts/states-frames.mjs) at 120 frames a
     // second in place of /signals, so every player state can be shown without touching the real player.
     const test = new URLSearchParams(location.search).get("frames");
+    const SPD = +(new URLSearchParams(location.search).get("speed") || 1);   // board playback speed: 1, 0.5 or 0.2
+    const FHZ = +(new URLSearchParams(location.search).get("hz") || 120);   // frames a second in the file (boards store 60)
     if (test) sig.live = () => fetch(test).then(r => r.text()).then(t => {
       close(); const F = t.trim().split("\n").map(l => JSON.parse(l)); let t0 = performance.now(); ws = { close() {} };
       window.__goto = sec => { const done = !(window.__frame && window.__frame.i < F.length - 1); t0 = performance.now() - sec * 1000; if (done) tick(); };   // jump the script to a second
       sig.source = "live"; sig.name = "Live"; sig.env = null; sig.playing = true;
       // __pin: hold an exact frame (measurements)
-      const tick = () => { const i = Math.min(F.length - 1, window.__pin ?? Math.floor((performance.now() - t0) / 1000 * 120)); f = F[i]; fAt = performance.now(); window.__frame = { i, state: f.state }; if (i < F.length - 1) requestAnimationFrame(tick); };
+      const tick = () => { const i = Math.min(F.length - 1, window.__pin ?? Math.floor((performance.now() - t0) / 1000 * FHZ * SPD)); f = F[i]; fAt = performance.now(); window.__frame = { i, state: f.state }; if (i < F.length - 1) requestAnimationFrame(tick); };
       tick(); });
     else sig.live = () => new Promise((res, rej) => {
       close(); const s = ws = new WebSocket("ws://" + location.host + "/signals");
@@ -37,7 +40,7 @@ if (location.port === "47800") {
       sig.bands.set(f.bands); sig.slow.set(f.slow); sig.chroma.set(f.chroma);
       sig.level = f.level; sig.slowLevel = f.slow_level; sig.key = f.key_pc; sig.flux = f.flux; sig.corr = f.corr;
       sig.playing = f.playing; sig.duration = f.duration; sig.name = f.name;
-      sig.time = f.time + (f.playing ? Math.min(1 / 60, (performance.now() - fAt) / 1000) : 0);   // frames come 120 times a second
+      sig.time = f.time + (f.playing ? (test ? Math.min(1 / FHZ, (performance.now() - fAt) / 1000 * SPD) : Math.min(1 / 60, (performance.now() - fAt) / 1000)) : 0);   // frames come 120 times a second
       sig.meta = { title: f.title, artist: f.artist, album: f.album, app: f.app, device: "", rate: f.rate, bits: 0, album_artist: f.album_artist, subtitle: f.subtitle, genres: f.genres, kind: f.kind, station: f.station, title_from: f.title_from };
       sig.info = { key: f.key, chord: f.chord, bpm: f.bpm, db: f.db, corr: f.corr_s };
       sig.note = f.active ? "engine signals, peak " + Math.round(f.peak_db) + " dB" : "NO SOUND is arriving";

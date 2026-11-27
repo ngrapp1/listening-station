@@ -158,3 +158,7 @@ Pixel exploration PARKED (20 November 2026) after round 10 by the owner: circlin
 Milestone chosen 20 Nov 2026: ship the Instrument face to the TV as a beta (docs/milestone-instrument.md).
 
 Native to this screen, round 1 (20 November 2026, docs/native-1): one board of eight studies, one per native property of the TV (single pixels, real black, light above white, refresh strobe, life size, falloff, lamp in the room, tonight). Keeps feed the Instrument beta. Published https://claude.ai/artifact/2gLT8WUgPj3ZrcQoUMJ7jX.
+
+## Full-size album covers (parked 27 November 2026)
+- Windows gives Station a 300 px cover. The kept cover label (irregular dots, one per 2 x 2 cell) needs about 390 cells across at 4K, so 300 px is close to enough; a full-size cover would sharpen it slightly.
+- Tried on the boards: Apple's public iTunes catalogue (artist + album), accepting a candidate only when it matches Windows' own cover by eye (32 x 32 mean difference under 12). It found 4 of 6; it sends each song's artist and album out of the house, so it needs the owner's yes before it goes in Station. Script: the board's hires.py approach (docs/cover-1).

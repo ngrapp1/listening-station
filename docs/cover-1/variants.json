@@ -1,0 +1,18 @@
+[
+ {"name": "Label as built", "cov": 0,
+  "what": "The label as it ships: lit paper in the cover's colour, the title and artist printed round it. For comparison.",
+  "try": ["Keep in mind how the label reads now, then switch to 2 to 4.", "Press S to see the score finish on the label as built."],
+  "spec": [["Label", "Paper in the cover's light ink; print knocked out to the ground"], ["Cover", "Only as the source of the five inks"]]},
+ {"name": "The cover, smooth", "cov": 1,
+  "what": "The album cover is the label: cropped to the label's circle and turning with the disc. The full-size cover (up to 1200 px) is resized once per song to the label's exact diameter, so at rest one cover pixel is one screen pixel; as it turns, each frame reads the cover smoothly between its pixels, so it stays steady but a touch soft. The title and artist are still printed over it, knocked out to the ground.",
+  "try": ["Watch the cover turn at 1x: steady, or soft?", "Press F on a disc (click it) and look up close at the edge of a face or letter.", "Press S: the outer ring lit like a record."],
+  "spec": [["Source", "Full-size cover (Apple's catalogue, matched by eye to Windows' 300 px cover), else Windows' own"], ["Size", "Resized once to the label's diameter (2 × ceil(0.38 R)): 780 px at 4K"], ["Turning", "Each pixel reads the cover bilinearly at its turned position"], ["Print", "Title and artist knocked out to the ground over the cover"]]},
+ {"name": "The cover, exact pixels", "cov": 2,
+  "what": "The same cover, turning, but each screen pixel shows one whole cover pixel (the nearest one at its turned position), as the label's print does now. Crisp at every moment; as it turns, single pixels can step and shimmer. This is the one to judge for artifacts on the TV.",
+  "try": ["Compare with 2 at 1x and at 0.2x: crisp, or shimmering?", "Look at fine detail (Nevermind's water, Homework's patch) while it turns."],
+  "spec": [["Turning", "Nearest cover pixel at the turned position, no blending"], ["Otherwise", "As 2"]]},
+ {"name": "The cover in its own inks", "cov": 3,
+  "what": "The cover reinterpreted one to one: every pixel of the label is one of the cover's own five inks, chosen between the nearer two by an 8 × 8 Bayer threshold, like the rest of the instrument's dots. The picture becomes a print of itself, and it turns with the disc as the type does.",
+  "try": ["Does the cover still read as itself?", "Look up close: one ink per pixel, nothing in between.", "Press S with this one: the whole disc in the record's language."],
+  "spec": [["Inks", "The five the face already takes from the cover (k1, k2, k3, light, dark)"], ["Dither", "Between the nearest two inks, along the line between them, 8 × 8 Bayer threshold"], ["Turning", "Nearest pixel at the turned position, as the print"]]}
+]

@@ -1,0 +1,123 @@
+[
+ {
+  "name": "Dot screen in the room, cover turning under it",
+  "cov": 6,
+  "info": 0,
+  "what": "The dots stay still in the room, every other pixel each way, like a lamp panel, and the cover turns beneath them; each dot shows the cover's colour at its place, read smoothly. The dot grid is the pixel grid itself, so there is nothing to beat against: no moire at any angle. The picture turns, the panel does not.",
+  "try": [
+   "Watch at 1x: does the cover read as turning, or as a picture on a screen?",
+   "Look for any remaining shimmer in fine detail."
+  ],
+  "spec": [
+   [
+    "Dots",
+    "Every other screen pixel each way, fixed to the room"
+   ],
+   [
+    "Colour",
+    "The full-size cover at each dot's turned place, bilinear"
+   ],
+   [
+    "Moire",
+    "None structural: one grid only"
+   ],
+   [
+    "Measured: lit share",
+    "0.250 (one dot in four pixels is 0.25)"
+   ],
+   [
+    "Measured: unevenness between 16 px blocks (sd)",
+    "0"
+   ],
+   [
+    "Measured: change between moments",
+    "0 (mean change per block, 8 moments 0.6 s apart)"
+   ],
+   [
+    "Measured: dots touching a neighbour",
+    "0 %"
+   ]
+  ]
+ },
+ {
+  "name": "Irregular dots on the disc",
+  "cov": 7,
+  "info": 0,
+  "what": "The dots stay on the disc and turn with it, but irregularly placed: each 2 x 2 cell of the disc holds one dot at its own fixed spot within the cell. With no regular spacing, there is no beat with the pixels; the moire becomes an even grain that turns with the record. Still one dot in four pixels, each one whole pixel.",
+  "try": [
+   "Watch at 1x: grain or bands?",
+   "Compare with 2: dots turning with the record, or a still panel?"
+  ],
+  "spec": [
+   [
+    "Dots",
+    "One per 2 x 2 disc cell, at a fixed random spot (cell hash)"
+   ],
+   [
+    "Drawing",
+    "Each dot the one screen pixel nearest its turned place"
+   ],
+   [
+    "Moire",
+    "No regular spacing to beat"
+   ],
+   [
+    "Measured: lit share",
+    "0.241 (4 % lost where two dots land on one pixel) (one dot in four pixels is 0.25)"
+   ],
+   [
+    "Measured: unevenness between 16 px blocks (sd)",
+    "0.010"
+   ],
+   [
+    "Measured: change between moments",
+    "0.007 (mean change per block, 8 moments 0.6 s apart)"
+   ],
+   [
+    "Measured: dots touching a neighbour",
+    "15 % (grain, no bands)"
+   ]
+  ]
+ },
+ {
+  "name": "Irregular dot screen in the room, cover turning under it",
+  "cov": 8,
+  "info": 0,
+  "what": "The hybrid: the dots stay still in the room, as in 1, but irregular, as in 2: each 2 x 2 cell of the screen lights its own fixed one of its four pixels. The cover turns beneath and each dot shows its colour at that place, read smoothly. The natural, chaotic texture of 2 with the quiet of 1: the dots never move, so nothing can beat or sparkle; only the picture turns.",
+  "try": [
+   "Compare with 1: does the texture feel more natural?",
+   "Compare with 2: is it as quiet as 1 while it turns?",
+   "Look up close: one dot per 2 x 2 cell, never two together on one pixel."
+  ],
+  "spec": [
+   [
+    "Dots",
+    "One per 2 x 2 screen cell, at a fixed spot from the cell's hash"
+   ],
+   [
+    "Colour",
+    "The full-size cover at each dot's turned place, bilinear"
+   ],
+   [
+    "Moire",
+    "None structural: the dots are fixed to the pixels"
+   ],
+   [
+    "Measured: lit share",
+    "0.250 (exactly one dot in four pixels, none lost)"
+   ],
+   [
+    "Measured: unevenness between 16 px blocks (sd)",
+    "0.011 (the same grain as 2's 0.010)"
+   ],
+   [
+    "Measured: change between moments",
+    "0 (as quiet as 1)"
+   ],
+   [
+    "Measured: dots touching a neighbour",
+    "13 %"
+   ]
+  ]
+ }
+]

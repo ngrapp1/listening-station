@@ -89,6 +89,7 @@ struct Track {
     acc: [f64; 12],
     cs: [f64; 12],
     h: Vec<f32>,
+    ht: f64,
     bt: f64,
     bpm: f64,
     lt: f64,
@@ -98,7 +99,7 @@ struct Track {
 
 impl Track {
     fn new(k: String, lt: f64) -> Track {
-        Track { k, acc: [0.0; 12], cs: [0.0; 12], h: Vec::new(), bt: 0.0, bpm: 0.0, lt, db: None, corr: None }
+        Track { k, acc: [0.0; 12], cs: [0.0; 12], h: Vec::new(), ht: f64::NAN, bt: 0.0, bpm: 0.0, lt, db: None, corr: None }
     }
 }
 
@@ -430,9 +431,19 @@ impl Analyzer {
             }
         }
         let bass = bands[1..7].iter().sum::<f32>() / 6.0;
-        let want = ((time * 100.0).floor().max(0.0) as usize).min(100 * 1200);
-        while ti.h.len() < want {
+        // The bass history at 100 a second, over the last 8 to 16 s. It follows the clock from where this track was first
+        // heard (was: indexed from 0:00 and capped at 20 minutes, so a radio stream heard 27 minutes in never grew, the
+        // onsets were flat and the tempo stayed 0; measured 27 Nov on three UMP streams). A seek starts it again.
+        if !(ti.ht.is_finite() && (time - ti.ht).abs() <= 1.0) {
+            ti.h.clear();
+            ti.ht = time;
+        }
+        while ti.ht < time {
             ti.h.push(bass);
+            ti.ht += 0.01;
+        }
+        if ti.h.len() > 1600 {
+            ti.h.drain(..ti.h.len() - 800);
         }
         ti.bt += dt;
         let hn = ti.h.len();
@@ -604,5 +615,20 @@ mod tests {
         let fr = a.push(&vec![0.0; 48_000 * 2 * 2], &paused);
         assert!(!fr.last().unwrap().playing, "silent and paused");
         assert!((fr.last().unwrap().time - fr[fr.len() * 7 / 8].time).abs() < 1e-9, "clock held");
+    }
+
+    #[test]
+    fn tempo_reads_on_a_stream_joined_late() {
+        // a 60 Hz kick every 0.5 s (120 BPM), heard first 1649 s into the stream (a UMP radio stream read tempo 0 before)
+        let rate = 48_000u32;
+        let x: Vec<f32> = (0..rate as usize * 12).flat_map(|i| { let t = i as f32 / rate as f32;
+            let p = t % 0.5;
+            let s = if p < 0.12 { (2.0 * std::f32::consts::PI * 60.0 * t).sin() * (-p * 30.0).exp() * 0.8 } else { 0.0 }; [s, s] }).collect();
+        for start in [0.0, 1649.0] {
+            let mut a = Analyzer::new(rate);
+            let fr = a.push(&x, &MediaIn { position_s: start, duration_s: 1720.0, ..media() });
+            let bpm = fr.last().unwrap().bpm;
+            assert!((bpm - 120.0).abs() < 3.0, "start {start}: tempo {bpm}");
+        }
     }
 }

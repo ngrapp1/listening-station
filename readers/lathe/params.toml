@@ -97,6 +97,24 @@ options = ["kept", "groove", "foil", "full"]
 default = "kept"
 
 [[param]]
+id = "lathe.cover_label"
+label = "Label: lit paper with the print, or the album cover in irregular dots turning with the disc (owner, 27 Nov)"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["paper", "cover"]
+default = "paper"
+
+[[param]]
+id = "lathe.score_finish"
+label = "Score finish: the outer ring lit like a record, with the bowtie highlights (owner, 27 Nov: as an option)"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["kept", "bowtie"]
+default = "kept"
+
+[[param]]
 id = "lathe.tempo_turn"
 label = "Turn with the tempo: one turn every 4, 8 or 16 beats (owner, 27 Nov)"
 group = "lathe"

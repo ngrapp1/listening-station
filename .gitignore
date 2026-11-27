@@ -41,3 +41,10 @@ unreal/Station/Plugins/FSR/
 unreal/Station/Build/
 unreal/parts/
 design/renders/review/*.png
+design/references/
+
+# signature and cover boards: recordings, built copies and album covers stay local
+docs/signature-1/songs/
+docs/signature-1/pub/
+docs/cover-1/art/
+docs/cover-1/*.png
