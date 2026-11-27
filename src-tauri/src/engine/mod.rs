@@ -14,6 +14,8 @@ pub mod signals;
 pub mod sources;
 #[cfg(windows)]
 mod win;
+#[cfg(windows)]
+pub use win::nudge_volume;
 
 use capture::{Capture, Recorder};
 use level::{LevelMeter, LevelReading};

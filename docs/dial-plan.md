@@ -34,6 +34,20 @@ so inside the sheet clicks stay instant.
 - **Haptics:** the Dial has a vibration motor. Spike: can Station send it a "tick" through raw HID while Windows also has the Dial? If yes, a detent tick on every step (15° in the sheet, 30° for tracks, a soft tick per volume step), and a firm tick at the ends of a range. If not, it is dropped, and the on-screen feedback carries it.
 - **Windows' own Dial menu:** Windows also grabs the Dial for its own wheel menu (volume, scroll). The Windows Dial menu settings should hold only Volume. Otherwise turning would do two things at once. That needs checking on your PC.
 
+## Done in 0.3.9 (27 Nov)
+
+- **Haptics spike passed.** The Dial's HID collection (page 01, usage 0E) has output report 1, laid out as [id 1, repeat count, manual trigger, retrigger period]. Station writes it directly while it also reads the Dial. You felt all three waveforms (ordinals 3, 4 and 5) as distinct, so click is the step and 4 is the firm end-stop.
+- **Gesture engine** (src-tauri/src/dial.rs `Gestures`): turn, click (held 0.3 s for a double, instant inside the sheet), double, long (fires at 0.6 s while held), press-and-turn (after 5°). Tests cover each gesture and the edge cases.
+- **Station:**
+  - turn sets the Windows volume in 2 % steps, 50 % per full turn by default (`system.dial_volume_per_turn`), with a tick per step and a firm tick at 0 % and 100 %;
+  - click plays or pauses;
+  - double click goes to the next track.
+- **Sheet:** a tick on every step, a firm tick at the ends, and press-and-turn as described above. New entries: Dial volume (% per turn) and Dial ticks (on or off).
+- **Not done yet:**
+  - the on-screen feedback (review board);
+  - the Label information, Full screen and Screenshot entries;
+  - checking whether Windows' own wheel menu doubles the volume.
+
 ## Steps
 
 1. Haptics and Windows spike: can Station make the Dial tick, and does the Windows wheel menu interfere? (small)

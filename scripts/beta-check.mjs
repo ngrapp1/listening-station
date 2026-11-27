@@ -20,7 +20,7 @@ const boot = await get("/api/bootstrap").then(r => r.json());
 const exe = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", "(Get-Process listening-station -ErrorAction SilentlyContinue | Select-Object -First 1).Path"], { encoding: "utf8" }).trim(); } catch { return ""; } })();
 check("Running the installed build, not a dev build", /AppData\\Local\\Listening Station|Program Files/i.test(exe) && !/target\\(debug|release)/i.test(exe), exe || "process not found");
 const ver = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Item '${exe}').VersionInfo.ProductVersion`], { encoding: "utf8" }).trim(); } catch { return ""; } })();
-check("Version 0.3.8", ver.startsWith("0.3.8"), ver);
+check("Version 0.3.9", ver.startsWith("0.3.9"), ver);
 
 const readers = await get("/api/readers").then(r => r.json());
 check("The Lathe reader is listed", readers.some(m => m.id === "lathe"), readers.map(m => m.id).join(", "));

@@ -1112,11 +1112,15 @@ const SETTINGS = [
     desc: "Let a phone on your network open these settings." },
   { g: "STATION", id: "system.dial_click_plays", label: "Dial click", kind: "pick", opts: ["NOTHING", "PLAY / PAUSE"],
     desc: "What a Dial click does while these settings are closed." },
+  { g: "STATION", id: "system.dial_volume_per_turn", label: "Dial volume", kind: "num", min: 0.1, max: 1, step: 0.05, fmt: v => String(Math.round(v * 100)), unit: "% PER TURN",
+    desc: "How much one full turn of the Dial changes the volume." },
+  { g: "STATION", id: "system.dial_haptics", label: "Dial ticks", kind: "pick", opts: ["OFF", "ON"],
+    desc: "A tick under your hand on every step." },
   { g: "STATION", id: "engine.evening_gap_h", label: "New evening after", kind: "num", min: 0.5, max: 24, step: 0.5, fmt: v => String(v), unit: "HOURS OF SILENCE",
     desc: "The silence that starts a new evening, from the next start." },
 ];
 const ON_STATION = location.port === "47800";
-const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "engine.evening_gap_h": 3 };
+const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_per_turn": 0.5, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option
@@ -1434,16 +1438,28 @@ function drumFrame(vis) {
 // open or close; served by Station, the reader holds the Surface Dial while open (its click adjusts instead of playing)
 function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = true;
   if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "dial_capture", on }) }).catch(() => {}); }
-// The Surface Dial (events on /signals): a long press (0.6 s, no turn) opens or closes; turning walks the settings, or
-// changes the value while adjusting; a click starts and ends adjusting. One step per 15 degrees.
-{ let acc = 0, pressAt = 0, turned = 0;
+// The Surface Dial, as Station's gestures (dial.rs, docs/dial-plan.md): a long press opens or closes; turning walks the
+// settings, or changes the value while adjusting; a click starts and ends adjusting. One step per 15 degrees. Press and
+// turn: jumps to the next or previous group while choosing, or steps ten at a time while adjusting. Each step ticks the
+// Dial under the hand; a firm tick where it stops (the first or last setting, the end of a value's range).
+{ let acc = 0;
+  const tick = kind => { if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "dial_tick", kind }) }).catch(() => {}); };
+  const group = d => { let i = SHEET.sel; const g = SETTINGS[i].g;
+    if (d > 0) { while (i < SETTINGS.length - 1 && SETTINGS[i].g === g) i++; }
+    else { while (i > 0 && SETTINGS[i - 1].g === g) i--; if (i === SHEET.sel && i > 0) { const h = SETTINGS[i - 1].g; i--; while (i > 0 && SETTINGS[i - 1].g === h) i--; } }
+    return i; };
   addEventListener("station-dial", e => { const m = e.detail;
-    if (m.event === "press") { pressAt = performance.now(); turned = 0; return; }
-    if (m.event === "release") { if (performance.now() - pressAt > 600 && Math.abs(turned) < 5) sheetOpen(!SHEET.open); return; }
+    if (m.event === "long") { sheetOpen(!SHEET.open); acc = 0; return; }
     if (!SHEET.open) return;
-    if (m.event === "click") { SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; return; }
-    if (m.event === "rotate") { turned += m.degrees; acc += m.degrees; const n = acc > 0 ? Math.floor(acc / 15) : Math.ceil(acc / 15); if (!n) return; acc -= n * 15;
-      if (SHEET.adjust) sStep(SETTINGS[SHEET.sel], n); else SHEET.sel = Math.min(SETTINGS.length - 1, Math.max(0, SHEET.sel + n)); SHEET.dirty = true; } }); }
+    if (m.event === "click") { SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }
+    if (m.event !== "turn" && m.event !== "press_turn") return;
+    acc += m.degrees; const n = acc > 0 ? Math.floor(acc / 15) : Math.ceil(acc / 15); if (!n) return; acc -= n * 15;
+    const coarse = m.event === "press_turn", before = SHEET.adjust ? sGet(SETTINGS[SHEET.sel]) : SHEET.sel;
+    if (SHEET.adjust) sStep(SETTINGS[SHEET.sel], coarse ? n * 10 : n);
+    else if (coarse) { for (let k = 0; k < Math.abs(n); k++) SHEET.sel = group(Math.sign(n)); }
+    else SHEET.sel = Math.min(SETTINGS.length - 1, Math.max(0, SHEET.sel + n));
+    const after = SHEET.adjust ? sGet(SETTINGS[SHEET.sel]) : SHEET.sel;
+    tick(after === before ? "firm" : "tick"); SHEET.dirty = true; }); }
 // start drawing (the board starts it after building its variants)
 if (SHEET_ONE) setTimeout(sheetFrame, 0);
 

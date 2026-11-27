@@ -26,6 +26,111 @@ pub fn decode(r: &[u8], pressed: &mut bool) -> Vec<DialEvent> {
     out
 }
 
+/// What the hand meant (Dial plan, 27 Nov). Turn: turned while not pressed. Click: a short press (under `click_s`).
+/// Double: two clicks with under `double_s` between them; with `instant` (the settings sheet holds the Dial) clicks are
+/// not held back for a second one. Long: held `long_s` without turning, fired while still held. PressTurn: turned while
+/// held, after `hold_deg` of travel; it cancels the click and the long press, and turning after a long press is ignored.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Gesture { Turn(f64), Click, Double, Long, PressTurn(f64) }
+
+pub struct Gestures { pressed: bool, t_press: f64, moved: f64, held_turn: bool, long_done: bool, pending: Option<f64>,
+    pub click_s: f64, pub double_s: f64, pub long_s: f64, pub hold_deg: f64 }
+
+impl Default for Gestures {
+    fn default() -> Self { Self { pressed: false, t_press: 0.0, moved: 0.0, held_turn: false, long_done: false, pending: None,
+        click_s: 0.5, double_s: 0.3, long_s: 0.6, hold_deg: 5.0 } }
+}
+
+impl Gestures {
+    fn flush(&mut self, out: &mut Vec<Gesture>) { if self.pending.take().is_some() { out.push(Gesture::Click); } }
+    /// One Dial event at time `t` (seconds); `deg` is degrees per count.
+    pub fn feed(&mut self, e: DialEvent, deg: f64, t: f64, instant: bool) -> Vec<Gesture> {
+        let mut out = Vec::new();
+        match e {
+            DialEvent::Rotate(n) => { let d = n as f64 * deg;
+                if !self.pressed { self.flush(&mut out); out.push(Gesture::Turn(d)); }
+                else if self.held_turn { out.push(Gesture::PressTurn(d)); }
+                else if !self.long_done { self.moved += d; if self.moved.abs() >= self.hold_deg { self.held_turn = true; self.flush(&mut out); out.push(Gesture::PressTurn(self.moved)); } } }
+            DialEvent::Press => { self.pressed = true; self.t_press = t; self.moved = 0.0; self.held_turn = false; self.long_done = false; }
+            DialEvent::Release => { self.pressed = false;
+                if self.held_turn || self.long_done || t - self.t_press >= self.click_s { self.flush(&mut out); }
+                else if instant { self.flush(&mut out); out.push(Gesture::Click); }
+                else if self.pending.take().is_some() { out.push(Gesture::Double); }
+                else { self.pending = Some(t); } }
+        }
+        out
+    }
+    /// Timers: the long press while held, and a single click once no second click came.
+    pub fn poll(&mut self, t: f64) -> Vec<Gesture> {
+        let mut out = Vec::new();
+        if self.pressed && !self.held_turn && !self.long_done && t - self.t_press >= self.long_s { self.long_done = true; self.flush(&mut out); out.push(Gesture::Long); }
+        if !self.pressed && self.pending.is_some_and(|p| t - p >= self.double_s) { self.flush(&mut out); }
+        out
+    }
+}
+
+/// Haptic waveforms the Surface Dial lists (feature report 2), as Manual Trigger ordinals. Felt by the owner on 27 Nov:
+/// all three work and are distinct.
+pub const TICK: u8 = 3;
+pub const FIRM: u8 = 4;
+pub const RUMBLE: u8 = 5;
+
+/// Play one waveform on the Dial: output report 1 = [id 1, repeat count, manual trigger, retrigger period (16 bit)],
+/// measured from its descriptor on 27 Nov. Writes on a worker thread (a Bluetooth write can take tens of ms), dropping
+/// ticks that arrive while one is still being sent.
+#[cfg(windows)]
+pub fn haptic(waveform: u8) {
+    if waveform == 0 { return; }
+    static TX: OnceLock<std::sync::mpsc::SyncSender<u8>> = OnceLock::new();
+    let tx = TX.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<u8>(1);
+        std::thread::spawn(move || { let mut path: Option<Vec<u16>> = None;
+            for w in rx { if path.is_none() { path = haptic_path(); } if let Some(p) = &path { if !unsafe { write_report(p, w) } { path = None; } } } });
+        tx
+    });
+    let _ = tx.try_send(waveform);
+}
+#[cfg(not(windows))]
+pub fn haptic(_waveform: u8) {}
+
+#[cfg(windows)]
+fn haptic_path() -> Option<Vec<u16>> {
+    use windows::Win32::Devices::HumanInterfaceDevice::*;
+    use windows::Win32::UI::Input::*;
+    unsafe {
+        let mut n = 0u32; let sz = std::mem::size_of::<RAWINPUTDEVICELIST>() as u32;
+        GetRawInputDeviceList(None, &mut n, sz);
+        let mut list = vec![RAWINPUTDEVICELIST::default(); n as usize];
+        GetRawInputDeviceList(Some(list.as_mut_ptr()), &mut n, sz);
+        for d in list.iter().filter(|d| d.dwType == RIM_TYPEHID) {
+            let mut len = 0u32; GetRawInputDeviceInfoW(Some(d.hDevice), RIDI_PREPARSEDDATA, None, &mut len);
+            if len == 0 { continue; }
+            let mut buf = vec![0u8; len as usize];
+            GetRawInputDeviceInfoW(Some(d.hDevice), RIDI_PREPARSEDDATA, Some(buf.as_mut_ptr() as _), &mut len);
+            let mut caps = HIDP_CAPS::default();
+            if HidP_GetCaps(PHIDP_PREPARSED_DATA(buf.as_ptr() as isize), &mut caps).is_err() || caps.UsagePage != 0x01 || caps.Usage != 0x0E || caps.OutputReportByteLength < 5 { continue; }
+            let mut len = 0u32; GetRawInputDeviceInfoW(Some(d.hDevice), RIDI_DEVICENAME, None, &mut len);
+            let mut name = vec![0u16; len as usize + 1];
+            GetRawInputDeviceInfoW(Some(d.hDevice), RIDI_DEVICENAME, Some(name.as_mut_ptr() as _), &mut len);
+            return Some(name);
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+unsafe fn write_report(path: &[u16], waveform: u8) -> bool {
+    use windows::core::PCWSTR;
+    use windows::Win32::Devices::HumanInterfaceDevice::HidD_SetOutputReport;
+    use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE};
+    use windows::Win32::Storage::FileSystem::*;
+    let Ok(h) = (unsafe { CreateFileW(PCWSTR(path.as_ptr()), (GENERIC_READ | GENERIC_WRITE).0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, Default::default(), None) }) else { return false };
+    let mut r = [1u8, 0, waveform, 0, 0];
+    let ok = unsafe { HidD_SetOutputReport(h, r.as_mut_ptr() as _, r.len() as u32) };
+    let _ = unsafe { CloseHandle(h) };
+    ok
+}
+
 /// Start listening on a background thread; `on_report` gets every raw HID report from the Dial.
 #[cfg(windows)]
 pub fn listen_raw(on_report: impl Fn(&[u8]) + Send + Sync + 'static) -> Result<(), String> {
@@ -124,5 +229,58 @@ mod tests {
         assert_eq!(super::decode(&[1, 0x02, 0xfe, 0xff, 0x0a, 0x0b, 0x0c, 0x0d, 0x3a], &mut p), vec![DialEvent::Rotate(-2)]);
         assert_eq!(super::decode(&[1, 0x03, 0x00, 0x00, 0x0a, 0x0b, 0x0c, 0x0d, 0x3a], &mut p), vec![DialEvent::Press]);
         assert_eq!(super::decode(&[1, 0x02, 0x00, 0x00, 0x0a, 0x0b, 0x0c, 0x0d, 0x3a], &mut p), vec![DialEvent::Release]);
+    }
+
+    use Gesture::*;
+    // feeds (time, event) and polls every 10 ms up to `end`; returns what came out, with times
+    fn run(evs: &[(f64, DialEvent)], end: f64, instant: bool) -> Vec<(f64, Gesture)> {
+        let mut g = Gestures::default(); let mut out = Vec::new(); let mut i = 0; let mut t = 0.0;
+        while t <= end + 1e-9 {
+            while i < evs.len() && evs[i].0 <= t + 1e-9 { for x in g.feed(evs[i].1, 1.0, evs[i].0, instant) { out.push((evs[i].0, x)); } i += 1; }
+            for x in g.poll(t) { out.push((t, x)); }
+            t += 0.01;
+        }
+        out
+    }
+    use DialEvent::{Press, Release, Rotate};
+    fn kinds(v: &[(f64, Gesture)]) -> Vec<Gesture> { v.iter().map(|x| x.1).collect() }
+
+    #[test]
+    fn click_waits_for_a_second_click() {
+        let v = run(&[(0.0, Press), (0.1, Release)], 1.0, false);
+        assert_eq!(kinds(&v), vec![Click]);
+        assert!((v[0].0 - 0.4).abs() < 0.02, "single click fires 0.3 s after release, at {}", v[0].0);
+    }
+    #[test]
+    fn click_is_instant_in_the_sheet() {
+        let v = run(&[(0.0, Press), (0.1, Release)], 1.0, true);
+        assert_eq!(v, vec![(0.1, Click)]);
+    }
+    #[test]
+    fn double_click() {
+        assert_eq!(kinds(&run(&[(0.0, Press), (0.1, Release), (0.25, Press), (0.33, Release)], 1.5, false)), vec![Double]);
+        // too slow a second click: two single clicks
+        assert_eq!(kinds(&run(&[(0.0, Press), (0.1, Release), (0.6, Press), (0.7, Release)], 1.5, false)), vec![Click, Click]);
+    }
+    #[test]
+    fn long_press_fires_while_held_and_ignores_turning_after() {
+        let v = run(&[(0.0, Press), (0.9, Rotate(20)), (1.2, Release)], 2.0, false);
+        assert_eq!(kinds(&v), vec![Long]);
+        assert!((v[0].0 - 0.6).abs() < 0.02);
+    }
+    #[test]
+    fn turning_while_held_is_press_turn_not_click_or_long() {
+        let v = run(&[(0.0, Press), (0.05, Rotate(3)), (0.1, Rotate(3)), (0.2, Rotate(10)), (1.0, Release)], 2.0, false);
+        assert_eq!(kinds(&v), vec![PressTurn(6.0), PressTurn(10.0)]);
+        // a slow turn under the threshold during a long press still gives the long press
+        assert_eq!(kinds(&run(&[(0.0, Press), (0.2, Rotate(2)), (0.4, Rotate(2)), (0.9, Release)], 2.0, false)), vec![Long]);
+    }
+    #[test]
+    fn turn_and_slow_release() {
+        assert_eq!(kinds(&run(&[(0.0, Rotate(4)), (0.1, Rotate(-2))], 0.5, false)), vec![Turn(4.0), Turn(-2.0)]);
+        // a press released between click and long time does nothing
+        assert!(run(&[(0.0, Press), (0.55, Release)], 1.5, false).is_empty());
+        // a click then a turn: the click fires at once, before the turn
+        assert_eq!(kinds(&run(&[(0.0, Press), (0.1, Release), (0.2, Rotate(3))], 1.0, false)), vec![Click, Turn(3.0)]);
     }
 }
