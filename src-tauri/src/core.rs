@@ -338,7 +338,7 @@ impl AppCore {
     /// Every gesture also goes to the face, which opens the sheet on a long press and runs the sheet while it holds the
     /// Dial (`dial_capture`); there clicks are not held back for a double click.
     #[cfg(windows)]
-    pub fn start_dial(self: &Arc<Self>) {
+    pub fn start_dial(self: &Arc<Self>, hwnd: Option<isize>) {
         use crate::dial::{haptic, Gesture, Gestures, FIRM, TICK};
         const STEP: f64 = 0.02;
         let t0 = std::time::Instant::now();
@@ -375,14 +375,22 @@ impl AppCore {
         { let act = act.clone(); let st = st.clone();
           std::thread::spawn(move || loop { std::thread::sleep(std::time::Duration::from_millis(10));
             let gs = st.lock().unwrap().0.poll(t0.elapsed().as_secs_f64()); act(gs); }); }
-        let core = self.clone();
-        let r = crate::dial::listen(move |e| {
-            let deg = 360.0 / core.store.lock().unwrap().f64("system.dial_counts_per_turn").max(1.0);
+        // Station's window owns the Dial (degrees); raw input only if Windows refuses that (counts, and only in front)
+        let feed = { let core = self.clone(); move |e, owned: bool| {
+            let deg = if owned { 1.0 } else { 360.0 / core.store.lock().unwrap().f64("system.dial_counts_per_turn").max(1.0) };
             let instant = core.dial_captured.load(Ordering::Relaxed);
             let gs = st.lock().unwrap().0.feed(e, deg, t0.elapsed().as_secs_f64(), instant);
             act(gs);
-        });
-        if let Err(e) = r { eprintln!("Surface Dial not available: {e}"); }
+        } };
+        let feed = Arc::new(feed);
+        let f = feed.clone();
+        match hwnd.map(|h| crate::dial::own_window(h, move |e| f(e, true))) {
+            Some(Ok(())) => log::info!("dial: owned by Station's window (Windows' wheel menu and tools hidden while Station is in front)"),
+            r => {
+                if let Some(Err(e)) = r { log::warn!("dial: could not own it for the window ({e}); raw input instead"); }
+                if let Err(e) = crate::dial::listen(move |e| feed(e, false)) { log::warn!("Surface Dial not available: {e}"); }
+            }
+        }
     }
 
     pub fn command(&self, c: &Value) -> Result<Value, String> {

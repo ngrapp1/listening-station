@@ -150,6 +150,44 @@ pub fn listen(on_event: impl Fn(DialEvent) + Send + Sync + 'static) -> Result<()
     listen_raw(move |r| { let ev = decode(r, &mut pressed.lock().unwrap()); for e in ev { on_event(e); } })
 }
 
+/// Take the Dial for Station's window through Windows' RadialController (27 Nov, 0.3.10). Measured with 0.3.9:
+/// Windows now sends the Dial's raw reports only to the window in front, its wheel menu took the long press, its
+/// Volume tool also turned the volume, and it had set the Dial to about 67 counts a turn (Station assumed 3,600). Owning
+/// the Dial for the window hides Windows' menu and default tools while Station is in front, and reports turns in
+/// degrees (1° resolution, sent as `Rotate(1)` per degree, so `deg` is 1). Must run on the window's own thread (Tauri's
+/// setup); the controller lives for the life of the process. Windows' own haptics are off: Station ticks itself.
+#[cfg(windows)]
+pub fn own_window(hwnd: isize, on_event: impl Fn(DialEvent) + Send + Sync + 'static) -> Result<(), String> {
+    use windows::Foundation::TypedEventHandler;
+    use windows_collections::IIterable;
+    use windows::UI::Input::*;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::Input::Radial::{IRadialControllerConfigurationInterop, IRadialControllerInterop};
+    let e = |e: windows::core::Error| format!("dial: {e}");
+    let h = HWND(hwnd as _);
+    let ci = windows::core::factory::<RadialController, IRadialControllerInterop>().map_err(e)?;
+    let rc: RadialController = unsafe { ci.CreateForWindow(h) }.map_err(e)?;
+    rc.SetRotationResolutionInDegrees(1.0).map_err(e)?;
+    rc.SetUseAutomaticHapticFeedback(false).map_err(e)?;
+    let item = RadialControllerMenuItem::CreateFromKnownIcon(&"Listening Station".into(), RadialControllerMenuKnownIcon::NextPreviousTrack).map_err(e)?;
+    rc.Menu().map_err(e)?.Items().map_err(e)?.Append(&item).map_err(e)?;
+    let fi = windows::core::factory::<RadialControllerConfiguration, IRadialControllerConfigurationInterop>().map_err(e)?;
+    let cfg: RadialControllerConfiguration = unsafe { fi.GetForWindow(h) }.map_err(e)?;
+    cfg.SetDefaultMenuItems(&IIterable::<RadialControllerSystemMenuItemKind>::from(Vec::new())).map_err(e)?;
+    cfg.SetActiveControllerWhenMenuIsSuppressed(&rc).map_err(e)?;
+    cfg.SetIsMenuSuppressed(true).map_err(e)?;
+    let f = std::sync::Arc::new(on_event);
+    let g = f.clone();
+    rc.ButtonPressed(&TypedEventHandler::new(move |_, _| { g(DialEvent::Press); Ok(()) })).map_err(e)?;
+    let g = f.clone();
+    rc.ButtonReleased(&TypedEventHandler::new(move |_, _| { g(DialEvent::Release); Ok(()) })).map_err(e)?;
+    let g = f.clone();
+    rc.RotationChanged(&TypedEventHandler::new(move |_, a: windows::core::Ref<RadialControllerRotationChangedEventArgs>| {
+        if let Some(a) = a.as_ref() { let d = a.RotationDeltaInDegrees()?.round() as i32; if d != 0 { g(DialEvent::Rotate(d)); } } Ok(()) })).map_err(e)?;
+    std::mem::forget((rc, cfg, item));
+    Ok(())
+}
+
 /// The Dial's own declared input values (usage, logical and physical range, units), read from its HID descriptor.
 #[cfg(windows)]
 pub fn describe() -> Vec<String> {

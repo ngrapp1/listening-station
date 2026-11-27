@@ -48,6 +48,21 @@ so inside the sheet clicks stay instant.
   - the Label information, Full screen and Screenshot entries;
   - checking whether Windows' own wheel menu doubles the volume.
 
+## 0.3.9 on the real Dial, and 0.3.10 (27 Nov)
+
+- **What failed:** a long press opened Windows' wheel menu, not Station's settings. Turning changed the volume, but that was Windows' own Volume tool. Its ticks were Windows', too.
+- **Measured:**
+  - over 2 minutes and then 45 s of use, Station's socket carried no Dial event;
+  - a stand-alone raw reader got nothing with this chat in front;
+  - with Station in front it got the reports, but one full turn read 67 counts (Station assumed 3,600).
+- **Cause:** Windows now sends the Dial's raw reports only to the window in front. Its wheel had also set the Dial's resolution.
+- **0.3.10:** Station's window takes the Dial through Windows' RadialController API:
+  - Windows' menu is hidden and its default tools are removed while Station is in front;
+  - turns arrive in degrees (1° resolution);
+  - Windows' own haptics are off, so Station ticks itself.
+  Raw input is kept only as a fallback if Windows refuses. Station logs which path it took.
+- **Known limit:** the Dial works for Station only while Station is the window in front. That's the armchair case; with another window in front, Windows' wheel takes it again.
+
 ## Steps
 
 1. Haptics and Windows spike: can Station make the Dial tick, and does the Windows wheel menu interfere? (small)

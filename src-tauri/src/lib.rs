@@ -206,10 +206,11 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             log::info!("data folder: {}", dir.display());
             let core = AppCore::new(&dir, source_from_env());
-            #[cfg(windows)]
-            core.start_dial();
             crate::lights::start(&dir, core.bus.clone());
             let win = app.get_webview_window("main").expect("main window");
+            // the Dial is taken for this window here, on its own thread (dial.rs own_window)
+            #[cfg(windows)]
+            core.start_dial(win.hwnd().ok().map(|h| h.0 as isize));
             let (monitor, hide_cursor, autostart, player) = {
                 let st = core.store.lock().unwrap();
                 let player = st.get("system.player").and_then(|v| v.as_str()).unwrap_or("instrument").to_string();

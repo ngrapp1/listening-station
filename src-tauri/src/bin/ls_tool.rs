@@ -83,7 +83,7 @@ fn main() {
             std::fs::create_dir_all(&dir).unwrap();
             let core = AppCore::new(&dir, source_from_env());
             #[cfg(windows)]
-            core.start_dial();
+            core.start_dial(None);
             listening_station_lib::lights::start(&dir, core.bus.clone());
             core.set_screenshot(Box::new(|path, meta| listening_station_lib::refframe::capture_rect(path, None, meta)));
             let rt = tokio::runtime::Runtime::new().unwrap();
