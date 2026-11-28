@@ -3,7 +3,7 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf, lab; uniform vec3 emph;
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   // is this disc pixel on a groove drawn in the given geometry (inner groove mode, song length, turn time, phase)?
@@ -51,7 +51,14 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
       vec2 c = floor(vec2(sin(ak), cos(ak)) * Rs / P) * P; vec2 q = d0 - c; if (q.x >= 0.0 && q.y >= 0.0 && q.x < P && q.y < P) col = inkB(); }
     if (r > R * 0.93 && r < R) { if (vb > 0.6) col = inkA(); else if (vb > 0.1 && black < 0.5) col = inkA() * 0.075; }
     float al = atan(d.x, d.y), hl = hash(ivec2(int(r), int(floor(al * r))));   // the foil's grain by place on the label (ring, arc length)
-    if (r < R * 0.38 && r > R * 0.03) { if (foil < 0.5) col = v > 0.6 ? gnd : paper(); else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : paper(); }
+    // the paper label (board label-1, owner 28 Nov): flat tones that turn with the record. 1 a darker centre inside the
+    // names, 2 a lighter centre, 3 the darker centre edged with a fine printed rule, 4 two tones split across the label,
+    // 5 a centre in the cover's main colour
+    if (r < R * 0.38 && r > R * 0.03) { vec3 pp = paper(); float rc = R * 0.38 * 0.66; bool inC = r < rc;
+      if (lab > 0.5) { if (lab < 1.5) { if (inC) pp *= 0.62; } else if (lab < 2.5) { if (inC) pp = mix(pp, inkA(), 0.28); }
+        else if (lab < 3.5) { if (inC) pp *= 0.62; if (abs(r - rc) < max(1.0, floor(R / 500.0))) pp = mix(paper(), inkA(), 0.45); }
+        else if (lab < 4.5) { if (d.y < 0.0) pp *= 0.68; } else { if (inC) pp = inkB() * 0.5; } }
+      if (foil < 0.5) col = v > 0.6 ? gnd : pp; else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : pp; }
     if (covM > 0.5 && covD > 0.5 && r < R * 0.38 && r > R * 0.03) {
       // The cover as the label (Label: cover; boards docs/cover-1 to 4, kept 27 Nov: "irregular dots on the disc"). One dot
       // in each 2 x 2 cell of the disc, at its own fixed spot in the cell (from the cell's hash), in the cover's full
@@ -194,11 +201,11 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
   if (lathe) COVM = o.cover ? 1 : 0;
-  return Object.assign(u, { ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  return Object.assign(u, { lab: lathe ? o.lab || 0 : 0, ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
 // colour and label options (boards colour-1 and cover-5, all kept 28 Nov); a board can still set them in the URL
 const CQ = new URLSearchParams(location.search), cq = (k, d) => CQ.has(k) ? +CQ.get(k) : d;
-const LATHE_OPTS = [["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
+const LATHE_OPTS = [["lab", "Paper label: plain 0, darker centre 1, lighter centre 2, centre and rule 3, two tones 4, colour centre 5", 0, 5, 1, cq("lab", 0)], ["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
 const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
 const spinStatus = function () { return this.hz ? this.hz + " Hz display" + (this.N ? " · " + this.N + " strobe dots" : "") : ""; };
 DEMOS.length = 0; DEMOS.push(
@@ -227,12 +234,22 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 
 // Label information (owner, 26 Nov: "almost too much movement and information to process passively"). Key I steps it:
 // title and artist only (start), nothing, everything as kept (times, tempo, key, chord), and back.
-let INFO = +(new URLSearchParams(location.search).get("info") ?? 1); const instMaskAll = instMask;
+let INFO = +(new URLSearchParams(location.search).get("info") ?? 1), self_fit = null; const instMaskAll = instMask;
 instMask = function (G, I, W, H, P) { if (INFO > 1) return instMaskAll(G, I, W, H, P); const cx = W / 2 / P, cy = H / 2 / P, R = Math.floor(H * 0.47) / P, cols = G.c;
   for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * Math.PI, big = k % 5 === 0; for (let q = 0; q < (big ? 6 : 3); q++) { const rr = R * 0.995 - q; G.a[Math.round(cy - Math.cos(a) * rr) * cols + Math.round(cx + Math.sin(a) * rr)] = 2; } }
   [["0", 0], ["15", 0.25], ["30", 0.5], ["45", 0.75]].forEach(([t, f]) => { const a = f * 2 * Math.PI, rr = R * 0.955, w = figW(t, 2); G.figs(t, Math.round(cx + Math.sin(a) * rr - w / 2), Math.round(cy - Math.cos(a) * rr - 7), 2, false); });
   if (!INFO) return;
-  const RL = R * 0.38, cap = Math.max(5, Math.round(RL * 0.09)); G.arc(michPat(I.title, cap, 1), cx, cy, RL * 0.8, 0, 1, false); G.arc(arcFit(I.artist, Math.max(4, cap - 2), RL * 0.8 * 2 * Math.PI / 3), cx, cy, RL * 0.8, Math.PI, 1, true);   // artist only (owner, 26 Nov); cut at 120° so it never reaches the key line
+  // Title on the top arc, artist on the bottom (owner, 26 Nov). Both keep their size unless they would meet; then both
+  // shrink together, one pixel of letter height at a time, to 4 and 3 pixels (owner, 28 Nov: "only permissible if the song
+  // title or artist name is overlapping"); only past that is the artist shortened, then the title.
+  const RL = R * 0.38, C = 2 * Math.PI * RL * 0.8, cap0 = Math.max(5, Math.round(RL * 0.09)), gap = cap0 * 2;
+  let cap = cap0, ca = Math.max(4, cap0 - 2), pt = michPat(I.title, cap, 1), pa = michPat(I.artist, ca, 1);
+  const fits = () => pt.w + pa.w + 2 * gap <= C;
+  if (!fits()) { cap = Math.max(4, Math.floor(cap0 * (C - 2 * gap) / (pt.w + pa.w))); ca = Math.max(3, cap - 2); pt = michPat(I.title, cap, 1); pa = michPat(I.artist, ca, 1);
+    while (!fits() && cap > 4) { cap--; ca = Math.max(3, cap - 2); pt = michPat(I.title, cap, 1); pa = michPat(I.artist, ca, 1); } }
+  if (!fits()) { if (pt.w > C * 0.6) pt = arcFit(I.title, cap, C * 0.6); pa = arcFit(I.artist, ca, Math.max(cap * 4, C - pt.w - 2 * gap)); }
+  self_fit = { cap, ca, title_w: pt.w, artist_w: pa.w, room: Math.round(C - 2 * gap) };
+  G.arc(pt, cx, cy, RL * 0.8, 0, 1, false); G.arc(pa, cx, cy, RL * 0.8, Math.PI, 1, true);
 };
 addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return; if (e.key.toLowerCase() === "i") { INFO = (INFO + 2) % 3; FONTREV++; latheChanged("info"); } });
 

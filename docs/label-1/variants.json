@@ -1,0 +1,90 @@
+[
+ {
+  "name": "Plain paper (as built)",
+  "lab": 0,
+  "what": "The paper label as it ships: one flat tone, the title on the top arc and the artist on the bottom, cut out to the ground.",
+  "try": [
+   "Keep it as the reference for the others."
+  ],
+  "spec": [
+   [
+    "Paper",
+    "the cover's third colour at 32 %"
+   ]
+  ]
+ },
+ {
+  "name": "Darker centre",
+  "lab": 1,
+  "what": "Inside the names, a centre circle in a darker shade of the paper, like the printed centre of a record label.",
+  "try": [
+   "Does the centre read as part of the label, or as a hole?"
+  ],
+  "spec": [
+   [
+    "Centre",
+    "inside 66 % of the label's radius, the paper at 62 %"
+   ]
+  ]
+ },
+ {
+  "name": "Lighter centre",
+  "lab": 2,
+  "what": "The same centre circle, lighter than the paper: the names sit on a darker ring around a pale centre.",
+  "try": [
+   "Compare against 2 in a dark room."
+  ],
+  "spec": [
+   [
+    "Centre",
+    "the paper mixed 28 % toward the light ink"
+   ]
+  ]
+ },
+ {
+  "name": "Centre and printed rule",
+  "lab": 3,
+  "what": "The darker centre edged with one fine printed rule, as labels often separate the names from the centre.",
+  "try": [
+   "Look at the rule as the record turns: it should stay a clean circle."
+  ],
+  "spec": [
+   [
+    "Centre",
+    "as 2"
+   ],
+   [
+    "Rule",
+    "2 pixels at 4K, the paper mixed 45 % toward the light ink"
+   ]
+  ]
+ },
+ {
+  "name": "Two tones",
+  "lab": 4,
+  "what": "The label split across its middle into two tones of the paper, turning with the record.",
+  "try": [
+   "Does the turning split feel calm or busy at your turn time?"
+  ],
+  "spec": [
+   [
+    "Halves",
+    "the paper, and the paper at 68 %"
+   ]
+  ]
+ },
+ {
+  "name": "Colour centre",
+  "lab": 5,
+  "what": "The centre circle in the cover's main colour, half strength: the one place on the paper label the song's colour shows.",
+  "try": [
+   "Watch how it changes song to song."
+  ],
+  "spec": [
+   [
+    "Centre",
+    "the cover's main colour at 50 %"
+   ]
+  ]
+ }
+]
