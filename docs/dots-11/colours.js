@@ -16,7 +16,8 @@
     const P = paletteOf0(src), m = mode(); if (!m) return P;
     const [h, s] = hsv(P.k1), S = Math.max(0.35, s);
     let k1, k2, k3, kl, kd;
-    if (m === 2) { kd = rgbOf(h, S, 0.42); k1 = rgbOf(h, S * 0.35, 0.96); k2 = rgbOf(h, S * 0.6, 0.78); k3 = rgbOf(h, S, 0.2); kl = rgbOf(h, S * 0.1, 0.98); }
+    // every ink lighter than the ground (the Field look, focus audit 28 Nov: a dark shade made the groove vanish into the ground)
+    if (m === 2) { kd = rgbOf(h, S, 0.42); k1 = rgbOf(h, S * 0.35, 0.96); k2 = rgbOf(h, S * 0.6, 0.82); k3 = rgbOf(h, S * 0.75, 0.68); kl = rgbOf(h, S * 0.1, 0.98); }
     else if (m === 3) { kd = rgbOf(h, S * 0.75, 0.2); k1 = rgbOf(h, S * 0.45, 0.92); k2 = rgbOf(h, S * 0.7, 0.66); k3 = rgbOf(h, S * 0.9, 0.42); kl = rgbOf(h, S * 0.12, 0.96); }
     else { k1 = rgbOf(h, S, 0.9); k2 = rgbOf(h, S * 0.55, 0.96); k3 = rgbOf(h, S, 0.62); kl = rgbOf(h, S * 0.16, 0.96); kd = rgbOf(h, S * 0.6, 0.07); }
     return { k1, k2, k3, kl, kd, q: [k1, k2, k3, kl].sort((a, b) => lumOf(a) - lumOf(b)) };
