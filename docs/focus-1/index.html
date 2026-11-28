@@ -1,0 +1,183 @@
+<title>Focus Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=Doto:wght@700;800&display=swap">
+<style>
+/* Layout: one reading column; the audit first, then the proposal, the looks as a strip of stills, then the decisions. */
+:root {
+  --bg: #0d0e10; --panel: #15171a; --line: #2a2d32; --fg: #e9e6de; --muted: #9a978f; --accent: #e8a35a; --keep: #8fcf9a; --warn: #e07b6a;
+  --display: "Michroma", "Arial Narrow", sans-serif; --body: "Inter", system-ui, sans-serif; --dots: "Doto", ui-monospace, monospace;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: 0.06em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(22px, 4vw, 32px); }
+h2 { font-size: 16px; color: var(--accent); text-transform: uppercase; }
+h3 { font-size: 15px; margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 16px; }
+section { display: grid; gap: 16px; }
+.nums { display: flex; flex-wrap: wrap; gap: 12px; }
+.num { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 2px; }
+.num b { font-family: var(--dots); font-weight: 800; font-size: 34px; line-height: 1.1; color: var(--fg); font-variant-numeric: tabular-nums; }
+.num span { color: var(--muted); font-size: 13px; }
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.tier { background: var(--panel); border-radius: 6px; padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.tier ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.tier .count { font-family: var(--dots); font-weight: 800; color: var(--accent); }
+.flag { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; display: grid; gap: 4px; }
+.flag strong { color: var(--fg); }
+.view { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; display: grid; gap: 10px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.look { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.look img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+.look p { font-size: 13px; color: var(--muted); }
+.look .warn { color: var(--warn); }
+.dial { background: #000; border-radius: 8px; padding: 22px; display: grid; gap: 6px; font-family: var(--dots); font-weight: 800; letter-spacing: 0.08em; max-width: 420px; }
+.dial .row { display: flex; justify-content: space-between; gap: 12px; color: #6f6c66; }
+.dial .row.on { color: var(--fg); }
+.dial .row i { font-style: normal; color: var(--accent); }
+.dial small { font-family: var(--body); font-weight: 400; letter-spacing: 0; color: #6f6c66; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tablewrap { overflow-x: auto; }
+th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+.decision { background: var(--panel); border-radius: 6px; padding: 18px; display: grid; gap: 12px; }
+.decision .q { font-weight: 600; }
+.opts { display: grid; gap: 8px; }
+.opts label { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.opts label:has(input:checked) { border-color: var(--accent); }
+.opts input { margin-top: 4px; accent-color: var(--accent); }
+.opts .rec { color: var(--accent); font-size: 12px; margin-left: 6px; }
+.opts small { display: block; color: var(--muted); }
+textarea { width: 100%; box-sizing: border-box; min-height: 56px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 8px; font: inherit; }
+.status { font-size: 12px; color: var(--muted); }
+button { font: inherit; background: var(--accent); color: #111; border: 0; border-radius: 5px; padding: 8px 14px; cursor: pointer; justify-self: start; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:12px">
+    <h1>Focus audit</h1>
+    <p class="lede">You said we are stacking things and losing the focus the app had gained. I agree, and I think I know where it went. Nothing below has been changed in Station yet: this page lays out what has piled up, where the focus actually came from, and a way to keep every option you kept without letting them crowd the experience. The decisions at the end are yours.</p>
+  </header>
+
+  <section>
+    <h2>What has piled up</h2>
+    <div class="nums">
+      <div class="num"><b>34</b><span>settings on the Dial today (18 for the record, 16 for Station)</span></div>
+      <div class="num"><b>27,648</b><span>different looks the record's settings can combine into</span></div>
+      <div class="num"><b>1</b><span>of those looks is checked by the beta tests (the default)</span></div>
+      <div class="num"><b>4</b><span>places that change the ground: Ground, Colours, Atmosphere, Cover colours</span></div>
+    </div>
+    <div class="tiers">
+      <div class="tier"><h3>While listening <span class="count">6</span></h3><p class="lede" style="font-size:14px">What you might change from the chair on an ordinary evening.</p>
+        <ul><li>Colours</li><li>Atmosphere</li><li>Score colour</li><li>Label art (paper or cover)</li><li>Label (none, names, all)</li><li>Ground (grey or black)</li></ul></div>
+      <div class="tier"><h3>Once, when setting up <span class="count">16</span></h3><p class="lede" style="font-size:14px">Decided once for the room and the hardware, then forgotten.</p>
+        <ul><li>Screen, cursor, start with Windows, phone remote</li><li>Player crossfade</li><li>Dim with the room, how it reads, how often, how dark</li><li>Dial: click, volume per turn, double click, long press, step, ticks</li><li>New evening after</li></ul></div>
+      <div class="tier"><h3>The instrument's own tuning <span class="count">12</span></h3><p class="lede" style="font-size:14px">How the record is made. Good to have; rarely touched once right.</p>
+        <ul><li>Seconds a turn, turn with the tempo, start and stop</li><li>Score busyness, print size, inner ring, ring width</li><li>Finish, score finish</li><li>Cover colours on or off</li><li>Label brightness, label colour</li></ul></div>
+    </div>
+    <div class="flag"><strong>Overlaps that already confuse.</strong><p>The ground is set in four places, so "Ground: black" can be undone by "Colours: colour ground". "Cover colours" and "Colours" both choose the palette. "Finish" and "Score finish" both finish the record. The label has four separate settings.</p></div>
+    <div class="flag"><strong>Combinations nobody designed.</strong><p>Each option was judged alone on a board. Together they make states no one chose. On the colour ground with the gradient and a one-colour label, the groove nearly disappears into the ground (see Field below). We only find these by accident.</p></div>
+  </section>
+
+  <section>
+    <h2>Where the focus came from</h2>
+    <div class="view">
+      <p>The focus never came from having few features. It came from the screen showing <strong>one decided picture</strong> at a time: one instrument, its colours taken from the song, one knob in your hand. Every option we add is a small decision moved from us, at the design stage, to you, in the evening. A flat list of 34 settings asks you to be the art director every night. That is the drift you are feeling.</p>
+      <p>Your rule from 17 November still holds: answer criticism by design, never by cutting. So I am not proposing to delete what you kept. I am proposing to stop presenting the options as independent knobs, and to compose them into a few complete looks that we design, test and stand behind, with the knobs still there for when you want them.</p>
+      <p>One more push: we have been taking a new visual round every few hours since the beta passed. Your steering decision on 26 November was to hold the line once the Instrument shipped. I think the next work should be structure (looks, setup wizard, updates), not more options.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The proposal: looks, tuning, setup</h2>
+    <p>Three levels, each in the place where it belongs.</p>
+    <div class="tiers">
+      <div class="tier"><h3>On the Dial while listening</h3><p class="lede" style="font-size:14px">Three settings. A long press opens them; turning picks.</p>
+        <div class="dial"><div class="row on"><span>LOOK</span><i>ROOM</i></div><div class="row"><span>LABEL</span><span>COVER</span></div><div class="row"><span>DIM WITH THE ROOM</span><span>ON</span></div><small>Each look is a complete, tested set of every colour, ground, label and finish setting.</small></div></div>
+      <div class="tier"><h3>Tune this look</h3><p class="lede" style="font-size:14px">Every option you kept, still there, grouped by part (colour, ground, label, record, motion). Changing one makes "Room (tuned)", which you can keep as your own look. On the phone panel, and on the Dial one level down.</p></div>
+      <div class="tier"><h3>Setup, once</h3><p class="lede" style="font-size:14px">The 16 room and hardware settings move into the setup wizard you asked for (camera, screen, crossfade, Dial, lamps, start with Windows), and stay editable on the phone panel. They leave the evening Dial.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Four candidate looks</h2>
+    <p>Each is built only from options you kept, on the same song (Nick Drake, Pink Moon) at the same moment. Real frames from the reader, not mock-ups.</p>
+    <div class="looks">
+      <div class="look"><img src="img/cover.jpg" alt="Cover look: dark grey ground, the album cover in full colour as dots on the label, groove in the cover's colours"><h3>Cover</h3><p>Colours as the cover, grey ground, the album cover on the label in full colour, score in the lightest colour. The song's own artwork leads.</p></div>
+      <div class="look"><img src="img/night.jpg" alt="Night look: true black ground, one blue hue, plain label with the names"><h3>Night</h3><p>True black, one hue, a plain label with the names, score in the main colour. The quietest: for a dark room late in the evening.</p></div>
+      <div class="look"><img src="img/room.jpg" alt="Room look: subtle colour ground with a soft gradient outside a flat record, label in one colour"><h3>Room</h3><p>Subtle colour ground, the gradient around a flat record, the cover in one colour on the label, score in the main colour. Atmosphere without a lit field.</p></div>
+      <div class="look"><img src="img/field.jpg" alt="Field look: full colour ground with gradient; the groove nearly disappears"><h3>Field</h3><p>Colour ground with the gradient, the cover in one colour at 80 %. The boldest. <span class="warn">The groove nearly disappears here: it needs its own contrast before it could ship.</span></p></div>
+    </div>
+    <div class="tablewrap"><table>
+      <tr><th>Setting</th><th>Cover</th><th>Night</th><th>Room</th><th>Field</th></tr>
+      <tr><td>Colours</td><td>as the cover</td><td>one hue</td><td>subtle ground</td><td>colour ground</td></tr>
+      <tr><td>Ground</td><td>grey</td><td>black</td><td>(colour)</td><td>(colour)</td></tr>
+      <tr><td>Atmosphere</td><td>off</td><td>off</td><td>gradient</td><td>gradient</td></tr>
+      <tr><td>Score colour</td><td>lightest</td><td>main</td><td>main</td><td>lightest</td></tr>
+      <tr><td>Label</td><td>cover, full colour</td><td>paper, names</td><td>cover, one colour</td><td>cover, one colour, 80 %</td></tr>
+    </table></div>
+  </section>
+
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <p class="status" id="dbstatus">Connecting…</p>
+
+    <div class="decision" data-id="structure"><div class="q">1. How should Station present its options?</div><div class="opts">
+      <label><input type="radio" name="structure" value="looks"><span>Looks on the Dial, every option under "Tune this look", setup in the wizard<span class="rec">recommended</span><small>Three settings in the evening. Nothing you kept is lost.</small></span></label>
+      <label><input type="radio" name="structure" value="tiers"><span>Keep the knobs, but group them: Listening, Tuning, Setup<small>No looks; the list is sorted into three levels.</small></span></label>
+      <label><input type="radio" name="structure" value="merge"><span>Keep the flat list, only merge the overlaps<small>Smallest change; the 30-odd settings stay together.</small></span></label>
+      <label><input type="radio" name="structure" value="none"><span>Keep it as it is<small>The concern is noted, no structural change.</small></span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on decision 1"></textarea></div>
+
+    <div class="decision" data-id="looks" data-multi="1"><div class="q">2. Which looks should ship? (pick any)</div><div class="opts">
+      <label><input type="checkbox" value="cover"><span>Cover</span></label>
+      <label><input type="checkbox" value="night"><span>Night</span></label>
+      <label><input type="checkbox" value="room"><span>Room</span></label>
+      <label><input type="checkbox" value="field"><span>Field (after the groove contrast is fixed)</span></label>
+      <label><input type="checkbox" value="own"><span>Your own: save a tuned look under a name</span></label>
+    </div><textarea placeholder="A look you would add, or change" aria-label="Note on decision 2"></textarea></div>
+
+    <div class="decision" data-id="merge"><div class="q">3. Merge the overlapping settings?</div><div class="opts">
+      <label><input type="radio" name="merge" value="yes"><span>Yes<span class="rec">recommended</span><small>One Ground (black, grey, subtle colour, colour) plus Atmosphere; "Cover colours" becomes a Colours choice ("fixed inks"); one Finish; the label's four settings in one group.</small></span></label>
+      <label><input type="radio" name="merge" value="no"><span>No, keep them separate</span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on decision 3"></textarea></div>
+
+    <div class="decision" data-id="rule"><div class="q">4. A rule for new options from now on?</div><div class="opts">
+      <label><input type="radio" name="rule" value="inlook"><span>A new option arrives inside a look, tested in every look<span class="rec">recommended</span><small>It must earn a place in a designed whole, and the tests cover all shipped looks, not only the default.</small></span></label>
+      <label><input type="radio" name="rule" value="oneinout"><span>One in, one out<small>The Dial's evening list never grows.</small></span></label>
+      <label><input type="radio" name="rule" value="none"><span>No rule; I judge by eye</span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on decision 4"></textarea></div>
+
+    <div class="decision" data-id="next"><div class="q">5. What comes next?</div><div class="opts">
+      <label><input type="radio" name="next" value="structure"><span>Hold new visual rounds; build the looks, the setup wizard and updates, then an armchair verdict<span class="rec">recommended</span></span></label>
+      <label><input type="radio" name="next" value="visual"><span>Keep going with visual rounds alongside</span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on decision 5"></textarea></div>
+  </section>
+</div>
+
+<script>
+// Each decision is saved to the page's shared data (decisions/<id>), where Claude reads it back.
+(async () => {
+  const status = document.getElementById("dbstatus");
+  const boxes = [...document.querySelectorAll(".decision")];
+  let db = null;
+  const timer = setTimeout(() => { if (!db) status.textContent = "Choices cannot be saved here: tell Claude in chat."; }, 10000);
+  try { db = window.claude && await window.claude.use("db"); } catch (e) { db = null; }
+  clearTimeout(timer);
+  if (!db) { status.textContent = "Choices cannot be saved here: tell Claude in chat."; return; }
+  status.textContent = "Your choices save as you make them.";
+  for (const b of boxes) {
+    const doc = db.doc("decisions/" + b.dataset.id), note = b.querySelector("textarea"), inputs = [...b.querySelectorAll("input")];
+    const read = () => b.dataset.multi ? inputs.filter(i => i.checked).map(i => i.value) : (inputs.find(i => i.checked) || {}).value || "";
+    const say = document.createElement("span"); say.className = "status"; b.append(say);
+    const save = async () => { say.textContent = "Saving…"; try { await doc.set({ choice: read(), note: note.value, at: new Date().toISOString() }); say.textContent = "Saved"; } catch (e) { say.textContent = "Could not save: tell Claude in chat"; } };
+    inputs.forEach(i => i.addEventListener("change", save));
+    let t = 0; note.addEventListener("input", () => { clearTimeout(t); t = setTimeout(save, 800); });
+    try { const d = await doc.get(); if (d.exists) { const v = d.data().choice; inputs.forEach(i => { i.checked = Array.isArray(v) ? v.includes(i.value) : i.value === v; }); note.value = d.data().note || ""; say.textContent = "Saved earlier"; } } catch (e) {}
+  }
+})();
+</script>
