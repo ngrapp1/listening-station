@@ -10,7 +10,7 @@ if (new URLSearchParams(location.search).has("face")) {
   hideOv = true; loupeOn = false; stage.classList.add("fs");
   fit = function () {   // the board's fit(), with the window's own height instead of 16:9
     const dpr = devicePixelRatio || 1, r = stage.getBoundingClientRect(), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; demo.c && demo.resize && demo.resize(); }
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; demo.c && demo.resize && !demo.keep && demo.resize(); }
     canvas.style.width = W / dpr + "px"; canvas.style.height = H / dpr + "px";
   };
   fit();   // the board's ResizeObserver calls it from here on

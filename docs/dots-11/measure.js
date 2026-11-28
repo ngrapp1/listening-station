@@ -35,6 +35,27 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     window.__pin = undefined; return { frames: n, step_s: step, crop: [S, S], one_frame_flips: flips, pixels_that_flipped: px.reduce((x, v) => x + v, 0) }; };
   __goto(12); await wait(800); res.flicker_playing = await burst(120, 12, 1 / 120);
   __goto(20.6); await wait(1500); res.flicker_paused = await burst(120, 20.6, 0);
+  // ---- transitions (owner, 28 Nov: "every transition should be seamless") ----
+  // lit groove pixels in the crop's groove band, against the ground as drawn this frame
+  const lit = () => { const c = new Uint8Array(S * S * 4), xs = Math.max(0, Math.min(W - S, x0)); gl.readPixels(xs, y0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, c); let n = 0;
+    for (let k = 0; k < S * S; k++) { const px = xs + (k % S), py = y0 + Math.floor(k / S), r = Math.hypot(px + 0.5 - W / 2, py + 0.5 - H / 2); if (r < R * 0.41 || r > R * 0.69) continue;
+      const j = k * 4; if (Math.abs(c[j] - GR[0]) + Math.abs(c[j + 1] - GR[1]) + Math.abs(c[j + 2] - GR[2]) > 24) n++; } return n; };
+  const d0 = DEMOS[cur], TAU = 2 * Math.PI;
+  // song change at 35 s in the script: step through it 1/30 s a frame
+  { __goto(31); await wait(1200); const rows = []; let lastRot = null;
+    for (let i = 0; i < 210; i++) { window.__pin = Math.round((32 + i / 30) * 120); await raf(); await raf();
+      const rot = d0.rot, st = lastRot === null ? null : ((rot - lastRot) % TAU + TAU) % TAU; lastRot = rot; rows.push({ n: lit(), st }); }
+    window.__pin = undefined;
+    const pre = rows.slice(0, 80).reduce((a, r) => a + r.n, 0) / 80, steps = rows.filter(r => r.st !== null).map(r => r.st), med = [...steps].sort((a, b) => a - b)[steps.length >> 1];
+    let drop = 0; for (let i = 1; i < rows.length; i++) drop = Math.max(drop, (rows[i - 1].n - rows[i].n) / Math.max(1, pre));
+    res.song_change = { frames: rows.length, groove_px_before: Math.round(pre), max_drop_pct: +(drop * 100).toFixed(1), rot_step_deg: +(med * 180 / Math.PI).toFixed(3),
+      rot_step_dev_deg: +(Math.max(...steps.map(x => Math.abs(x - med))) * 180 / Math.PI).toFixed(3) }; }
+  // resize and the settings sheet: the groove must still be there afterwards
+  { __goto(30); await wait(800); window.__pin = 30 * 120; for (let i = 0; i < 4; i++) await raf();
+    const a = lit(); stage.style.inset = "8%"; for (let i = 0; i < 8; i++) await raf(); stage.style.inset = ""; for (let i = 0; i < 8; i++) await raf();
+    const b = lit(); if (typeof sheetOpen === "function") { sheetOpen(true); for (let i = 0; i < 8; i++) await raf(); sheetOpen(false); for (let i = 0; i < 8; i++) await raf(); }
+    const c = lit(); window.__pin = undefined;
+    res.keep = { groove_px: a, after_resize_pct: +(b / Math.max(1, a) * 100).toFixed(1), after_settings_pct: +(c / Math.max(1, a) * 100).toFixed(1) }; }
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();
   const all = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, all);

@@ -82,11 +82,20 @@ function fx(canvas, def) {
   let iw = 1, ih = 1, songKey = "", sw = 0, sh_ = 0, A, B, fA, fB, tick = 0, first = 1;
   if (def.img) { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); iw = im.width; ih = im.height; this_.reset(); }; im.src = def.img; }
   const specBuf = new Uint8Array(64 * 2 * 4), waveBuf = new Float32Array(2048), songBuf = new Uint8Array(2048 * 4);
+  // the old state, scaled about the centre into the new size (owner, 28 Nov: the groove reset on full screen, on resizing
+  // and on opening the settings); an explicit reset() still clears
+  let cp = null;
+  const copyProg = () => cp || (cp = (() => { const q = gl.createProgram(); gl.attachShader(q, vs); gl.attachShader(q, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; uniform highp sampler2D src; uniform vec2 s0, s1; out vec4 o;\nvoid main() { vec2 p = (gl_FragCoord.xy - s1 * 0.5) * (s0.y / s1.y) + s0 * 0.5; ivec2 q = ivec2(floor(p)); o = (q.x >= 0 && q.y >= 0 && q.x < int(s0.x) && q.y < int(s0.y)) ? texelFetch(src, q, 0) : vec4(0.0); }")); gl.linkProgram(q); return q; })());
   function alloc(c) {
+    const pA = A, pB = B, pfA = fA, pfB = fB, w0 = sw, h0 = sh_;
     sw = Math.ceil(canvas.width / c); sh_ = Math.ceil(canvas.height / c);
     const one = () => { const t = T(3, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, def.float ? gl.RGBA16F : gl.RGBA8, sw, sh_, 0, gl.RGBA, def.float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return [t, f]; };
     [A, fA] = one(); [B, fB] = one(); first = 1; tick = 0; this_.cw = canvas.width; this_.ch = canvas.height; this_.cell = c;
+    if (pA && w0 && h0) { const q = copyProg(); gl.useProgram(q); gl.bindFramebuffer(gl.FRAMEBUFFER, fA); gl.viewport(0, 0, sw, sh_);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pA); gl.uniform1i(gl.getUniformLocation(q, "src"), 3);
+      gl.uniform2f(gl.getUniformLocation(q, "s0"), w0, h0); gl.uniform2f(gl.getUniformLocation(q, "s1"), sw, sh_); gl.drawArrays(gl.TRIANGLES, 0, 3); first = 0; }
+    if (pA) { gl.deleteTexture(pA); gl.deleteTexture(pB); gl.deleteFramebuffer(pfA); gl.deleteFramebuffer(pfB); }
   }
   function set(p, s, o, extra) {
     gl.useProgram(p);

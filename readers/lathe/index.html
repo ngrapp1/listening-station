@@ -333,11 +333,20 @@ function fx(canvas, def) {
   let iw = 1, ih = 1, songKey = "", sw = 0, sh_ = 0, A, B, fA, fB, tick = 0, first = 1;
   if (def.img) { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); iw = im.width; ih = im.height; this_.reset(); }; im.src = def.img; }
   const specBuf = new Uint8Array(64 * 2 * 4), waveBuf = new Float32Array(2048), songBuf = new Uint8Array(2048 * 4);
+  // the old state, scaled about the centre into the new size (owner, 28 Nov: the groove reset on full screen, on resizing
+  // and on opening the settings); an explicit reset() still clears
+  let cp = null;
+  const copyProg = () => cp || (cp = (() => { const q = gl.createProgram(); gl.attachShader(q, vs); gl.attachShader(q, sh(gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; uniform highp sampler2D src; uniform vec2 s0, s1; out vec4 o;\nvoid main() { vec2 p = (gl_FragCoord.xy - s1 * 0.5) * (s0.y / s1.y) + s0 * 0.5; ivec2 q = ivec2(floor(p)); o = (q.x >= 0 && q.y >= 0 && q.x < int(s0.x) && q.y < int(s0.y)) ? texelFetch(src, q, 0) : vec4(0.0); }")); gl.linkProgram(q); return q; })());
   function alloc(c) {
+    const pA = A, pB = B, pfA = fA, pfB = fB, w0 = sw, h0 = sh_;
     sw = Math.ceil(canvas.width / c); sh_ = Math.ceil(canvas.height / c);
     const one = () => { const t = T(3, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, def.float ? gl.RGBA16F : gl.RGBA8, sw, sh_, 0, gl.RGBA, def.float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
       const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return [t, f]; };
     [A, fA] = one(); [B, fB] = one(); first = 1; tick = 0; this_.cw = canvas.width; this_.ch = canvas.height; this_.cell = c;
+    if (pA && w0 && h0) { const q = copyProg(); gl.useProgram(q); gl.bindFramebuffer(gl.FRAMEBUFFER, fA); gl.viewport(0, 0, sw, sh_);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pA); gl.uniform1i(gl.getUniformLocation(q, "src"), 3);
+      gl.uniform2f(gl.getUniformLocation(q, "s0"), w0, h0); gl.uniform2f(gl.getUniformLocation(q, "s1"), sw, sh_); gl.drawArrays(gl.TRIANGLES, 0, 3); first = 0; }
+    if (pA) { gl.deleteTexture(pA); gl.deleteTexture(pB); gl.deleteFramebuffer(pfA); gl.deleteFramebuffer(pfB); }
   }
   function set(p, s, o, extra) {
     gl.useProgram(p);
@@ -863,7 +872,7 @@ const EVENING_RINGS =   { name: "Evening rings", rule: "on or off, the cover's c
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oDur, oTpt, oPh, oMode, nf; uniform vec3 emph;
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
@@ -886,15 +895,20 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
         else { float hf = hash(ivec2(int(q / tp), int(floor(a * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6));
           col = hf < g1 * g1 * 1.1 ? sInk() : hf < g2 * g2 * 0.9 ? inkB() : sInk() * 0.12; } } float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
     float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns;
-    if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = a / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
-      if (st.a > 0.5 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+    if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
+      if (st.a > 0.5 && abs(st.a - gGen) < 0.2 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
           else { float hf = hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6)); col = hf < g1 * g1 * (0.4 + 0.6 * st.b) ? inkA() : hf < g2 * g2 * (0.4 + 0.6 * st.b) * 0.8 ? inkB() : gnd; } }   // facets chosen by place on the disc (lane, arc length), so they turn with it
       else if (t > time && t <= dur && off < 0.5 && hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))) < 0.12) col = inkA() * 0.14;   // the spiral still to come: dots chosen by place on the disc (lane, arc length), so they turn with it instead of reshuffling each frame
-      float rn = R0 - pitch * time / tpt; if (length(d0 - vec2(sin(nA), cos(nA)) * rn) < 2.5) col = RED; }   // the needle stays in the room, moving inward
+      float rn = nf >= 0.0 ? R0 - (R0 - R1) * nf : R0 - pitch * time / tpt; if (length(d0 - vec2(sin(nA), cos(nA)) * rn) < 2.5) col = RED; }   // the needle stays in the room, moving inward
     if (gmode > 0.5 && gmode < 1.5) {                                                      // the inner ring renewing each turn, as the score does
-      float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw, off = abs(r - Rm), ago = mod(mod(time, tpt) - a / 6.2831853 * tpt + tpt, tpt);
-      if (st.a > 0.5 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw, off = abs(r - Rm), ago = mod(mod(time, tpt) - mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853 * tpt + tpt, tpt);
+      if (st.a > 0.5 && abs(st.a - gGen) < 0.2 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
       if (length(d0 - vec2(sin(nA), cos(nA)) * Rm) < 2.5) col = RED; }
+    // the previous generation (the last song's groove), in its own geometry, dissolving into the ground
+    if (oA > 0.0 && st.a > 0.5 && abs(st.a - gGen) > 0.2 && col == gnd) { float faO = mod(a - oPh + 12.5663706, 6.2831853) / 6.2831853; bool on = false;
+      if (oMode < 0.5) { float tO = max(1.0, ceil(oDur / oTpt)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - faO, nO = floor(sO + 0.5); on = r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + st.b * pO * 0.24; }
+      else if (oMode < 1.5) { float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw; on = abs(r - Rm) < 1.0 + st.b * W * 0.5; }
+      if (on) col = mix(gnd, tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm)), oA); }
     if (strobeN > 0.5 && r > R * 0.905 && r < R * 0.925) {                                // strobe dots on the platter rim, one print pitch each
       float sp = 6.2831853 / strobeN, ad = atan(d.x, d.y), k = floor(ad / sp + 0.5), ak = k * sp + rot, Rs = R * 0.915;
       vec2 c = floor(vec2(sin(ak), cos(ak)) * Rs / P) * P; vec2 q = d0 - c; if (q.x >= 0.0 && q.y >= 0.0 && q.x < P && q.y < P) col = inkB(); }
@@ -927,7 +941,10 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
 // turn): the show draws the line from this pixel's exact position but reads the moment from the nearest disc pixel, up to
 // 0.7 px away through the rotation, so a thin write was missed and hit on alternate frames (measured: 3.1 % of groove
 // pixels flipped each frame while turning).
-const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, cut, H0,").replace(/60\.0/g, "tpt")
+const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, cut, gGen, gWipe, gPh, H0,")
+  .replace("fa = a / 6.2831853,", "fa = mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853,")
+  .replace("c.g = cen; c.b = lev; c.a = 1.0; }", "c.g = cen; c.b = lev; c.a = gGen; }")
+  .replace("    o = c; }", "    if (gWipe > 0.5 && c.a > 0.0 && abs(c.a - gGen) > 0.2) c.a = 0.0;\n    o = c; }").replace(/60\.0/g, "tpt")
   .replace("if (r > R * 0.72 && r < R * 0.9) { bool pass", "if (r > R * 0.72 - 1.0 && r < R * 0.95) { bool pass")
   .replace("float tr = (r - R * 0.72) / (R * 0.18) * 24.0; int k = int(floor(tr)); float f = fract(tr); c.r = f > 0.28 && f < 0.72 && notes[min(k, 23)] > 0.5 ? 1.0 : 0.0;",
            "float r0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - r0; c.r = q >= 0.0 && q < tp * 24.0 && notes[min(int(q / tp), 23)] > 0.5 ? 1.0 : 0.0;")
@@ -946,26 +963,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const H = self.c ? self.c.height : 1080, lathe = kind === "lathe";
   // Lathe: print pitch in device pixels (1 = one dot per screen pixel), and the punch threshold calibrated per song: it
   // drifts slowly (about 10 s to double) toward the set share of punched slots, so loud and quiet passages still differ.
-  if (lathe && self.gm !== undefined && self.gm !== o.groove && o.groove < 2 && self.g) self.resize(); if (lathe) self.gm = o.groove;
   // a track is its name (a browser stream grows its length every second)
-  // Song change (board song-1, owner 28 Nov: "the transition from one song to the next is every time very abrupt"). The
-  // change can hold the old record for a moment: it keeps being cut (a player's crossfade tail lands on the old record),
-  // and may coast to a stop and fade into the ground before the new record is placed, which then fades in and spins up.
-  // XQS: hold (s), fade (s, the end of the hold, the disc coasting), fadeIn (s), drop (new record spins up from stop).
-  const XQS = lathe ? xqs() : { on: 0 };
-  if (XQS.on) {
-    const now = performance.now() / 1000, X = self.X || (self.X = { name: s.name, last: s.time, at: 0, inAt: 0 });
-    // a song that played under a second (the start, a skip through) is not held
-    if (s.name !== X.name && !X.at) { if (X.last > 1) { X.at = now; X.from = X.name; X.base = X.last; } else X.name = s.name; }
-    let op = 1;
-    if (X.at) { const e = now - X.at;
-      if (e < XQS.hold) { const fo = XQS.fade > 0 ? Math.min(1, Math.max(0, (e - (XQS.hold - XQS.fade)) / XQS.fade)) : 0; op = 1 - fo;
-        s = Object.assign(Object.create(s), { name: X.from, time: X.base + e, playing: s.playing && fo === 0 }); }
-      else { X.at = 0; X.name = s.name; X.inAt = now; self.dropNext = XQS.drop; } }
-    else { X.name = s.name; X.last = s.time; }
-    if (X.inAt && XQS.fadeIn > 0) { const k = (now - X.inAt) / XQS.fadeIn; if (k < 1) op = Math.min(op, k * k * (3 - 2 * k)); else X.inAt = 0; }
-    if (self.op !== op) { self.op = op; canvas.style.opacity = op < 0.999 ? String(op) : ""; }
-  }
   if (lathe) { const key = s.name; if (self.song !== key) { self.song = key; self.thr = 0.1; self.bpmLock = 0; self.bpmSamples = []; }
     // Turn with the tempo (owner, 27 Nov): one turn every 4, 8 or 16 beats. The tempo is locked once steady (8 s into the
     // song) and held for the song, since a new speed re-maps the whole groove; until then the set seconds a turn apply.
@@ -989,8 +987,39 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     // the disc follows the cut position (tgt) with a soft spring; paused, it coasts to a stop over the start and stop time
     // (spinup, 0.8 s as the platter); on play it spins up and catches up with the needle. A new song or a jump of more
     // than a quarter turn (seek, tempo lock) sets it straight, as before.
-    const T = Math.max(0.1, o.spinup ?? 0.8), tgt = NEEDLE + TAU * (s.time / o.tpt), w0 = TAU / o.tpt;
-    if (self.thSong !== self.song || self.th === undefined || (s.playing && Math.abs(tgt - self.th) > TAU / 4)) { self.thSong = self.song; self.th = tgt; self.w = s.playing && !self.dropNext ? w0 : 0; self.dropFree = !!self.dropNext; self.dropNext = false; }
+    const T = Math.max(0.1, o.spinup ?? 0.8), w0 = TAU / o.tpt, nowS = now / 1000;
+    // Seamless changes (owner, 28 Nov: "every transition should be seamless"). A new song, a jump in the song, a new turn
+    // time or a new inner-groove mode starts a new generation of the groove. The disc keeps turning: the new groove is
+    // phased to where the disc is (gPh), so the needle stays on the cut and nothing jumps. The previous generation keeps its
+    // own geometry and dissolves into the ground over the colour crossfade (8 s, or the player's crossfade when longer;
+    // 2 s for the other changes), then is cleared. Generations alternate 0.6 and 1.0 in the groove's written channel. The
+    // needle glides back to the outer edge over 1.5 s.
+    if (self.gen === undefined) Object.assign(self, { gen: 1, ph: 0, oldA: 0, pending: false });
+    // a jump: the clock moved more than 1 s away from where real time says it should be (slow frames are not jumps)
+    const songKey = self.song, jump = self.lastT2 !== undefined && Math.abs(s.time - self.lastT2 - (s.playing ? nowS - self.lastNowS : 0)) > 1;
+    const change = self.th !== undefined && (self.genSong !== songKey || jump || self.genTpt !== o.tpt || self.genMode !== o.groove);
+    let wipe = 0;
+    // a change while the last one is still dissolving: clear that one this frame, make the change on the next
+    if (change && self.oldA > 0 && !self.pending) { wipe = 1; self.pending = true; }
+    else {
+      if (change) {
+        const tpO = self.genTpt || o.tpt, turnsO = Math.max(1, Math.ceil((self.genDur || 1) / tpO));
+        Object.assign(self, { oldDur: self.genDur || 1, oldTpt: tpO, oldPh: self.ph, oldMode: self.genMode ?? o.groove, oldAt: nowS, oldA: 1, pending: false,
+          oldD: self.genSong !== songKey ? Math.max(8, +((typeof STV !== "undefined" && STV["system.player_crossfade_s"]) || 0)) : 2,
+          nFrom: Math.min(1, (self.lastT2 || 0) / tpO / turnsO), nAt: nowS, gen: self.gen === 1 ? 0.6 : 1 });
+        self.ph = self.th - NEEDLE - TAU * (s.time / o.tpt);
+      }
+      Object.assign(self, { genSong: songKey, genTpt: o.tpt, genMode: o.groove, genDur: s.duration, lastT2: s.time, lastNowS: nowS });
+    }
+    if (self.oldAt !== undefined && !self.pending) { const k = Math.min(1, (nowS - self.oldAt) / self.oldD); self.oldA = 1 - k * k * (3 - 2 * k);
+      if (k >= 1) { wipe = 1; self.oldAt = undefined; self.oldA = 0; } }
+    let nf = -1;
+    if (self.nAt !== undefined) { const k = Math.min(1, (nowS - self.nAt) / 1.5), turnsN = Math.max(1, Math.ceil((s.duration || 1) / o.tpt)), to = Math.min(1, s.time / o.tpt / turnsN);
+      nf = self.nFrom + (to - self.nFrom) * k * k * (3 - 2 * k); if (k >= 1) { self.nAt = undefined; nf = -1; } }
+    const tgt = NEEDLE + self.ph + TAU * (s.time / o.tpt);
+    if (self.th === undefined) { self.th = tgt; self.w = s.playing ? w0 : 0; }
+    Object.assign(u, { gGen: self.gen, gWipe: wipe, gPh: ((self.ph % TAU) + TAU) % TAU, oA: self.oldA || 0, oDur: self.oldDur || 1, oTpt: self.oldTpt || o.tpt,
+      oPh: (((self.oldPh || 0) % TAU) + TAU) % TAU, oMode: self.oldMode ?? 0, nf });
     // in normal play the disc is locked to the cut; the spring runs only after a pause or a dropped record, until it locks
     if (!s.playing || self.dropFree) { self.free = true; self.freeAt = now; }
     if (self.free) { self.dropFree = false;
@@ -999,6 +1028,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
       // a coasting disc stops dead below 0.5 % of its speed (an exponential coast never quite stops: one flip in the still-picture check)
       if (!s.playing && self.w < w0 * 0.005) self.w = 0;
       self.th += self.w * rd; }
+    else if (self.pending) self.th += self.w * rd;
     else { self.th = tgt; self.w = w0; }
     // back on the needle (within half a degree, at speed): locked to the cut again, so the new groove sits under it
     // (or after 3 s free while playing, so uneven frames can never leave it hunting)
@@ -1021,16 +1051,6 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   if (lathe) COVM = o.cover ? 1 : 0;
   return Object.assign(u, { ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
-// Song change (owner, 28 Nov, after board song-1: "I just want to make the crossfade work", and the spin down and up
-// between songs matter): the old record is held and cut through the player's crossfade (system.player_crossfade_s, at
-// least 1.2 s), coasts to a stop and fades over its last 1.2 s; the new record fades in over 1.5 s and spins up.
-// Boards still choose a mode with ?xmode: 0 as 0.3.12 (replaced at once), 1 lift and drop, 2 hold only (?xs s), 3 hold
-// then lift and drop, 4 place the new record.
-const XQP = new URLSearchParams(location.search);
-const xqs = () => { const xs = XQP.has("xs") ? +XQP.get("xs") : +((typeof STV !== "undefined" && STV["system.player_crossfade_s"]) || 0);
-  const T = [{ on: 0 }, { on: 1, hold: 1.2, fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: xs, fade: 0, fadeIn: 0, drop: false },
-    { on: 1, hold: Math.max(1.2, xs), fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: 0, fade: 0, fadeIn: 2.5, drop: true }];
-  return T[XQP.has("xmode") ? +XQP.get("xmode") : 3] || T[0]; };
 // colour and label options (boards colour-1 and cover-5, all kept 28 Nov); a board can still set them in the URL
 const CQ = new URLSearchParams(location.search), cq = (k, d) => CQ.has(k) ? +CQ.get(k) : d;
 const LATHE_OPTS = [["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
@@ -1052,6 +1072,8 @@ DEMOS.length = 0; DEMOS.push(
     try: ["Watch the highlight hold still while the record turns under it.", "Find the strobe row on the rim: it stands still. Change the platter speed by 0.1 rpm and it starts to crawl.", "Anything that drops a frame makes the strobe jump: it is also a frame-rate meter."],
     spec: [["Rotation", "33⅓ rpm, clockwise, whole display frames"], ["Highlights", "Two bowties fixed in the room (as Instrument, record finish)"], ["Strobe", "Dots = refresh rate × 60 / rpm (216 at 120 Hz, 259 at 144 Hz); one print pitch square each, at 91.5 % of the radius"], ["Label", "Foil print, glint fixed in the room"], ["Pixels", "Nearest disc pixel"]] },
     { sim: SPIN_SIM, show: SPIN_SHOW }, spinExtra("platter", "record")));
+// the Lathe never clears its drawing when the clock goes back: a song change or a jump is a new generation (spinExtra)
+DEMOS[0].keep = true;
 
 // Keys (owner, 26 Nov): K switches the cover's colours on and off; G steps the inner ring: spiral, renewing ring, off, spiral.
 addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return;
@@ -1785,6 +1807,27 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     window.__pin = undefined; return { frames: n, step_s: step, crop: [S, S], one_frame_flips: flips, pixels_that_flipped: px.reduce((x, v) => x + v, 0) }; };
   __goto(12); await wait(800); res.flicker_playing = await burst(120, 12, 1 / 120);
   __goto(20.6); await wait(1500); res.flicker_paused = await burst(120, 20.6, 0);
+  // ---- transitions (owner, 28 Nov: "every transition should be seamless") ----
+  // lit groove pixels in the crop's groove band, against the ground as drawn this frame
+  const lit = () => { const c = new Uint8Array(S * S * 4), xs = Math.max(0, Math.min(W - S, x0)); gl.readPixels(xs, y0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, c); let n = 0;
+    for (let k = 0; k < S * S; k++) { const px = xs + (k % S), py = y0 + Math.floor(k / S), r = Math.hypot(px + 0.5 - W / 2, py + 0.5 - H / 2); if (r < R * 0.41 || r > R * 0.69) continue;
+      const j = k * 4; if (Math.abs(c[j] - GR[0]) + Math.abs(c[j + 1] - GR[1]) + Math.abs(c[j + 2] - GR[2]) > 24) n++; } return n; };
+  const d0 = DEMOS[cur], TAU = 2 * Math.PI;
+  // song change at 35 s in the script: step through it 1/30 s a frame
+  { __goto(31); await wait(1200); const rows = []; let lastRot = null;
+    for (let i = 0; i < 210; i++) { window.__pin = Math.round((32 + i / 30) * 120); await raf(); await raf();
+      const rot = d0.rot, st = lastRot === null ? null : ((rot - lastRot) % TAU + TAU) % TAU; lastRot = rot; rows.push({ n: lit(), st }); }
+    window.__pin = undefined;
+    const pre = rows.slice(0, 80).reduce((a, r) => a + r.n, 0) / 80, steps = rows.filter(r => r.st !== null).map(r => r.st), med = [...steps].sort((a, b) => a - b)[steps.length >> 1];
+    let drop = 0; for (let i = 1; i < rows.length; i++) drop = Math.max(drop, (rows[i - 1].n - rows[i].n) / Math.max(1, pre));
+    res.song_change = { frames: rows.length, groove_px_before: Math.round(pre), max_drop_pct: +(drop * 100).toFixed(1), rot_step_deg: +(med * 180 / Math.PI).toFixed(3),
+      rot_step_dev_deg: +(Math.max(...steps.map(x => Math.abs(x - med))) * 180 / Math.PI).toFixed(3) }; }
+  // resize and the settings sheet: the groove must still be there afterwards
+  { __goto(30); await wait(800); window.__pin = 30 * 120; for (let i = 0; i < 4; i++) await raf();
+    const a = lit(); stage.style.inset = "8%"; for (let i = 0; i < 8; i++) await raf(); stage.style.inset = ""; for (let i = 0; i < 8; i++) await raf();
+    const b = lit(); if (typeof sheetOpen === "function") { sheetOpen(true); for (let i = 0; i < 8; i++) await raf(); sheetOpen(false); for (let i = 0; i < 8; i++) await raf(); }
+    const c = lit(); window.__pin = undefined;
+    res.keep = { groove_px: a, after_resize_pct: +(b / Math.max(1, a) * 100).toFixed(1), after_settings_pct: +(c / Math.max(1, a) * 100).toFixed(1) }; }
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();
   const all = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, all);

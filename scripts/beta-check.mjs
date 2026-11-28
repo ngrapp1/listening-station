@@ -20,7 +20,7 @@ const boot = await get("/api/bootstrap").then(r => r.json());
 const exe = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", "(Get-Process listening-station -ErrorAction SilentlyContinue | Select-Object -First 1).Path"], { encoding: "utf8" }).trim(); } catch { return ""; } })();
 check("Running the installed build, not a dev build", /AppData\\Local\\Listening Station|Program Files/i.test(exe) && !/target\\(debug|release)/i.test(exe), exe || "process not found");
 const ver = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Item '${exe}').VersionInfo.ProductVersion`], { encoding: "utf8" }).trim(); } catch { return ""; } })();
-check("Version 0.3.14", ver.startsWith("0.3.14"), ver);
+check("Version 0.3.15", ver.startsWith("0.3.15"), ver);
 
 const readers = await get("/api/readers").then(r => r.json());
 check("The Lathe reader is listed", readers.some(m => m.id === "lathe"), readers.map(m => m.id).join(", "));
@@ -62,6 +62,14 @@ else {
   check("Every dot on whole device pixels, the picture exactly the screen", m.pixels.exact && m.pixels.canvas[1] === m.pixels.screen[1], `${m.pixels.canvas.join(" x ")} canvas, screen ${m.pixels.screen.join(" x ")}, viewport ${m.pixels.viewport ? m.pixels.viewport.join(" x ") : "?"}`);
   check("True black outside the disc", m.true_black.outside_not_000 === 0, `${m.true_black.outside_disc} pixels`);
   check("No flicker in a still picture", m.flicker_paused.one_frame_flips === 0, `${m.flicker_paused.one_frame_flips} flips in ${m.flicker_paused.frames} frames`);
+  if (m.song_change) {
+    check("Song change: the groove never drops more than 5 % in a frame", m.song_change.max_drop_pct <= 5, `${m.song_change.max_drop_pct} % largest drop of ${m.song_change.groove_px_before} groove pixels, over ${m.song_change.frames} frames`);
+    check("Song change: the disc turns evenly (no jump)", m.song_change.rot_step_dev_deg <= 0.5, `step ${m.song_change.rot_step_deg}°, largest deviation ${m.song_change.rot_step_dev_deg}°`);
+  } else check("Song change measured", false, "no result");
+  if (m.keep) {
+    check("Resizing the window keeps the groove", m.keep.after_resize_pct >= 90, `${m.keep.after_resize_pct} % of ${m.keep.groove_px} groove pixels`);
+    check("Opening the settings keeps the groove", m.keep.after_settings_pct >= 95, `${m.keep.after_settings_pct} %`);
+  } else check("Groove kept measured", false, "no result");
   console.log(`  (turning: ${m.flicker_playing.one_frame_flips} one-frame changes over ${m.flicker_playing.pixels_that_flipped} pixels of a 1024² crop: motion, for the owner to judge)`);
 }
 const failed = results.filter(r => !r.ok);
