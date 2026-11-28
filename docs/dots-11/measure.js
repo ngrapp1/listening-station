@@ -55,7 +55,7 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
   // song change at 35 s in the script, in real time as on the TV, twice: first nothing but the turn and the frame times
   // (constant speed and no long frame = no jump, no stall), then the groove's brightness every 4th frame (a hard cut
   // would drop it in one sample; reading pixels slows those frames, so the turn is not judged on that pass)
-  const pass = async readGlow => { __goto(32.5); await wait(400); const rows = []; let lastRot = d0.rot, lastT = performance.now(), i = 0;
+  const pass = async readGlow => { __goto(30); await wait(400); const rows = []; let lastRot = d0.rot, lastT = performance.now(), i = 0;
     while (window.__frame.i < 39 * 120) { await raf(); const now = performance.now(), dt = (now - lastT) / 1000; lastT = now;
       const st = ((d0.rot - lastRot) % TAU + TAU) % TAU; lastRot = d0.rot; const w = TAU / (d0.tptNow || 4);
       rows.push({ at: window.__frame.i, dev: Math.abs(((st - w * dt) % TAU + TAU + Math.PI) % TAU - Math.PI) * 180 / Math.PI, dt: dt * 1000, n: readGlow && i++ % 4 === 0 ? glow() : null, song: window.__frame.i >= 35 * 120, at: window.__frame.i, t: +sig.time.toFixed(4), pend: !!d0.pending, free: !!d0.free, oA: +(d0.oldA || 0).toFixed(2) }); }

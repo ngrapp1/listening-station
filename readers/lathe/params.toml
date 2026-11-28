@@ -9,6 +9,32 @@ label = "Lathe (the Instrument)"
 # when its keys (K, G, I) or the review board's sliders change them.
 
 [[param]]
+id = "lathe.paper_label"
+label = "Paper label design (when the cover is not shown)"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["plain", "darker_centre", "lighter_centre", "rule", "two_tones", "colour_centre"]
+default = "plain"
+
+[[param]]
+id = "lathe.label_text_colour"
+label = "Label text: cut to the ground, or in the centre colour"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["ground", "centre"]
+default = "ground"
+
+[[param]]
+id = "lathe.smoothing"
+label = "Smoothing: four samples a pixel (softer edges, less moire)"
+group = "lathe"
+scope = "global"
+type = "bool"
+default = false
+
+[[param]]
 id = "lathe.colour_mode"
 label = "Colours from the cover: as the cover, one hue, colour ground, subtle colour ground"
 group = "lathe"

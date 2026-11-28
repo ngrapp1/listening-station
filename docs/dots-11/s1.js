@@ -3,7 +3,7 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf, lab; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf, lab, labt, aa; uniform vec3 emph;
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   // is this disc pixel on a groove drawn in the given geometry (inner groove mode, song length, turn time, phase)?
@@ -11,7 +11,7 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
     if (m < 0.5) { float tO = max(1.0, ceil(dur_ / tpt_)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - fa, nO = floor(sO + 0.5); return r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + stb * pO * 0.24; }
     if (m < 1.5) { float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw; return abs(r - Rm) < 1.0 + stb * W * 0.5; }
     return false; }
-  void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
+  vec3 shade(vec2 fp) { vec2 d0 = fp - res * 0.5; float cr = cos(rot), sr = sin(rot);
     vec2 d = vec2(cr * d0.x - sr * d0.y, sr * d0.x + cr * d0.y);                       // the disc's frame
     ivec2 Gd = ivec2(floor(d + res * 0.5)), Gm = ivec2(floor(vec2(-d.x, d.y) + res * 0.5)); // disc pixel; mirrored disc pixel (groove, score)
     Gm = clamp(Gm, ivec2(0), ivec2(res) - 1); Gd = clamp(Gd, ivec2(0), ivec2(res) - 1);
@@ -55,10 +55,13 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
     // names, 2 a lighter centre, 3 the darker centre edged with a fine printed rule, 4 two tones split across the label,
     // 5 a centre in the cover's main colour
     if (r < R * 0.38 && r > R * 0.03) { vec3 pp = paper(); float rc = R * 0.38 * 0.66; bool inC = r < rc;
-      if (lab > 0.5) { if (lab < 1.5) { if (inC) pp *= 0.62; } else if (lab < 2.5) { if (inC) pp = mix(pp, inkA(), 0.28); }
-        else if (lab < 3.5) { if (inC) pp *= 0.62; if (abs(r - rc) < max(1.0, floor(R / 500.0))) pp = mix(paper(), inkA(), 0.45); }
-        else if (lab < 4.5) { if (d.y < 0.0) pp *= 0.68; } else { if (inC) pp = inkB() * 0.5; } }
-      if (foil < 0.5) col = v > 0.6 ? gnd : pp; else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : pp; }
+      // ct: the centre's colour (two tones: the other half's tone), which the text can take (labt, owner 28 Nov)
+      vec3 ct = gnd;
+      if (lab > 0.5) { if (lab < 1.5) { ct = paper() * 0.62; if (inC) pp = ct; } else if (lab < 2.5) { ct = mix(paper(), inkA(), 0.28); if (inC) pp = ct; }
+        else if (lab < 3.5) { ct = paper() * 0.62; if (inC) pp = ct; if (abs(r - rc) < max(1.0, floor(R / 500.0))) pp = mix(paper(), inkA(), 0.45); }
+        else if (lab < 4.5) { ct = d.y < 0.0 ? paper() : paper() * 0.68; if (d.y < 0.0) pp *= 0.68; } else { ct = inkB() * 0.5; if (inC) pp = ct; } }
+      vec3 tx = labt > 0.5 && lab > 0.5 ? ct : gnd;
+      if (foil < 0.5) col = v > 0.6 ? tx : pp; else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : pp; }
     if (covM > 0.5 && covD > 0.5 && r < R * 0.38 && r > R * 0.03) {
       // The cover as the label (Label: cover; boards docs/cover-1 to 4, kept 27 Nov: "irregular dots on the disc"). One dot
       // in each 2 x 2 cell of the disc, at its own fixed spot in the cell (from the cell's hash), in the cover's full
@@ -79,7 +82,11 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
     // colours, on everything outside the quarter-mark circle; inside it the record stays one flat colour.
     if (atmo > 0.5 && col == gnd) { vec2 sp = vec2(G) / res; float rr = length(vec2(G) + 0.5 - res * 0.5);
       if (rr > floor(res.y * 0.47) * 0.93) { float t = clamp((sp.x + 1.0 - sp.y) * 0.5, 0.0, 1.0); col = mix(mix(gnd, inkB(), 0.22), mix(gnd, inkC(), 0.16), t); } }
-    o = vec4(col, 1.0); }`;
+    return col; }
+  // Smoothing (owner, 28 Nov: an option to tighten up the moire and other artifacts of the precision): off, each pixel is
+  // shaded once at its centre, exactly as before; on, at four points on a rotated grid inside it, averaged
+  void main() { vec2 c = vec2(G) + 0.5; if (aa < 0.5) { o = vec4(shade(c), 1.0); return; }
+    o = vec4((shade(c + vec2(0.125, 0.375)) + shade(c + vec2(0.375, -0.125)) + shade(c + vec2(-0.125, -0.375)) + shade(c + vec2(-0.375, 0.125))) * 0.25, 1.0); }`;
 
 // The spiral's moments are written across their whole lane plus a pixel (was only the line's width, 1 to 3 px at 4 s a
 // turn): the show draws the line from this pixel's exact position but reads the moment from the nearest disc pixel, up to
@@ -139,7 +146,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     // 2 s for the other changes), then is cleared. Generations alternate 0.6 and 1.0 in the groove's written channel. The
     // needle glides back to the outer edge over 1.5 s.
     // Three generation values cycle (0.55, 0.775, 1.0). A change while the previous groove is still dissolving fades that
-    // one out over 0.4 s instead of cutting it (owner, 28 Nov: no exceptions); each generation is cleared by its own value
+    // one out over 1.2 s instead of cutting it (owner, 28 Nov: no exceptions); each generation is cleared by its own value
     // once gone (one per frame).
     const NEXTG = { 0.55: 0.775, 0.775: 1, 1: 0.55 };
     if (self.gen === undefined) Object.assign(self, { gen: 1, ph: 0, oldA: 0, staleA: 0, wipes: [] });
@@ -158,7 +165,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     Object.assign(self, { genSong: songKey, genTpt: o.tpt, genMode: o.groove, genDur: s.duration, lastT2: s.time, lastNowS: nowS });
     if (self.oldAt !== undefined) { const k = Math.min(1, (nowS - self.oldAt) / self.oldD); self.oldA = 1 - k * k * (3 - 2 * k);
       if (k >= 1) { self.wipes.push(self.oldGen); self.oldAt = undefined; self.oldA = 0; } }
-    if (self.staleAt !== undefined) { const k = Math.min(1, (nowS - self.staleAt) / 0.4); self.staleA = self.stale0 * (1 - k * k * (3 - 2 * k));
+    if (self.staleAt !== undefined) { const k = Math.min(1, (nowS - self.staleAt) / 1.2); self.staleA = self.stale0 * (1 - k * k * (3 - 2 * k));
       if (k >= 1) { self.wipes.push(self.staleGen); self.staleAt = undefined; self.staleA = 0; } }
     const wipe = self.wipes.length ? self.wipes.shift() : 0;
     let nf = -1;
@@ -201,11 +208,11 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
   if (lathe) COVM = o.cover ? 1 : 0;
-  return Object.assign(u, { lab: lathe ? o.lab || 0 : 0, ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  return Object.assign(u, { lab: lathe ? o.lab || 0 : 0, labt: lathe ? o.labt || 0 : 0, aa: lathe ? o.aa || 0 : 0, ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
 // colour and label options (boards colour-1 and cover-5, all kept 28 Nov); a board can still set them in the URL
 const CQ = new URLSearchParams(location.search), cq = (k, d) => CQ.has(k) ? +CQ.get(k) : d;
-const LATHE_OPTS = [["lab", "Paper label: plain 0, darker centre 1, lighter centre 2, centre and rule 3, two tones 4, colour centre 5", 0, 5, 1, cq("lab", 0)], ["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
+const LATHE_OPTS = [["labt", "Label text: cut to the ground 0, in the centre colour 1", 0, 1, 1, cq("labt", 0)], ["aa", "Smoothing: off 0, on 1", 0, 1, 1, cq("aa", 0)], ["lab", "Paper label: plain 0, darker centre 1, lighter centre 2, centre and rule 3, two tones 4, colour centre 5", 0, 5, 1, cq("lab", 0)], ["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
 const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
 const spinStatus = function () { return this.hz ? this.hz + " Hz display" + (this.N ? " · " + this.N + " strobe dots" : "") : ""; };
 DEMOS.length = 0; DEMOS.push(
@@ -263,11 +270,12 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 // "lathe", shown in Station's panel); the face follows them live over /ws and writes back what its keys and sliders change.
 // On claude.ai: the board keeps them in its own database, where Claude reads them.
 const LABELS = ["none", "names", "all"], GROOVES = ["spiral", "ring", "off"];
-const LATHE_IDS = { cmode: "lathe.colour_mode", atmo: "lathe.atmosphere", sink: "lathe.score_ink", covb: "lathe.cover_brightness", covt: "lathe.cover_tone", spinup: "lathe.spinup_s", tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn", sfin: "lathe.score_finish", cover: "lathe.cover_label" };
+const LATHE_IDS = { lab: "lathe.paper_label", labt: "lathe.label_text_colour", aa: "lathe.smoothing", cmode: "lathe.colour_mode", atmo: "lathe.atmosphere", sink: "lathe.score_ink", covb: "lathe.cover_brightness", covt: "lathe.cover_tone", spinup: "lathe.spinup_s", tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn", sfin: "lathe.score_finish", cover: "lathe.cover_label" };
 const FINISHES = ["kept", "groove", "foil", "full"], SFINS = ["kept", "bowtie"], COVERS = ["paper", "cover"], TEMPOS = ["off", "4", "8", "16"];
+const LABS = ["plain", "darker_centre", "lighter_centre", "rule", "two_tones", "colour_centre"], LTEXT = ["ground", "centre"];
 const CMODES = ["cover", "one_hue", "colour_ground", "subtle_ground"], SINKS = ["light", "main", "second"], CTONES = ["full", "one_colour"];
-const toParam = (k, v) => k === "cmode" ? CMODES[v] : k === "sink" ? SINKS[v] : k === "covt" ? CTONES[v] : k === "atmo" ? !!v : k === "cover" ? COVERS[v] : k === "sfin" ? SFINS[v] : k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
-const fromParam = (k, v) => k === "cmode" ? Math.max(0, CMODES.indexOf(String(v))) : k === "sink" ? Math.max(0, SINKS.indexOf(String(v))) : k === "covt" ? Math.max(0, CTONES.indexOf(String(v))) : k === "atmo" ? (v ? 1 : 0) : k === "cover" ? Math.max(0, COVERS.indexOf(String(v))) : k === "sfin" ? Math.max(0, SFINS.indexOf(String(v))) : k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
+const toParam = (k, v) => k === "lab" ? LABS[v] : k === "labt" ? LTEXT[v] : k === "aa" ? !!v : k === "cmode" ? CMODES[v] : k === "sink" ? SINKS[v] : k === "covt" ? CTONES[v] : k === "atmo" ? !!v : k === "cover" ? COVERS[v] : k === "sfin" ? SFINS[v] : k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
+const fromParam = (k, v) => k === "lab" ? Math.max(0, LABS.indexOf(String(v))) : k === "labt" ? Math.max(0, LTEXT.indexOf(String(v))) : k === "aa" ? (v ? 1 : 0) : k === "cmode" ? Math.max(0, CMODES.indexOf(String(v))) : k === "sink" ? Math.max(0, SINKS.indexOf(String(v))) : k === "covt" ? Math.max(0, CTONES.indexOf(String(v))) : k === "atmo" ? (v ? 1 : 0) : k === "cover" ? Math.max(0, COVERS.indexOf(String(v))) : k === "sfin" ? Math.max(0, SFINS.indexOf(String(v))) : k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
 const latheVal = k => k === "info" ? INFO : k === "black" ? BLACK : opts[0][k];
 const latheNow = () => Object.fromEntries(Object.entries(LATHE_IDS).map(([k, id]) => [id, toParam(k, latheVal(k))]));
 function latheApply(values) {
