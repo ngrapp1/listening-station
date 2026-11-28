@@ -77,8 +77,10 @@ function fx(canvas, def) {
   const T = (unit, filter, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
   const show = mk(def.show), sim = def.sim ? mk(def.sim) : null;
-  const tSpec = T(0, gl.LINEAR), tWave = T(1, gl.NEAREST), tSong = T(2, gl.LINEAR), tImg = T(4, gl.LINEAR);
+  const tSpec = T(0, gl.LINEAR), tWave = T(1, gl.NEAREST), tSong = T(2, gl.LINEAR);
+  let tImg = T(4, gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  let tBack = null, pend = null;
   let iw = 1, ih = 1, songKey = "", sw = 0, sh_ = 0, A, B, fA, fB, tick = 0, first = 1;
   if (def.img) { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); iw = im.width; ih = im.height; this_.reset(); }; im.src = def.img; }
   const specBuf = new Uint8Array(64 * 2 * 4), waveBuf = new Float32Array(2048), songBuf = new Uint8Array(2048 * 4);
@@ -110,7 +112,10 @@ function fx(canvas, def) {
   }
   const this_ = { gl, steps: 0,
     reset() { sw = 0; },
-    setImg(cv) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); iw = cv.width; ih = cv.height; },   // a picture drawn by the page (e.g. a type mask)
+    // a picture given row by row ({ w, h, band, rowsAt(row, n) }): built and uploaded one band a frame into a second
+    // texture, which replaces the shown one only when complete (28 Nov: drawing the full-screen type mask at once stalled a
+    // song change for up to 472 ms)
+    setImg(cv) { if (cv && cv.rowsAt) { pend = { src: cv, row: 0 }; return; } gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); iw = cv.width; ih = cv.height; },   // a picture drawn by the page (e.g. a type mask)
     draw(s, o, extra, steps = 1) {
       for (let i = 0; i < 64; i++) { specBuf[i * 4] = s.bands[i] * 255; specBuf[(64 + i) * 4] = s.slow[i] * 255; }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSpec); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, specBuf);
@@ -119,6 +124,11 @@ function fx(canvas, def) {
       const key = s.name + s.duration + (s.envRev || 0);
       if (key !== songKey) { songKey = key; for (let i = 0; i < 2048; i++) songBuf[i * 4] = s.loud((i + 0.5) / 2048 * s.duration) * 255;
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tSong); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2048, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, songBuf); }
+      if (pend) { const P = pend.src;
+        if (pend.row === 0 && (!tBack || tBack.w !== P.w || tBack.h !== P.h)) { if (tBack) gl.deleteTexture(tBack); tBack = T(5, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, P.w, P.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); tBack.w = P.w; tBack.h = P.h; }
+        const n = Math.min(P.h - pend.row, P.band || 192); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tBack);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, pend.row, P.w, n, gl.RGBA, gl.UNSIGNED_BYTE, P.rowsAt(pend.row, n)); pend.row += n;
+        if (pend.row >= P.h) { const t = tImg; tImg = tBack; tBack = t; tBack.w = iw; tBack.h = ih; iw = P.w; ih = P.h; pend = null; } }
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tImg);
       if (sim) {
         const c = typeof def.cell === "string" ? o[def.cell] : def.cell || 1;

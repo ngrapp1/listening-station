@@ -85,4 +85,13 @@ function layout(G, I, spec, box, gap = 3) {
 }
 // rebuild a grid only when what it shows has changed
 function readout(self, cols, rows, I, build) { const key = cols + "x" + rows + JSON.stringify(lines(I)) + (DOTO ? 1 : 0) + Math.round(I.pct * 400);
-  if (self.rk === key) return false; self.rk = key; self.G = new Grid(cols, rows); build(self.G); return true; }
+  if (self.rk === key) { if (self.rdy) { self.rdy = false; return true; } return false; }
+  self.rk = key;
+  // Two grids, reused in turn (a fresh 8.3 million cell grid at every song change cost a frame at 120 Hz; two, because the
+  // renderer may still be uploading the previous one in bands). After the first, each is built in its own task after
+  // the frame (28 Nov: building inside the frame dropped one frame at every song change); the old label shows until then.
+  const go = () => { if (self.rk !== key) return; const Gs = self.Gs || (self.Gs = []), k = self.gi = (self.gi || 0) ^ 1;
+    if (!Gs[k] || Gs[k].c !== cols || Gs[k].r !== rows) Gs[k] = new Grid(cols, rows); else { Gs[k].a.fill(0); if (Gs[k].b) Gs[k].b.fill(0); }
+    build(Gs[k]); self.G = Gs[k]; self.rdy = true; };
+  if (!self.G || self.G.c !== cols || self.G.r !== rows) { go(); self.rdy = false; return true; }
+  setTimeout(go, 0); return false; }

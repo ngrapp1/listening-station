@@ -3,9 +3,14 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oDur, oTpt, oPh, oMode, nf; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf; uniform vec3 emph;
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
+  // is this disc pixel on a groove drawn in the given geometry (inner groove mode, song length, turn time, phase)?
+  bool grooveOn(float r, float a, float R0, float R1, float stb, float m, float dur_, float tpt_, float ph_) { float fa = mod(a - ph_ + 12.5663706, 6.2831853) / 6.2831853;
+    if (m < 0.5) { float tO = max(1.0, ceil(dur_ / tpt_)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - fa, nO = floor(sO + 0.5); return r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + stb * pO * 0.24; }
+    if (m < 1.5) { float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw; return abs(r - Rm) < 1.0 + stb * W * 0.5; }
+    return false; }
   void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
     vec2 d = vec2(cr * d0.x - sr * d0.y, sr * d0.x + cr * d0.y);                       // the disc's frame
     ivec2 Gd = ivec2(floor(d + res * 0.5)), Gm = ivec2(floor(vec2(-d.x, d.y) + res * 0.5)); // disc pixel; mirrored disc pixel (groove, score)
@@ -25,21 +30,22 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
       if (st.r > 0.5 && pq >= lo && pq < lo + lw) { if (sfin < 0.5) col = sInk() * (0.55 + 0.45 * slow);
         else { float hf = hash(ivec2(int(q / tp), int(floor(a * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6));
           col = hf < g1 * g1 * 1.1 ? sInk() : hf < g2 * g2 * 0.9 ? inkB() : sInk() * 0.12; } } float da = abs(a0 - nA); da = min(da, 6.2831853 - da); if (da * r < 0.7 && int(r) % 2 == 0) col = inkB(); }
-    float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns;
+    float R0 = R * 0.69, R1 = R * 0.41, turns = max(1.0, ceil(dur / tpt)), pitch = (R0 - R1) / turns; bool fut = false;   // a dot of the spiral still to come (the dissolving previous groove shows over it)
     if (gmode < 0.5 && r < R0 + pitch * 0.5 && r > R1 - pitch * 0.5) { float fa = mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853, s = (R0 - r) / pitch - fa, n = floor(s + 0.5), off = abs(s - n) * pitch, t = (n + fa) * tpt;
-      if (st.a > 0.5 && abs(st.a - gGen) < 0.2 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (st.a > 0.5 && abs(st.a - gGen) < 0.1 && off < 0.5 + st.b * pitch * 0.24) { if (mode < 0.5) col = nowMark > 0.5 && time - t < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
           else { float hf = hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6)); col = hf < g1 * g1 * (0.4 + 0.6 * st.b) ? inkA() : hf < g2 * g2 * (0.4 + 0.6 * st.b) * 0.8 ? inkB() : gnd; } }   // facets chosen by place on the disc (lane, arc length), so they turn with it
-      else if (t > time && t <= dur && off < 0.5 && hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))) < 0.12) col = inkA() * 0.14;   // the spiral still to come: dots chosen by place on the disc (lane, arc length), so they turn with it instead of reshuffling each frame
+      else if (t > time && t <= dur && off < 0.5 && hash(ivec2(int(n), int(floor(fa * 6.2831853 * r)))) < 0.12) { col = inkA() * 0.14; fut = true; }   // the spiral still to come: dots chosen by place on the disc (lane, arc length), so they turn with it instead of reshuffling each frame
       float rn = nf >= 0.0 ? R0 - (R0 - R1) * nf : R0 - pitch * time / tpt; if (length(d0 - vec2(sin(nA), cos(nA)) * rn) < 2.5) col = RED; }   // the needle stays in the room, moving inward
     if (gmode > 0.5 && gmode < 1.5) {                                                      // the inner ring renewing each turn, as the score does
       float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw, off = abs(r - Rm), ago = mod(mod(time, tpt) - mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853 * tpt + tpt, tpt);
-      if (st.a > 0.5 && abs(st.a - gGen) < 0.2 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (st.a > 0.5 && abs(st.a - gGen) < 0.1 && off < 1.0 + st.b * W * 0.5) col = nowMark > 0.5 && ago < cut * 2.0 ? inkA() : tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
       if (length(d0 - vec2(sin(nA), cos(nA)) * Rm) < 2.5) col = RED; }
-    // the previous generation (the last song's groove), in its own geometry, dissolving into the ground
-    if (oA > 0.0 && st.a > 0.5 && abs(st.a - gGen) > 0.2 && col == gnd) { float faO = mod(a - oPh + 12.5663706, 6.2831853) / 6.2831853; bool on = false;
-      if (oMode < 0.5) { float tO = max(1.0, ceil(oDur / oTpt)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - faO, nO = floor(sO + 0.5); on = r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + st.b * pO * 0.24; }
-      else if (oMode < 1.5) { float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw; on = abs(r - Rm) < 1.0 + st.b * W * 0.5; }
-      if (on) col = mix(gnd, tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm)), oA); }
+    // the previous generations (the last song's groove, and one still fading when the next change came), each in its own
+    // geometry, dissolving into the ground
+    if ((oA > 0.0 || sA > 0.0) && st.a > 0.5 && (col == gnd || fut)) { float al = 0.0;
+      if (oA > 0.0 && abs(st.a - oGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, oMode, oDur, oTpt, oPh)) al = oA;
+      else if (sA > 0.0 && abs(st.a - sGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, sMode, sDur, sTpt, sPh)) al = sA;
+      if (al > 0.0) col = mix(gnd, tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm)), al); }
     if (strobeN > 0.5 && r > R * 0.905 && r < R * 0.925) {                                // strobe dots on the platter rim, one print pitch each
       float sp = 6.2831853 / strobeN, ad = atan(d.x, d.y), k = floor(ad / sp + 0.5), ak = k * sp + rot, Rs = R * 0.915;
       vec2 c = floor(vec2(sin(ak), cos(ak)) * Rs / P) * P; vec2 q = d0 - c; if (q.x >= 0.0 && q.y >= 0.0 && q.x < P && q.y < P) col = inkB(); }
@@ -75,7 +81,7 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
 const SPIN_SIM = INST_SIM.replace("uniform float H0,", "uniform float tpt, gmode, ringw, cut, gGen, gWipe, gPh, H0,")
   .replace("fa = a / 6.2831853,", "fa = mod(a - gPh + 12.5663706, 6.2831853) / 6.2831853,")
   .replace("c.g = cen; c.b = lev; c.a = 1.0; }", "c.g = cen; c.b = lev; c.a = gGen; }")
-  .replace("    o = c; }", "    if (gWipe > 0.5 && c.a > 0.0 && abs(c.a - gGen) > 0.2) c.a = 0.0;\n    o = c; }").replace(/60\.0/g, "tpt")
+  .replace("    o = c; }", "    if (gWipe > 0.0 && abs(c.a - gWipe) < 0.1) c.a = 0.0;\n    o = c; }").replace(/60\.0/g, "tpt")
   .replace("if (r > R * 0.72 && r < R * 0.9) { bool pass", "if (r > R * 0.72 - 1.0 && r < R * 0.95) { bool pass")
   .replace("float tr = (r - R * 0.72) / (R * 0.18) * 24.0; int k = int(floor(tr)); float f = fract(tr); c.r = f > 0.28 && f < 0.72 && notes[min(k, 23)] > 0.5 ? 1.0 : 0.0;",
            "float r0 = floor(R * 0.72), tp = max(2.0, floor(R * 0.18 / 24.0)), q = floor(r) - r0; c.r = q >= 0.0 && q < tp * 24.0 && notes[min(int(q / tp), 23)] > 0.5 ? 1.0 : 0.0;")
@@ -125,32 +131,37 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     // own geometry and dissolves into the ground over the colour crossfade (8 s, or the player's crossfade when longer;
     // 2 s for the other changes), then is cleared. Generations alternate 0.6 and 1.0 in the groove's written channel. The
     // needle glides back to the outer edge over 1.5 s.
-    if (self.gen === undefined) Object.assign(self, { gen: 1, ph: 0, oldA: 0, pending: false });
-    // a jump: the clock moved more than 1 s away from where real time says it should be (slow frames are not jumps)
+    // Three generation values cycle (0.55, 0.775, 1.0). A change while the previous groove is still dissolving fades that
+    // one out over 0.4 s instead of cutting it (owner, 28 Nov: no exceptions); each generation is cleared by its own value
+    // once gone (one per frame).
+    const NEXTG = { 0.55: 0.775, 0.775: 1, 1: 0.55 };
+    if (self.gen === undefined) Object.assign(self, { gen: 1, ph: 0, oldA: 0, staleA: 0, wipes: [] });
     const songKey = self.song, jump = self.lastT2 !== undefined && Math.abs(s.time - self.lastT2 - (s.playing ? nowS - self.lastNowS : 0)) > 1;
     const change = self.th !== undefined && (self.genSong !== songKey || jump || self.genTpt !== o.tpt || self.genMode !== o.groove);
-    let wipe = 0;
-    // a change while the last one is still dissolving: clear that one this frame, make the change on the next
-    if (change && self.oldA > 0 && !self.pending) { wipe = 1; self.pending = true; }
-    else {
-      if (change) {
-        const tpO = self.genTpt || o.tpt, turnsO = Math.max(1, Math.ceil((self.genDur || 1) / tpO));
-        Object.assign(self, { oldDur: self.genDur || 1, oldTpt: tpO, oldPh: self.ph, oldMode: self.genMode ?? o.groove, oldAt: nowS, oldA: 1, pending: false,
-          oldD: self.genSong !== songKey ? Math.max(8, +((typeof STV !== "undefined" && STV["system.player_crossfade_s"]) || 0)) : 2,
-          nFrom: Math.min(1, (self.lastT2 || 0) / tpO / turnsO), nAt: nowS, gen: self.gen === 1 ? 0.6 : 1 });
-        self.ph = self.th - NEEDLE - TAU * (s.time / o.tpt);
-      }
-      Object.assign(self, { genSong: songKey, genTpt: o.tpt, genMode: o.groove, genDur: s.duration, lastT2: s.time, lastNowS: nowS });
+    if (change) {
+      if (self.staleAt !== undefined) self.wipes.push(self.staleGen);
+      if (self.oldAt !== undefined) Object.assign(self, { staleGen: self.oldGen, staleMode: self.oldMode, staleDur: self.oldDur, staleTpt: self.oldTpt, staleP: self.oldPh, stale0: self.oldA, staleAt: nowS });
+      else self.staleAt = undefined;
+      const tpO = self.genTpt || o.tpt, turnsO = Math.max(1, Math.ceil((self.genDur || 1) / tpO));
+      Object.assign(self, { oldGen: self.gen, oldDur: self.genDur || 1, oldTpt: tpO, oldPh: self.ph, oldMode: self.genMode ?? o.groove, oldAt: nowS, oldA: 1,
+        oldD: self.genSong !== songKey ? Math.max(8, +((typeof STV !== "undefined" && STV["system.player_crossfade_s"]) || 0)) : 2,
+        nFrom: Math.min(1, (self.lastT2 || 0) / tpO / turnsO), nAt: nowS, gen: NEXTG[self.gen] });
+      self.ph = self.th - NEEDLE - TAU * (s.time / o.tpt);
     }
-    if (self.oldAt !== undefined && !self.pending) { const k = Math.min(1, (nowS - self.oldAt) / self.oldD); self.oldA = 1 - k * k * (3 - 2 * k);
-      if (k >= 1) { wipe = 1; self.oldAt = undefined; self.oldA = 0; } }
+    Object.assign(self, { genSong: songKey, genTpt: o.tpt, genMode: o.groove, genDur: s.duration, lastT2: s.time, lastNowS: nowS });
+    if (self.oldAt !== undefined) { const k = Math.min(1, (nowS - self.oldAt) / self.oldD); self.oldA = 1 - k * k * (3 - 2 * k);
+      if (k >= 1) { self.wipes.push(self.oldGen); self.oldAt = undefined; self.oldA = 0; } }
+    if (self.staleAt !== undefined) { const k = Math.min(1, (nowS - self.staleAt) / 0.4); self.staleA = self.stale0 * (1 - k * k * (3 - 2 * k));
+      if (k >= 1) { self.wipes.push(self.staleGen); self.staleAt = undefined; self.staleA = 0; } }
+    const wipe = self.wipes.length ? self.wipes.shift() : 0;
     let nf = -1;
     if (self.nAt !== undefined) { const k = Math.min(1, (nowS - self.nAt) / 1.5), turnsN = Math.max(1, Math.ceil((s.duration || 1) / o.tpt)), to = Math.min(1, s.time / o.tpt / turnsN);
       nf = self.nFrom + (to - self.nFrom) * k * k * (3 - 2 * k); if (k >= 1) { self.nAt = undefined; nf = -1; } }
     const tgt = NEEDLE + self.ph + TAU * (s.time / o.tpt);
     if (self.th === undefined) { self.th = tgt; self.w = s.playing ? w0 : 0; }
-    Object.assign(u, { gGen: self.gen, gWipe: wipe, gPh: ((self.ph % TAU) + TAU) % TAU, oA: self.oldA || 0, oDur: self.oldDur || 1, oTpt: self.oldTpt || o.tpt,
-      oPh: (((self.oldPh || 0) % TAU) + TAU) % TAU, oMode: self.oldMode ?? 0, nf });
+    const wrap = v => (((v || 0) % TAU) + TAU) % TAU;
+    Object.assign(u, { gGen: self.gen, gWipe: wipe, gPh: wrap(self.ph), oA: self.oldA || 0, oGen: self.oldGen || 0, oDur: self.oldDur || 1, oTpt: self.oldTpt || o.tpt, oPh: wrap(self.oldPh), oMode: self.oldMode ?? 0,
+      sA: self.staleA || 0, sGen: self.staleGen || 0, sDur: self.staleDur || 1, sTpt: self.staleTpt || o.tpt, sPh: wrap(self.staleP), sMode: self.staleMode ?? 0, nf });
     // in normal play the disc is locked to the cut; the spring runs only after a pause or a dropped record, until it locks
     if (!s.playing || self.dropFree) { self.free = true; self.freeAt = now; }
     if (self.free) { self.dropFree = false;
@@ -159,12 +170,15 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
       // a coasting disc stops dead below 0.5 % of its speed (an exponential coast never quite stops: one flip in the still-picture check)
       if (!s.playing && self.w < w0 * 0.005) self.w = 0;
       self.th += self.w * rd; }
-    else if (self.pending) self.th += self.w * rd;
-    else { self.th = tgt; self.w = w0; }
+    // in play the disc turns at its own steady speed and leans 8 % a frame toward the cut: the song clock is interpolated
+    // between engine frames and can tick back a hair, which a disc set straight to it showed as jitter (measured 28 Nov)
+    else { self.w = w0; self.th += w0 * rd + (tgt - self.th - w0 * rd) * 0.08; }
     // back on the needle (within half a degree, at speed): locked to the cut again, so the new groove sits under it
     // (or after 3 s free while playing, so uneven frames can never leave it hunting)
-    if (self.free && s.playing && ((Math.abs(tgt - self.th) < TAU / 720 && Math.abs(self.w - w0) < w0 * 0.05) || now - self.freeAt > 3000)) { self.th = tgt; self.w = w0; self.free = false; }
+    if (self.free && s.playing && ((Math.abs(tgt - self.th) < TAU / 720 && Math.abs(self.w - w0) < w0 * 0.05) || now - self.freeAt > 3000)) { self.w = w0; self.free = false; }
     self.rot = ((self.th % TAU) + TAU) % TAU;
+    // the measured checks read each drawn frame's own time and angle (measure.js)
+    if (window.__trace) window.__trace.push(now, self.th, TAU / o.tpt), window.__trace2 && window.__trace2.push({ t: +s.time.toFixed(4), tgt: +tgt.toFixed(4), th: +self.th.toFixed(4), rd: +(rd * 1000).toFixed(2), free: !!self.free, gen: self.gen, oA: +(self.oldA || 0).toFixed(3), name: (s.name || '').slice(7, 14) });
     // The groove's width follows loudness calibrated to this song (owner, 27 Nov: the inner ring sat solid on loud music):
     // the level is placed within the song's own range, learned as it plays (mean and spread over about 8 s, faster in the
     // first 4 s), so a loud song uses the whole width range as a quiet one does.
@@ -311,3 +325,20 @@ function labelCover(D) {   // D: the label diameter in device pixels
   upMask = (self, cols, rows, I, build, extraKey = "") => { const H = self.c ? self.c.height : 1080, R = Math.floor(H * 0.47), D = 2 * Math.ceil(R * 0.38);
     const cv = COVM ? labelCover(D) : null; self.covD = cv ? D : 0; return upM(self, cols, rows, I, build, extraKey + (cv ? LCOV.key : "")); };
 }
+// The mask as raw pixels, given to the renderer row by row (lib.js setImg): type mask rows (red 255 ink, 64 ghost; green
+// 255 the second layer), then the 8 x 8 cover, then the label cover. 28 Nov: the old way drew all 8.3 million cells
+// through a 2D canvas and stalled the song change for up to 472 ms.
+let C8K = "", C8 = null;
+const cover8 = () => { const im = coverImg(); if (!(im.complete && im.naturalWidth)) return null;
+  if (C8K !== COVER.map) { const c = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }), x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, 8, 8); C8 = x.getImageData(0, 0, 8, 8).data; C8K = COVER.map; }
+  return C8; };
+maskWithCover = G => {
+  const cv = LCOV.cv, c8 = cover8(), lab = cv ? cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data : null;
+  const W = Math.max(8, G.c, cv ? cv.width : 0), Hh = G.r + 8 + (cv ? cv.height : 0), A = G.a, B = G.b, C = G.c;
+  return { w: W, h: Hh, band: 192, rowsAt(r0, n) { const out = new Uint8Array(W * n * 4), o = new Uint32Array(out.buffer); o.fill(0xFF000000);
+    for (let j = r0; j < r0 + n; j++) { const q0 = (j - r0) * W;
+      if (j < G.r) { const k0 = j * C; for (let i = 0; i < C; i++) { const v = A[k0 + i], g = B && B[k0 + i] === 2; if (v || g) o[q0 + i] = 0xFF000000 | (v === 2 ? 255 : v === 1 ? 64 : 0) | (g ? 0xFF00 : 0); } }
+      else if (j < G.r + 8) { if (c8) for (let i = 0; i < 8; i++) { const s = ((j - G.r) * 8 + i) * 4; o[q0 + i] = 0xFF000000 | c8[s] | (c8[s + 1] << 8) | (c8[s + 2] << 16); } }
+      else if (lab) { const y = j - G.r - 8, w = cv.width; for (let i = 0; i < w; i++) { const s = (y * w + i) * 4; o[q0 + i] = 0xFF000000 | lab[s] | (lab[s + 1] << 8) | (lab[s + 2] << 16); } } }
+    return out; } };
+};
