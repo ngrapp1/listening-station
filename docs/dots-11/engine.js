@@ -53,5 +53,8 @@ if (location.port === "47800" || new URLSearchParams(location.search).has("frame
     sig.load = file => { close(); return ld0(file); };
     return sig;
   };
-  trackInfo = function (s, self, dt) { const I = trackInfo0(s, self, dt); if (s.source === "live" && s.info) Object.assign(I, s.info); return I; };
+  // with no title from the player (radio between songs, system sounds, nothing playing, the connection lost) the label
+  // prints nothing: never the page's own name for the source ("Live · Windows audio") (release audit, 28 Nov)
+  trackInfo = function (s, self, dt) { const I = trackInfo0(s, self, dt); if (s.source === "live" && s.info) Object.assign(I, s.info);
+    if (s.source === "live" && !(s.meta && s.meta.title)) { I.title = ""; I.artist = (s.meta && s.meta.artist) || ""; } return I; };
 }

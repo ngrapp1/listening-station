@@ -35,6 +35,13 @@ if (new URLSearchParams(location.search).has("face")) {
       setTimeout(() => { stage.style.transition = "opacity 1.5s ease"; stage.style.opacity = "1"; }, 150); };
     setTimeout(reveal, 50);
   } else if (location.port === "47800") fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "face_ready" }) }).catch(() => {});
+  // On Station only the owner's keys work (F full screen, P the settings, I label text, B black, G inner groove, K colours,
+  // and the arrows, Enter and Escape in the settings). The board's development keys (H readout, C test covers, E and the
+  // numbers other studies, Space pause, M, Z, 0) would show the machinery (release audit, 28 Nov).
+  if (location.port === "47800" && !new URLSearchParams(location.search).has("measure")) {
+    const ok = new Set(["f", "p", "i", "b", "g", "k", "arrowup", "arrowdown", "arrowleft", "arrowright", "enter", "escape"]);
+    addEventListener("keydown", e => { if (!ok.has(e.key.toLowerCase()) && !e.ctrlKey && !e.altKey && !e.metaKey) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
   // a recorded song (?frames=) plays anywhere, not only from Station
   if (location.port !== "47800" && new URLSearchParams(location.search).has("frames")) goLive();
   // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/

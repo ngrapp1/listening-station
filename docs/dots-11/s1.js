@@ -114,6 +114,13 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const H = self.c ? self.c.height : 1080, lathe = kind === "lathe";
   // Lathe: print pitch in device pixels (1 = one dot per screen pixel), and the punch threshold calibrated per song: it
   // drifts slowly (about 10 s to double) toward the set share of punched slots, so loud and quiet passages still differ.
+  // Streams (release audit, 28 Nov): a browser stream's length grows every second, and Station's engine reports an untimed
+  // source 4 minutes ahead in steps; the spiral's spacing comes from the length, so the groove re-spaced each time it grew.
+  // A song whose length grows is drawn as a run of 15-minute records instead, each new one starting as a seamless change.
+  if (lathe) { const S = self.strm || (self.strm = {});
+    if (S.name !== s.name) Object.assign(S, { name: s.name, d0: s.duration, grow: false });
+    if (s.duration > S.d0 + 1) S.grow = true;
+    if (S.grow) s = Object.assign(Object.create(s), { duration: 900, time: s.time % 900 }); }
   // a track is its name (a browser stream grows its length every second)
   if (lathe) { const key = s.name; if (self.song !== key) { self.song = key; self.thr = 0.1; self.bpmLock = 0; self.bpmSamples = []; }
     // Turn with the tempo (owner, 27 Nov): one turn every 4, 8 or 16 beats. The tempo is locked once steady (8 s into the
@@ -151,7 +158,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     const NEXTG = { 0.55: 0.775, 0.775: 1, 1: 0.55 };
     if (self.gen === undefined) Object.assign(self, { gen: 1, ph: 0, oldA: 0, staleA: 0, wipes: [] });
     const songKey = self.song, jump = self.lastT2 !== undefined && Math.abs(s.time - self.lastT2 - (s.playing ? nowS - self.lastNowS : 0)) > 1;
-    const change = self.th !== undefined && (self.genSong !== songKey || jump || self.genTpt !== o.tpt || self.genMode !== o.groove);
+    const change = self.th !== undefined && (self.genSong !== songKey || jump || self.genTpt !== o.tpt || self.genMode !== o.groove || Math.abs((self.genDur ?? s.duration) - s.duration) > 1);
     if (change) {
       if (self.staleAt !== undefined) self.wipes.push(self.staleGen);
       if (self.oldAt !== undefined) Object.assign(self, { staleGen: self.oldGen, staleMode: self.oldMode, staleDur: self.oldDur, staleTpt: self.oldTpt, staleP: self.oldPh, stale0: self.oldA, staleAt: nowS });
@@ -174,6 +181,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     const tgt = NEEDLE + self.ph + TAU * (s.time / o.tpt);
     if (self.th === undefined) { self.th = tgt; self.w = s.playing ? w0 : 0; }
     const wrap = v => (((v || 0) % TAU) + TAU) % TAU;
+    if (self.strm && self.strm.grow) Object.assign(u, { time: s.time, dur: s.duration });
     Object.assign(u, { gGen: self.gen, gWipe: wipe, gPh: wrap(self.ph), oA: self.oldA || 0, oGen: self.oldGen || 0, oDur: self.oldDur || 1, oTpt: self.oldTpt || o.tpt, oPh: wrap(self.oldPh), oMode: self.oldMode ?? 0,
       sA: self.staleA || 0, sGen: self.staleGen || 0, sDur: self.staleDur || 1, sTpt: self.staleTpt || o.tpt, sPh: wrap(self.staleP), sMode: self.staleMode ?? 0, nf });
     // in normal play the disc is locked to the cut; the spring runs only after a pause or a dropped record, until it locks
