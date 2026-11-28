@@ -206,6 +206,8 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             log::info!("data folder: {}", dir.display());
             let core = AppCore::new(&dir, source_from_env());
+            // the face's server port is bound before the window loads anything (served from it once the runtime starts)
+            let pre = std::net::TcpListener::bind(("127.0.0.1", port_from_env())).map_err(|e| log::error!("cannot bind the local port: {e}")).ok();
             crate::lights::start(&dir, core.bus.clone());
             let win = app.get_webview_window("main").expect("main window");
             // The face's own camera use (Dim with the room) is allowed without asking: the owner turns it on in Station's settings,
@@ -313,6 +315,16 @@ pub fn run() {
                     let w = w3.clone();
                     w3.run_on_main_thread(move || overlay(&w, &c, port)).map_err(|e| e.to_string())
                 }));
+            } else if player == "instrument" {
+                // shown when the face has its song's cover and starts fading in from black (face.js), or after 8 s
+                let (w5, c5) = (win.clone(), core.clone());
+                std::thread::spawn(move || {
+                    let t0 = std::time::Instant::now();
+                    while !c5.face_ready.load(std::sync::atomic::Ordering::Relaxed) && t0.elapsed().as_secs_f64() < 8.0 { std::thread::sleep(std::time::Duration::from_millis(30)); }
+                    log::info!("window shown {:.1} s after start ({})", t0.elapsed().as_secs_f64(), if c5.face_ready.load(std::sync::atomic::Ordering::Relaxed) { "face ready" } else { "face not ready, timed out" });
+                    let w = w5.clone();
+                    let _ = w5.run_on_main_thread(move || { let _ = w.show(); });
+                });
             } else {
                 let _ = win.show();
             }
@@ -349,7 +361,7 @@ pub fn run() {
             }));
 
             app.manage(core.clone());
-            tauri::async_runtime::spawn(server::serve(core, port_from_env()));
+            tauri::async_runtime::spawn(server::serve(core, port_from_env(), pre));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![command])

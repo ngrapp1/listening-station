@@ -338,9 +338,15 @@ fn new_token() -> String {
     (0..8).map(|_| A[r.random_range(0..A.len())] as char).collect()
 }
 
-pub async fn serve(core: Arc<AppCore>, port: u16) {
+/// `pre`: the local port already bound by Station's setup, before its window loads the face (28 Nov: loading first raced
+/// the server and showed WebView's "can't reach this page" on the TV).
+pub async fn serve(core: Arc<AppCore>, port: u16, pre: Option<std::net::TcpListener>) {
     let local = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
-    match tokio::net::TcpListener::bind(local).await {
+    let bound = match pre.and_then(|l| l.set_nonblocking(true).ok().map(|_| l)).and_then(|l| tokio::net::TcpListener::from_std(l).ok()) {
+        Some(l) => Ok(l),
+        None => tokio::net::TcpListener::bind(local).await,
+    };
+    match bound {
         Ok(l) => {
             log::info!("command endpoint and panel on http://{local}/");
             let app = router(Ctx { core: core.clone(), token: None });

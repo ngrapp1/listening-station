@@ -95,6 +95,9 @@ pub struct AppCore {
     reader_nav: Mutex<Option<OverlayFn>>,
     /// A reader holds the Surface Dial (its settings are open): a click goes to it, not to play and pause.
     dial_captured: std::sync::atomic::AtomicBool,
+    /// The face has its song's cover and is fading in (`face_ready`); Station shows its window then (owner, 28 Nov: the
+    /// window used to appear on a browser error page, then a test cover, then a grey record).
+    pub face_ready: std::sync::atomic::AtomicBool,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -159,6 +162,7 @@ impl AppCore {
             overlay: Mutex::new(None),
             reader_nav: Mutex::new(None),
             dial_captured: std::sync::atomic::AtomicBool::new(false),
+            face_ready: std::sync::atomic::AtomicBool::new(false),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -621,6 +625,10 @@ impl AppCore {
             "log" => {
                 // a reader reports something worth keeping in Station's log (e.g. the room camera's state)
                 log::info!("reader: {}", c.get("msg").and_then(|v| v.as_str()).unwrap_or(""));
+                Ok(Value::Null)
+            }
+            "face_ready" => {
+                self.face_ready.store(true, Ordering::Relaxed);
                 Ok(Value::Null)
             }
             "dial_tick" => {

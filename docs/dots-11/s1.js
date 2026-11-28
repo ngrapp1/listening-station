@@ -3,7 +3,7 @@
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo; uniform vec3 emph;
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   void main() { vec2 d0 = vec2(G) + 0.5 - res * 0.5; float cr = cos(rot), sr = sin(rot);
@@ -57,6 +57,10 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
       if (covt > 0.5) { float l = dot(cc, vec3(0.2126, 0.7152, 0.0722)); cc = l < 0.5 ? mix(gnd, inkB(), l * 2.0) : mix(inkB(), inkA(), l * 2.0 - 1.0); }
       cc = min(vec3(1.0), cc * covb);
       col = v > 0.6 ? gnd : cc; }
+    // Atmosphere (owner, 28 Nov): a soft linear gradient across the whole background, between the cover's two main
+    // colours, on everything outside the quarter-mark circle; inside it the record stays one flat colour.
+    if (atmo > 0.5 && col == gnd) { vec2 sp = vec2(G) / res; float rr = length(vec2(G) + 0.5 - res * 0.5);
+      if (rr > floor(res.y * 0.47) * 0.93) { float t = clamp((sp.x + 1.0 - sp.y) * 0.5, 0.0, 1.0); col = mix(mix(gnd, inkB(), 0.22), mix(gnd, inkC(), 0.16), t); } }
     o = vec4(col, 1.0); }`;
 
 // The spiral's moments are written across their whole lane plus a pixel (was only the line's width, 1 to 3 px at 4 s a
@@ -88,7 +92,8 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   // change can hold the old record for a moment: it keeps being cut (a player's crossfade tail lands on the old record),
   // and may coast to a stop and fade into the ground before the new record is placed, which then fades in and spins up.
   // XQS: hold (s), fade (s, the end of the hold, the disc coasting), fadeIn (s), drop (new record spins up from stop).
-  if (lathe && XQS.on) {
+  const XQS = lathe ? xqs() : { on: 0 };
+  if (XQS.on) {
     const now = performance.now() / 1000, X = self.X || (self.X = { name: s.name, last: s.time, at: 0, inAt: 0 });
     // a song that played under a second (the start, a skip through) is not held
     if (s.name !== X.name && !X.at) { if (X.last > 1) { X.at = now; X.from = X.name; X.base = X.last; } else X.name = s.name; }
@@ -130,7 +135,10 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     if (!s.playing || self.dropFree) { self.free = true; self.freeAt = now; }
     if (self.free) { self.dropFree = false;
       const wt = s.playing ? w0 + Math.max(-w0, Math.min(w0, (tgt - self.th) * 4 / T)) : 0;
-      self.w += (wt - self.w) * Math.min(1, rd * 3 / T); self.th += self.w * rd; }
+      self.w += (wt - self.w) * Math.min(1, rd * 3 / T);
+      // a coasting disc stops dead below 0.5 % of its speed (an exponential coast never quite stops: one flip in the still-picture check)
+      if (!s.playing && self.w < w0 * 0.005) self.w = 0;
+      self.th += self.w * rd; }
     else { self.th = tgt; self.w = w0; }
     // back on the needle (within half a degree, at speed): locked to the cut again, so the new groove sits under it
     // (or after 3 s free while playing, so uneven frames can never leave it hunting)
@@ -151,16 +159,21 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   const Hs = ((self.rot - NEEDLE) % TAU + TAU) % TAU, H0 = self.Hs ?? Hs; self.Hs = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
   if (lathe) COVM = o.cover ? 1 : 0;
-  return Object.assign(u, { ssel: CQS.ssel, covb: CQS.covb, covt: CQS.covt, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  return Object.assign(u, { ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
-// song change modes (board song-1): ?xmode=1 lift and drop, 2 hold through the crossfade (?xs, s), 3 both, 4 place the
-// new record (fade in and spin up, no hold)
-const XQS = (q => { const m = +(q.get("xmode") || 0), xs = +(q.get("xs") || 6);
-  return [{ on: 0 }, { on: 1, hold: 1.2, fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: xs, fade: 0, fadeIn: 0, drop: false },
-    { on: 1, hold: xs, fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: 0, fade: 0, fadeIn: 2.5, drop: true }][m] || { on: 0 }; })(new URLSearchParams(location.search));
-// board parameters for the colour and label boards (28 Nov); Station's settings take over what the owner keeps
-const CQS = (q => ({ ssel: +(q.get('ssel') || 0), covb: +(q.get('covb') || 1), covt: +(q.get('covt') || 0) }))(new URLSearchParams(location.search));
-const LATHE_OPTS = [["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
+// Song change (owner, 28 Nov, after board song-1: "I just want to make the crossfade work", and the spin down and up
+// between songs matter): the old record is held and cut through the player's crossfade (system.player_crossfade_s, at
+// least 1.2 s), coasts to a stop and fades over its last 1.2 s; the new record fades in over 1.5 s and spins up.
+// Boards still choose a mode with ?xmode: 0 as 0.3.12 (replaced at once), 1 lift and drop, 2 hold only (?xs s), 3 hold
+// then lift and drop, 4 place the new record.
+const XQP = new URLSearchParams(location.search);
+const xqs = () => { const xs = XQP.has("xs") ? +XQP.get("xs") : +((typeof STV !== "undefined" && STV["system.player_crossfade_s"]) || 0);
+  const T = [{ on: 0 }, { on: 1, hold: 1.2, fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: xs, fade: 0, fadeIn: 0, drop: false },
+    { on: 1, hold: Math.max(1.2, xs), fade: 1.2, fadeIn: 1.5, drop: true }, { on: 1, hold: 0, fade: 0, fadeIn: 2.5, drop: true }];
+  return T[XQP.has("xmode") ? +XQP.get("xmode") : 3] || T[0]; };
+// colour and label options (boards colour-1 and cover-5, all kept 28 Nov); a board can still set them in the URL
+const CQ = new URLSearchParams(location.search), cq = (k, d) => CQ.has(k) ? +CQ.get(k) : d;
+const LATHE_OPTS = [["cmode", "Colours: as the cover 0, one hue 1, colour ground 2, subtle colour ground 3", 0, 3, 1, cq("cmode", 0)], ["atmo", "Atmosphere: off 0, linear gradient 1", 0, 1, 1, cq("atmo", 0)], ["sink", "Score ink: light 0, main colour 1, second colour 2", 0, 2, 1, cq("ssel", 0)], ["covb", "Cover label brightness", 0.3, 1.5, 0.05, cq("covb", 1)], ["covt", "Cover label: full colour 0, one colour 1", 0, 1, 1, cq("covt", 0)], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["cover", "Label: paper 0 or the cover 1", 0, 1, 1, +(new URLSearchParams(location.search).get("cov") || 0) ? 1 : 0], ["sfin", "Score finish: as kept 0, record bowtie 1", 0, 1, 1, +(new URLSearchParams(location.search).get("sfin") || 0)], ["tempo", "Turn with the tempo: off 0, 4 / 8 / 16 beats a turn 1 to 3", 0, 3, 1, 0], ["finish", "Finish: as kept 0, record groove 1, foil label 2, full finish 3", 0, 3, 1, 0], ["groove", "Inner ring: spiral 0, renewing ring 1, off 2 (key G)", 0, 2, 1, 0], ["ringw", "Renewing ring: width (share of the groove band)", 0.05, 1, 0.01, 0.2], ["tpt", "Seconds a turn (disc, groove and score)", 4, 60, 1, 4], ["busy", "Score: share of slots punched (threshold calibrates per song)", 0.05, 0.6, 0.01, 0.25], ["pitch", "Print pitch (device pixels)", 1, 4, 1, 1], ["palette", "Colours: fixed inks 0 or the cover's 1 (key K)", 0, 1, 1, 1]];
 const SPIN_OPTS = [["rpm", "Platter speed (rpm)", 16, 78, 0.01, 33.33], ["spinup", "Start and stop time (s)", 0.1, 4, 0.1, 0.8], ["strobe", "Strobe dots on the rim", 0, 1, 1, 0]];
 const spinStatus = function () { return this.hz ? this.hz + " Hz display" + (this.N ? " · " + this.N + " strobe dots" : "") : ""; };
 DEMOS.length = 0; DEMOS.push(
@@ -200,10 +213,11 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 // "lathe", shown in Station's panel); the face follows them live over /ws and writes back what its keys and sliders change.
 // On claude.ai: the board keeps them in its own database, where Claude reads them.
 const LABELS = ["none", "names", "all"], GROOVES = ["spiral", "ring", "off"];
-const LATHE_IDS = { spinup: "lathe.spinup_s", tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn", sfin: "lathe.score_finish", cover: "lathe.cover_label" };
+const LATHE_IDS = { cmode: "lathe.colour_mode", atmo: "lathe.atmosphere", sink: "lathe.score_ink", covb: "lathe.cover_brightness", covt: "lathe.cover_tone", spinup: "lathe.spinup_s", tpt: "lathe.turn_s", groove: "lathe.groove", ringw: "lathe.ring_width", busy: "lathe.busy", pitch: "lathe.pitch_px", palette: "lathe.cover_colours", info: "lathe.label", black: "lathe.true_black", finish: "lathe.finish", tempo: "lathe.tempo_turn", sfin: "lathe.score_finish", cover: "lathe.cover_label" };
 const FINISHES = ["kept", "groove", "foil", "full"], SFINS = ["kept", "bowtie"], COVERS = ["paper", "cover"], TEMPOS = ["off", "4", "8", "16"];
-const toParam = (k, v) => k === "cover" ? COVERS[v] : k === "sfin" ? SFINS[v] : k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
-const fromParam = (k, v) => k === "cover" ? Math.max(0, COVERS.indexOf(String(v))) : k === "sfin" ? Math.max(0, SFINS.indexOf(String(v))) : k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
+const CMODES = ["cover", "one_hue", "colour_ground", "subtle_ground"], SINKS = ["light", "main", "second"], CTONES = ["full", "one_colour"];
+const toParam = (k, v) => k === "cmode" ? CMODES[v] : k === "sink" ? SINKS[v] : k === "covt" ? CTONES[v] : k === "atmo" ? !!v : k === "cover" ? COVERS[v] : k === "sfin" ? SFINS[v] : k === "tempo" ? TEMPOS[v] : k === "finish" ? FINISHES[v] : k === "black" ? !!v : k === "groove" ? GROOVES[v] : k === "palette" ? !!v : k === "info" ? LABELS[v] : v;
+const fromParam = (k, v) => k === "cmode" ? Math.max(0, CMODES.indexOf(String(v))) : k === "sink" ? Math.max(0, SINKS.indexOf(String(v))) : k === "covt" ? Math.max(0, CTONES.indexOf(String(v))) : k === "atmo" ? (v ? 1 : 0) : k === "cover" ? Math.max(0, COVERS.indexOf(String(v))) : k === "sfin" ? Math.max(0, SFINS.indexOf(String(v))) : k === "tempo" ? Math.max(0, TEMPOS.indexOf(String(v))) : k === "finish" ? Math.max(0, FINISHES.indexOf(v)) : k === "black" ? !!v : k === "groove" ? Math.max(0, GROOVES.indexOf(v)) : k === "palette" ? (v ? 1 : 0) : k === "info" ? Math.max(0, LABELS.indexOf(v)) : +v;
 const latheVal = k => k === "info" ? INFO : k === "black" ? BLACK : opts[0][k];
 const latheNow = () => Object.fromEntries(Object.entries(LATHE_IDS).map(([k, id]) => [id, toParam(k, latheVal(k))]));
 function latheApply(values) {

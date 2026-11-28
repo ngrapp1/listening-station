@@ -46,7 +46,9 @@ setInterval(async () => { if (typeof sig === "undefined" || sig.source !== "live
   // ?art=: a recorded song's cover (docs/signature-1), in place of Station's /art
   try { const r = await fetch(window.ARTSRC || new URLSearchParams(location.search).get("art") || "/art", { cache: "no-store" }); if (!r.ok) return; const b = await r.blob(), u = new Uint8Array(await b.arrayBuffer()); let h = u.length; for (let i = 0; i < u.length; i += 997) h = (h * 31 + u[i]) >>> 0;
     if (h === artKey) return; const bm = await createImageBitmap(b), first = !albumCanvas; const n = Math.min(512, bm.width, bm.height); albumCanvas = Object.assign(document.createElement("canvas"), { width: n, height: n }); albumCanvas.getContext("2d").drawImage(bm, 0, 0, n, n); artKey = h;
-    if (first || SRC[colIx] === "album") setCol(0); } catch (e) {} }, 1000);
+    // the first cover is applied at once, not crossfaded from the placeholder (owner, 28 Nov: the startup)
+    if (first) { const k = typeof SONGM !== "undefined" ? SONGM.kind : null; if (k) SONGM.kind = "none"; setCol(0); if (k) SONGM.kind = k; }
+    else if (SRC[colIx] === "album") setCol(0); } catch (e) {} }, 1000);
 
 const COLGL = `uniform vec3 k1, k2, k3, kl, kd, q0, q1, q2, q3;
 vec3 stop(int i) { return i <= 0 ? q0 : i == 1 ? q1 : i == 2 ? q2 : q3; }                       // the cover's colours from dark to light

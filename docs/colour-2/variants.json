@@ -1,0 +1,111 @@
+[
+ {
+  "name": "Colour ground (round 1, kept)",
+  "cmode": 2,
+  "what": "Round 1's colour ground, for reference: the cover's main colour fills the screen at 42 % brightness, the readings in its tints and shades.",
+  "try": [
+   "Keep it in mind as the strongest version."
+  ],
+  "spec": [
+   [
+    "Ground",
+    "main colour, 42 % brightness, full saturation"
+   ]
+  ]
+ },
+ {
+  "name": "Subtle colour ground",
+  "cmode": 3,
+  "what": "The atmosphere you meant: the colour ground, quieter. The cover's hue at 20 % brightness and three-quarter saturation, with the readings in softer tints and shades.",
+  "try": [
+   "From the chair in the evening: is it present without being a lit field?",
+   "Compare against 1."
+  ],
+  "spec": [
+   [
+    "Ground",
+    "main hue, 20 % brightness, 75 % saturation"
+   ],
+   [
+    "Inks",
+    "tints at 92 % and 96 %, shades at 66 % and 42 %"
+   ]
+  ]
+ },
+ {
+  "name": "Gradient around the record",
+  "atmo": 1,
+  "what": "The colours as the cover, on the grey ground, with a linear gradient across the whole background: from the cover's main colour at the top left to its second colour at the bottom right, softly. Everything outside the quarter-mark circle (ticks, figures, the screen) takes it; inside, the record stays one flat colour.",
+  "try": [
+   "Look at the edge of the quarter-mark circle: the flat record against the gradient.",
+   "Is the gradient felt more than seen?"
+  ],
+  "spec": [
+   [
+    "Gradient",
+    "diagonal, main colour 22 % into the ground → second colour 16 %"
+   ],
+   [
+    "Record",
+    "flat inside 93 % of the disc's radius"
+   ]
+  ]
+ },
+ {
+  "name": "Gradient, one hue",
+  "cmode": 1,
+  "atmo": 1,
+  "what": "The gradient on the one-hue palette: one colour family, from lighter to deeper across the screen.",
+  "try": [
+   "Compare against 3: calmer or flatter?"
+  ],
+  "spec": [
+   [
+    "Palette",
+    "one hue"
+   ],
+   [
+    "Gradient",
+    "as 3"
+   ]
+  ]
+ },
+ {
+  "name": "Gradient on the subtle ground",
+  "cmode": 3,
+  "atmo": 1,
+  "what": "Variants 2 and 3 together: the subtle colour ground, and the gradient around the record.",
+  "try": [
+   "Does the flat record still read as a record on a coloured ground?"
+  ],
+  "spec": [
+   [
+    "Ground",
+    "as 2"
+   ],
+   [
+    "Gradient",
+    "as 3, from the subtle palette's tints"
+   ]
+  ]
+ },
+ {
+  "name": "Gradient on the colour ground",
+  "cmode": 2,
+  "atmo": 1,
+  "what": "The full colour ground with the gradient around the record: the boldest version.",
+  "try": [
+   "Too much light for a dark room?"
+  ],
+  "spec": [
+   [
+    "Ground",
+    "as 1"
+   ],
+   [
+    "Gradient",
+    "as 3"
+   ]
+  ]
+ }
+]

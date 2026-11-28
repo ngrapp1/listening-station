@@ -23,11 +23,18 @@ if (new URLSearchParams(location.search).has("face")) {
   // Startup (28 Nov recording: a purple test cover, then a grey record, then the song's own colours after about 10 s):
   // on Station the picture stays black until the playing song's cover has arrived (at most 5 s), then fades in over
   // 1.5 s. Not for the measured checks (?measure), which time their own frames.
+  // Station keeps its window hidden until this page says it is ready (face_ready), so nothing before that (a browser
+  // page, a test cover, a grey record) can reach the TV. Polled with timers: a hidden window may get no animation frames.
+  // until the first cover arrives, Station's palette is the neutral round-2 inks, never a test cover
+  if (location.port === "47800" && !albumCanvas) { const k = typeof SONGM !== "undefined" ? SONGM.kind : null; if (k) SONGM.kind = "none"; setCol(SRC.indexOf("ink")); if (k) SONGM.kind = k; }
   if (location.port === "47800" && !new URLSearchParams(location.search).has("measure")) {
     stage.style.opacity = "0"; const t0 = performance.now();
-    const reveal = () => { if (albumCanvas || performance.now() - t0 > 5000) { stage.style.transition = "opacity 1.5s ease"; stage.style.opacity = "1"; } else requestAnimationFrame(reveal); };
-    requestAnimationFrame(reveal);
-  }
+    const reveal = () => { if (!albumCanvas && performance.now() - t0 < 5000) return void setTimeout(reveal, 50);
+      fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "face_ready" }) }).catch(() => {});
+      // the window appears black, then the picture fades in
+      setTimeout(() => { stage.style.transition = "opacity 1.5s ease"; stage.style.opacity = "1"; }, 150); };
+    setTimeout(reveal, 50);
+  } else if (location.port === "47800") fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "face_ready" }) }).catch(() => {});
   // a recorded song (?frames=) plays anywhere, not only from Station
   if (location.port !== "47800" && new URLSearchParams(location.search).has("frames")) goLive();
   // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/

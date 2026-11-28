@@ -7,6 +7,16 @@
 
 // ---- the settings: 8 for the Lathe (readers/lathe/params.toml) and 7 for Station (registry/params.toml) ----
 const SETTINGS = [
+  { g: "LATHE", id: "lathe.colour_mode", k: "cmode", label: "Colours", kind: "pick", opts: ["AS THE COVER", "ONE HUE", "COLOUR GROUND", "SUBTLE GROUND"],
+    desc: "How the disc takes its colours from the cover." },
+  { g: "LATHE", id: "lathe.atmosphere", k: "atmo", label: "Atmosphere", kind: "pick", opts: ["OFF", "GRADIENT"],
+    desc: "A soft gradient of the cover's colours around the record." },
+  { g: "LATHE", id: "lathe.score_ink", k: "sink", label: "Score colour", kind: "pick", opts: ["LIGHTEST", "MAIN COLOUR", "SECOND COLOUR"],
+    desc: "Which of the cover's colours the outer ring takes." },
+  { g: "LATHE", id: "lathe.cover_brightness", k: "covb", label: "Label brightness", kind: "num", min: 0.3, max: 1.5, step: 0.05, fmt: v => String(Math.round(v * 100)), unit: "%",
+    desc: "How bright the album cover on the label is." },
+  { g: "LATHE", id: "lathe.cover_tone", k: "covt", label: "Label colour", kind: "pick", opts: ["FULL COLOUR", "ONE COLOUR"],
+    desc: "The cover in its own colours, or redrawn in the disc's." },
   { g: "LATHE", id: "lathe.spinup_s", k: "spinup", label: "Start and stop", kind: "num", min: 0.1, max: 4, step: 0.1, fmt: v => v.toFixed(1), unit: "SECONDS",
     desc: "How long the disc takes to come to a stop on pause, and to spin up on play." },
   { g: "LATHE", id: "lathe.turn_s", k: "tpt", label: "Seconds a turn", kind: "num", min: 4, max: 60, step: 1, fmt: v => String(v), unit: "SECONDS",

@@ -9,6 +9,52 @@ label = "Lathe (the Instrument)"
 # when its keys (K, G, I) or the review board's sliders change them.
 
 [[param]]
+id = "lathe.colour_mode"
+label = "Colours from the cover: as the cover, one hue, colour ground, subtle colour ground"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["cover", "one_hue", "colour_ground", "subtle_ground"]
+default = "cover"
+
+[[param]]
+id = "lathe.atmosphere"
+label = "Atmosphere: a linear gradient of the cover's colours outside the record"
+group = "lathe"
+scope = "global"
+type = "bool"
+default = false
+
+[[param]]
+id = "lathe.score_ink"
+label = "Score colour: the cover's lightest, main or second colour"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["light", "main", "second"]
+default = "light"
+
+[[param]]
+id = "lathe.cover_brightness"
+label = "Cover label brightness"
+group = "lathe"
+scope = "global"
+type = "float"
+min = 0.3
+max = 1.5
+step = 0.05
+default = 1.0
+
+[[param]]
+id = "lathe.cover_tone"
+label = "Cover label: full colour, or one colour from the disc's palette"
+group = "lathe"
+scope = "global"
+type = "enum"
+options = ["full", "one_colour"]
+default = "full"
+
+[[param]]
 id = "lathe.spinup_s"
 label = "Start and stop time: the disc coasts to a stop on pause and spins up on play"
 group = "lathe"

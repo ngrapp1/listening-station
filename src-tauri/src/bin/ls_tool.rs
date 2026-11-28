@@ -87,7 +87,7 @@ fn main() {
             listening_station_lib::lights::start(&dir, core.bus.clone());
             core.set_screenshot(Box::new(|path, meta| listening_station_lib::refframe::capture_rect(path, None, meta)));
             let rt = tokio::runtime::Runtime::new().unwrap();
-            rt.block_on(server::serve(core, port_from_env()));
+            rt.block_on(server::serve(core, port_from_env(), None));
         }
         Some("lights") => {
             // ls-tool lights <data_dir> ['{"on":true}']: connects every lamp in lights.json and tapo.json, prints their state after
