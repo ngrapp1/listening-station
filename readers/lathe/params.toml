@@ -35,6 +35,14 @@ type = "bool"
 default = false
 
 [[param]]
+id = "lathe.label_foil"
+label = "Label text foil: the names catch the room's light as the label turns"
+group = "lathe"
+scope = "global"
+type = "bool"
+default = false
+
+[[param]]
 id = "lathe.colour_mode"
 label = "Colours from the cover: as the cover, one hue, colour ground, subtle colour ground"
 group = "lathe"

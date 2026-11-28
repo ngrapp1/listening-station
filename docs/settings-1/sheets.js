@@ -56,6 +56,8 @@ const SETTINGS_FULL = [
     desc: "The paper label's design, when the album cover is not shown." },
   { g: "LABEL", id: "lathe.label_text_colour", k: "labt", label: "Label text colour", kind: "pick", opts: ["CUT TO THE GROUND", "THE CENTRE'S COLOUR"],
     desc: "The names cut through to the background, or printed in the centre's colour (on two tones, the other half's)." },
+  { g: "LABEL", id: "lathe.label_foil", k: "lfoil", label: "Text foil", kind: "pick", opts: ["OFF", "ON"],
+    desc: "The names stamped in foil: they catch the room's light as the label turns. Works with any label and text colour." },
   { g: "LABEL", id: "lathe.cover_brightness", k: "covb", label: "Cover brightness", kind: "num", min: 0.3, max: 1.5, step: 0.05, fmt: v => String(Math.round(v * 100)), unit: "%",
     desc: "How bright the album cover on the label is." },
   { g: "LABEL", id: "lathe.cover_tone", k: "covt", label: "Cover colours", kind: "pick", opts: ["ITS OWN", "THE RECORD'S"],
