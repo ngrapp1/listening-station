@@ -1102,6 +1102,10 @@ const SETTINGS = [
     desc: "Which screen Station fills, from its next start." },
   { g: "STATION", id: "system.room_dim", label: "Dim with the room", kind: "pick", opts: ["OFF", "ON"],
     desc: "The webcam reads only how bright the room is and dims the picture when it is dark." },
+  { g: "STATION", id: "system.room_read", label: "Room reading", kind: "pick", opts: ["ONCE", "EVERY FEW MINUTES", "ALWAYS"], vals: ["once", "interval", "always"],
+    desc: "When the webcam looks: once when turned on, every few minutes, or all the time. Its light is on only while it looks." },
+  { g: "STATION", id: "system.room_every_min", label: "Read the room every", kind: "num", min: 1, max: 60, step: 1, fmt: v => String(v), unit: "MINUTES",
+    desc: "The time between readings, when reading every few minutes." },
   { g: "STATION", id: "system.room_dim_floor", label: "Darkest picture", kind: "num", min: 0.05, max: 1, step: 0.05, fmt: v => v.toFixed(2),
     desc: "How dark the picture may go in a dark room, as a share of full." },
   { g: "STATION", id: "system.hide_cursor", label: "Cursor on the TV", kind: "pick", opts: ["SHOWN", "HIDDEN"],
@@ -1112,15 +1116,21 @@ const SETTINGS = [
     desc: "Let a phone on your network open these settings." },
   { g: "STATION", id: "system.dial_click_plays", label: "Dial click", kind: "pick", opts: ["NOTHING", "PLAY / PAUSE"],
     desc: "What a Dial click does while these settings are closed." },
-  { g: "STATION", id: "system.dial_volume_per_turn", label: "Dial volume", kind: "num", min: 0.1, max: 1, step: 0.05, fmt: v => String(Math.round(v * 100)), unit: "% PER TURN",
-    desc: "How much one full turn of the Dial changes the volume." },
+  { g: "STATION", id: "system.dial_volume_db_per_turn", label: "Dial volume", kind: "num", min: 6, max: 72, step: 3, fmt: v => String(v), unit: "DB PER TURN",
+    desc: "How much one full turn of the Dial changes the loudness, in even 1 dB steps." },
+  { g: "STATION", id: "system.dial_double_s", label: "Double click", kind: "num", min: 0.2, max: 0.8, step: 0.05, fmt: v => v.toFixed(2), unit: "SECONDS",
+    desc: "The longest gap between the two clicks. A single click waits this long before it plays or pauses." },
+  { g: "STATION", id: "system.dial_long_s", label: "Long press", kind: "num", min: 0.3, max: 1.5, step: 0.05, fmt: v => v.toFixed(2), unit: "SECONDS",
+    desc: "How long to hold the Dial down to open or close these settings." },
+  { g: "STATION", id: "system.dial_sheet_step_deg", label: "Settings step", kind: "num", min: 8, max: 45, step: 1, fmt: v => String(v), unit: "DEGREES",
+    desc: "How far to turn for one step here." },
   { g: "STATION", id: "system.dial_haptics", label: "Dial ticks", kind: "pick", opts: ["OFF", "ON"],
     desc: "A tick under your hand on every step." },
   { g: "STATION", id: "engine.evening_gap_h", label: "New evening after", kind: "num", min: 0.5, max: 24, step: 0.5, fmt: v => String(v), unit: "HOURS OF SILENCE",
     desc: "The silence that starts a new evening, from the next start." },
 ];
 const ON_STATION = location.port === "47800";
-const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_per_turn": 0.5, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option
@@ -1439,7 +1449,8 @@ function drumFrame(vis) {
 function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = true;
   if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "dial_capture", on }) }).catch(() => {}); }
 // The Surface Dial, as Station's gestures (dial.rs, docs/dial-plan.md): a long press opens or closes; turning walks the
-// settings, or changes the value while adjusting; a click starts and ends adjusting. One step per 15 degrees. Press and
+// settings, or changes the value while adjusting; a click starts and ends adjusting. One step per
+// system.dial_sheet_step_deg (20 degrees; 15 overshot, owner 27 Nov). Press and
 // turn: jumps to the next or previous group while choosing, or steps ten at a time while adjusting. Each step ticks the
 // Dial under the hand; a firm tick where it stops (the first or last setting, the end of a value's range).
 { let acc = 0;
@@ -1453,7 +1464,7 @@ function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = tr
     if (!SHEET.open) return;
     if (m.event === "click") { SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }
     if (m.event !== "turn" && m.event !== "press_turn") return;
-    acc += m.degrees; const n = acc > 0 ? Math.floor(acc / 15) : Math.ceil(acc / 15); if (!n) return; acc -= n * 15;
+    const per = Math.max(1, +(STV["system.dial_sheet_step_deg"] ?? 20)); acc += m.degrees; const n = acc > 0 ? Math.floor(acc / per) : Math.ceil(acc / per); if (!n) return; acc -= n * per;
     const coarse = m.event === "press_turn", before = SHEET.adjust ? sGet(SETTINGS[SHEET.sel]) : SHEET.sel;
     if (SHEET.adjust) sStep(SETTINGS[SHEET.sel], coarse ? n * 10 : n);
     else if (coarse) { for (let k = 0; k < Math.abs(n); k++) SHEET.sel = group(Math.sign(n)); }
@@ -1505,16 +1516,22 @@ requestAnimationFrame(palFrame);
 SONGM.kind = 'crossfade'; SONGM.p = { in: 8 };   // kept 27 Nov (docs/breath-2, variant 3)
 // Dim with the room (owner, 27 Nov): the webcam reads only the room's brightness and dims the picture in a dark room, so
 // the screen does not pull attention from the listening. Off until turned on ("Dim with the room" on the Dial, Station's
-// system.room_dim). Reads one 64 x 48 frame every 2 s; no image is kept or sent, only one number. Webcams adjust their own
-// exposure, which hides how dark a room is, so it asks for a fixed manual exposure where the camera allows it, and
-// otherwise reads the exposure the camera chose (a long exposure means a dark room). The brightness then eases over about
-// 20 s between a floor (system.room_dim_floor, 20 %) and full, as a plain multiply of the picture.
+// system.room_dim). No image is kept or sent, only one number. Webcams adjust their own exposure, which hides how dark a
+// room is, so it asks for a fixed manual exposure where the camera allows it, and otherwise reads the exposure the camera
+// chose (a long exposure means a dark room). The brightness then eases between a floor (system.room_dim_floor, 20 %) and
+// full, as a plain multiply of the picture.
+// When it reads (owner, 27 Nov: the webcam's light "is fairly bright and could be seen as taking away from the intention";
+// the light is wired to the camera being on, so it cannot be switched off from here): system.room_read "once" reads when
+// turned on, "interval" every system.room_every_min minutes (5), "always" streams and reads every 2 s. A single read
+// turns the camera on, waits 1.5 s for the exposure to settle, averages five frames over 1 s and turns it off again, so
+// the light is on for about 2.5 s.
 (() => {
   if (location.port !== "47800" || typeof STV === "undefined") return;
-  const ROOM = { on: false, stream: null, video: null, cv: null, lum: null, factor: 1, mode: "", last: 0 };
+  const ROOM = { on: false, stream: null, video: null, cv: null, lum: null, factor: 1, mode: "", last: 0, read: "", busy: false, lastRead: 0 };
   window.__room = ROOM;
   const say = msg => fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "log", msg: "room: " + msg }) }).catch(() => {});
-  const stop = () => { if (ROOM.stream) ROOM.stream.getTracks().forEach(t => t.stop()); ROOM.stream = null; ROOM.lum = null; ROOM.mode = ""; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const stop = () => { if (ROOM.stream) ROOM.stream.getTracks().forEach(t => t.stop()); ROOM.stream = null; ROOM.video = null; };
   async function start() {
     try {
       ROOM.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 64, height: 48, frameRate: 5 }, audio: false });
@@ -1524,28 +1541,49 @@ SONGM.kind = 'crossfade'; SONGM.p = { in: 8 };   // kept 27 Nov (docs/breath-2, 
         try { await track.applyConstraints({ advanced: [{ exposureMode: "manual", exposureTime: t }] }); ROOM.mode = "fixed exposure"; } catch (e) { ROOM.mode = "camera's own exposure"; }
       } else ROOM.mode = caps.exposureTime ? "camera's own exposure" : "picture only";
       ROOM.video = Object.assign(document.createElement("video"), { muted: true, playsInline: true }); ROOM.video.srcObject = ROOM.stream; await ROOM.video.play();
-      ROOM.cv = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
-      say("camera on, " + ROOM.mode);
-    } catch (e) { ROOM.mode = "no camera: " + (e.name || e.message); say(ROOM.mode); stop(); }
+      ROOM.cv = ROOM.cv || Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
+      return true;
+    } catch (e) { ROOM.mode = "no camera: " + (e.name || e.message); say(ROOM.mode); stop(); return false; }
   }
-  function sample() {
-    if (!ROOM.video || !ROOM.cv) return;
+  // one frame's brightness, 0..1
+  function lumNow() {
     const x = ROOM.cv.getContext("2d", { willReadFrequently: true }); x.drawImage(ROOM.video, 0, 0, 64, 48);
     const d = x.getImageData(0, 0, 64, 48).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
     let lum = s / (d.length / 4) / 255;
-    if (ROOM.mode === "camera's own exposure") { const st = ROOM.stream.getVideoTracks()[0].getSettings(); if (st.exposureTime) lum = Math.min(1, lum * 20 / Math.max(1, st.exposureTime)); }   // a longer exposure: a darker room
-    ROOM.lum = ROOM.lum === null ? lum : ROOM.lum + (lum - ROOM.lum) * 0.1;   // about 20 s at one sample every 2 s
+    // a longer exposure means a darker room
+    if (ROOM.mode === "camera's own exposure") { const st = ROOM.stream.getVideoTracks()[0].getSettings(); if (st.exposureTime) lum = Math.min(1, lum * 20 / Math.max(1, st.exposureTime)); }
+    return lum;
+  }
+  // continuous: smoothed over about 20 s at one sample every 2 s
+  function sample() {
+    if (!ROOM.video) return;
+    const lum = lumNow(); ROOM.lum = ROOM.lum === null ? lum : ROOM.lum + (lum - ROOM.lum) * 0.1;
     if ((ROOM.n = (ROOM.n || 0) + 1) % 15 === 1) say(`brightness ${lum.toFixed(3)}, smoothed ${ROOM.lum.toFixed(3)}, picture ${ROOM.factor.toFixed(2)}`);
   }
+  // a single read: the camera (and its light) on for about 2.5 s
+  async function readOnce() {
+    ROOM.busy = true; const t0 = performance.now();
+    if (await start()) {
+      await wait(1500); let s = 0; for (let k = 0; k < 5; k++) { s += lumNow(); await wait(200); }
+      ROOM.lum = s / 5; stop();
+      say(`read (${ROOM.read}, ${ROOM.mode}): brightness ${ROOM.lum.toFixed(3)}, camera on ${((performance.now() - t0) / 1000).toFixed(1)} s, picture going to ${target().toFixed(2)}`);
+    }
+    ROOM.lastRead = performance.now(); ROOM.busy = false;
+  }
+  // Calibrated 27 Nov in the owner's room (fixed exposure): lamps on read a steady 0.145, lights off 0.000. So full
+  // brightness from 0.12 up, the floor at 0.01 and below (the first guess, 0.04 to 0.34, dimmed the lit room to 48 %).
+  const target = () => { const floor = +(STV["system.room_dim_floor"] ?? 0.2); return ROOM.on && ROOM.lum !== null ? floor + (1 - floor) * Math.min(1, Math.max(0, (ROOM.lum - 0.01) / 0.11)) : 1; };
   function frame() {
     requestAnimationFrame(frame);
-    const want = !!STV["system.room_dim"];
-    if (want !== ROOM.on) { ROOM.on = want; if (want) start(); else { stop(); } }
-    const now = performance.now(); if (ROOM.on && now - ROOM.last > 2000) { ROOM.last = now; sample(); }
-    // Calibrated 27 Nov in the owner's room (fixed exposure): lamps on read a steady 0.145, lights off 0.000. So full
-    // brightness from 0.12 up, the floor at 0.01 and below (the first guess, 0.04 to 0.34, dimmed the lit room to 48 %).
-    const floor = +(STV["system.room_dim_floor"] ?? 0.2), target = ROOM.on && ROOM.lum !== null ? floor + (1 - floor) * Math.min(1, Math.max(0, (ROOM.lum - 0.01) / 0.11)) : 1;
-    ROOM.factor += (target - ROOM.factor) * 0.01;   // eases with the room, never in a jump
+    const want = !!STV["system.room_dim"], read = String(STV["system.room_read"] ?? "interval"), now = performance.now();
+    if (want !== ROOM.on || read !== ROOM.read) { ROOM.on = want; ROOM.read = read; ROOM.lastRead = 0; ROOM.lum = null; if (!ROOM.busy) stop();
+      if (want && read === "always") start().then(ok => ok && say("camera on, " + ROOM.mode + ", reading all the time")); }
+    if (ROOM.on && !ROOM.busy) {
+      if (read === "always") { if (ROOM.stream && now - ROOM.last > 2000) { ROOM.last = now; sample(); } }
+      else if (!ROOM.lastRead || (read === "interval" && now - ROOM.lastRead > Math.max(1, +(STV["system.room_every_min"] ?? 5)) * 60000)) readOnce();
+    }
+    // eases with the room, never in a jump
+    ROOM.factor += (target() - ROOM.factor) * 0.01;
     const f = Math.round(ROOM.factor * 100) / 100; if (f !== ROOM.shown) { ROOM.shown = f; stage.style.filter = f < 0.995 ? `brightness(${f})` : ""; }
   }
   requestAnimationFrame(frame);

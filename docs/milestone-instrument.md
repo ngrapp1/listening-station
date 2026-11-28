@@ -333,3 +333,15 @@ Raw loudness still sits high on dense music (median 0.87); the groove's width is
 
 - **Room dimming calibrated** from two hours in the owner's room with a fixed exposure. Lamps on read a steady 0.145, and the old mapping dimmed the picture to 48 %. Lights off read 0.000. The picture is now at full from 0.12 up and at the floor (20 %) at 0.01 and below.
 - **The cover label now follows the song.** It used to fetch `/art?<cover name>`, but that name is always "Album cover", so it never fetched again. It now draws from the cover the colours re-fetch on each track change.
+
+## 0.3.9 to 0.3.11 (27–28 Nov): the Dial as the only control
+
+- **0.3.9:** gestures (turn, click, double click, long press, press and turn), volume, double click for the next track, and Station's own haptic ticks.
+- **0.3.10:** Station's window owns the Dial through Windows' RadialController. In 0.3.9 Windows' wheel kept the Dial: Windows now gives raw reports only to the window in front, and it had changed the Dial's resolution. Your test with 0.3.10: every gesture worked.
+- **0.3.11, your tuning:**
+  - volume in even 1 dB steps, 30 dB per turn;
+  - the double click window 0.3 s → 0.45 s (you double-clicked 0.39 s apart, which counted as two clicks);
+  - one settings step per 20° (was 15°);
+  - the long press hold set from the Dial (0.6 s);
+  - the stuck "long vibrate" fixed: waveform 4 is continuous and needs a stop, now sent after 60 ms.
+- **0.3.11, room camera:** reads once, every N minutes (5 by default) or all the time. A single read keeps the camera (and its light) on for about 2.5 s. The Dell WB7022's light is wired to the camera being on.

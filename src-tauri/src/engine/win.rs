@@ -52,17 +52,20 @@ fn endpoint_volume() -> Option<EndpointVolume> {
     }
 }
 
-/// Change the Windows output volume by `delta` (share of full), clamped to 0..1; returns (before, after). The calling
+/// Change the Windows output volume by `db` decibels, within the device's range; returns (before, after, min, max) in
+/// dB. Even loudness steps at any level (owner, 27 Nov: 2 % of the scalar jumped at low listening levels). The calling
 /// thread must have COM initialised.
-pub fn nudge_volume(delta: f32) -> Option<(f32, f32)> {
+pub fn nudge_volume_db(db: f32) -> Option<(f32, f32, f32, f32)> {
     unsafe {
         let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
         let dev = en.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
         let vol: IAudioEndpointVolume = dev.Activate(CLSCTX_ALL, None).ok()?;
-        let a = vol.GetMasterVolumeLevelScalar().ok()?;
-        let b = ((a + delta) * 100.0).round().clamp(0.0, 100.0) / 100.0;
-        vol.SetMasterVolumeLevelScalar(b, std::ptr::null()).ok()?;
-        Some((a, b))
+        let (mut lo, mut hi, mut inc) = (0f32, 0f32, 0f32);
+        vol.GetVolumeRange(&mut lo, &mut hi, &mut inc).ok()?;
+        let a = vol.GetMasterVolumeLevel().ok()?;
+        let b = (a + db).clamp(lo, hi);
+        vol.SetMasterVolumeLevel(b, std::ptr::null()).ok()?;
+        Some((a, b, lo, hi))
     }
 }
 

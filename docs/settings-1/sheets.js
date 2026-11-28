@@ -36,6 +36,10 @@ const SETTINGS = [
     desc: "Which screen Station fills, from its next start." },
   { g: "STATION", id: "system.room_dim", label: "Dim with the room", kind: "pick", opts: ["OFF", "ON"],
     desc: "The webcam reads only how bright the room is and dims the picture when it is dark." },
+  { g: "STATION", id: "system.room_read", label: "Room reading", kind: "pick", opts: ["ONCE", "EVERY FEW MINUTES", "ALWAYS"], vals: ["once", "interval", "always"],
+    desc: "When the webcam looks: once when turned on, every few minutes, or all the time. Its light is on only while it looks." },
+  { g: "STATION", id: "system.room_every_min", label: "Read the room every", kind: "num", min: 1, max: 60, step: 1, fmt: v => String(v), unit: "MINUTES",
+    desc: "The time between readings, when reading every few minutes." },
   { g: "STATION", id: "system.room_dim_floor", label: "Darkest picture", kind: "num", min: 0.05, max: 1, step: 0.05, fmt: v => v.toFixed(2),
     desc: "How dark the picture may go in a dark room, as a share of full." },
   { g: "STATION", id: "system.hide_cursor", label: "Cursor on the TV", kind: "pick", opts: ["SHOWN", "HIDDEN"],
@@ -46,15 +50,21 @@ const SETTINGS = [
     desc: "Let a phone on your network open these settings." },
   { g: "STATION", id: "system.dial_click_plays", label: "Dial click", kind: "pick", opts: ["NOTHING", "PLAY / PAUSE"],
     desc: "What a Dial click does while these settings are closed." },
-  { g: "STATION", id: "system.dial_volume_per_turn", label: "Dial volume", kind: "num", min: 0.1, max: 1, step: 0.05, fmt: v => String(Math.round(v * 100)), unit: "% PER TURN",
-    desc: "How much one full turn of the Dial changes the volume." },
+  { g: "STATION", id: "system.dial_volume_db_per_turn", label: "Dial volume", kind: "num", min: 6, max: 72, step: 3, fmt: v => String(v), unit: "DB PER TURN",
+    desc: "How much one full turn of the Dial changes the loudness, in even 1 dB steps." },
+  { g: "STATION", id: "system.dial_double_s", label: "Double click", kind: "num", min: 0.2, max: 0.8, step: 0.05, fmt: v => v.toFixed(2), unit: "SECONDS",
+    desc: "The longest gap between the two clicks. A single click waits this long before it plays or pauses." },
+  { g: "STATION", id: "system.dial_long_s", label: "Long press", kind: "num", min: 0.3, max: 1.5, step: 0.05, fmt: v => v.toFixed(2), unit: "SECONDS",
+    desc: "How long to hold the Dial down to open or close these settings." },
+  { g: "STATION", id: "system.dial_sheet_step_deg", label: "Settings step", kind: "num", min: 8, max: 45, step: 1, fmt: v => String(v), unit: "DEGREES",
+    desc: "How far to turn for one step here." },
   { g: "STATION", id: "system.dial_haptics", label: "Dial ticks", kind: "pick", opts: ["OFF", "ON"],
     desc: "A tick under your hand on every step." },
   { g: "STATION", id: "engine.evening_gap_h", label: "New evening after", kind: "num", min: 0.5, max: 24, step: 0.5, fmt: v => String(v), unit: "HOURS OF SILENCE",
     desc: "The silence that starts a new evening, from the next start." },
 ];
 const ON_STATION = location.port === "47800";
-const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_per_turn": 0.5, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option
@@ -373,7 +383,8 @@ function drumFrame(vis) {
 function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = true;
   if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "dial_capture", on }) }).catch(() => {}); }
 // The Surface Dial, as Station's gestures (dial.rs, docs/dial-plan.md): a long press opens or closes; turning walks the
-// settings, or changes the value while adjusting; a click starts and ends adjusting. One step per 15 degrees. Press and
+// settings, or changes the value while adjusting; a click starts and ends adjusting. One step per
+// system.dial_sheet_step_deg (20 degrees; 15 overshot, owner 27 Nov). Press and
 // turn: jumps to the next or previous group while choosing, or steps ten at a time while adjusting. Each step ticks the
 // Dial under the hand; a firm tick where it stops (the first or last setting, the end of a value's range).
 { let acc = 0;
@@ -387,7 +398,7 @@ function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = tr
     if (!SHEET.open) return;
     if (m.event === "click") { SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }
     if (m.event !== "turn" && m.event !== "press_turn") return;
-    acc += m.degrees; const n = acc > 0 ? Math.floor(acc / 15) : Math.ceil(acc / 15); if (!n) return; acc -= n * 15;
+    const per = Math.max(1, +(STV["system.dial_sheet_step_deg"] ?? 20)); acc += m.degrees; const n = acc > 0 ? Math.floor(acc / per) : Math.ceil(acc / per); if (!n) return; acc -= n * per;
     const coarse = m.event === "press_turn", before = SHEET.adjust ? sGet(SETTINGS[SHEET.sel]) : SHEET.sel;
     if (SHEET.adjust) sStep(SETTINGS[SHEET.sel], coarse ? n * 10 : n);
     else if (coarse) { for (let k = 0; k < Math.abs(n); k++) SHEET.sel = group(Math.sign(n)); }

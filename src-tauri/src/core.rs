@@ -333,14 +333,13 @@ impl AppCore {
 
     /// Execute one command. Shapes: {"cmd": "...", ...}.
     /// Listen to the Surface Dial (works with Station unfocused) and act on its gestures (docs/dial-plan.md). With the
-    /// settings sheet closed: turn sets the Windows volume (`system.dial_volume_per_turn`, 2 % steps, a tick each and a
-    /// firm tick at 0 and 100 %), click plays or pauses (`system.dial_click_plays`), double click goes to the next track.
+    /// settings sheet closed: turn sets the Windows volume in 1 dB steps (`system.dial_volume_db_per_turn`, a tick
+    /// each and a firm tick at either end of the device's range), click plays or pauses (`system.dial_click_plays`), double click goes to the next track.
     /// Every gesture also goes to the face, which opens the sheet on a long press and runs the sheet while it holds the
     /// Dial (`dial_capture`); there clicks are not held back for a double click.
     #[cfg(windows)]
     pub fn start_dial(self: &Arc<Self>, hwnd: Option<isize>) {
         use crate::dial::{haptic, Gesture, Gestures, FIRM, TICK};
-        const STEP: f64 = 0.02;
         let t0 = std::time::Instant::now();
         let st = Arc::new(Mutex::new((Gestures::default(), 0.0f64)));   // gestures, turn not yet spent on volume (degrees)
         // the volume is set on its own thread (COM); turns arriving while it works are added up
@@ -349,22 +348,22 @@ impl AppCore {
           std::thread::spawn(move || {
             unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
             while let Ok(mut d) = vrx.recv() { while let Ok(x) = vrx.try_recv() { d += x; }
-                if let Some((a, b)) = crate::engine::nudge_volume(d) {
-                    if core.store.lock().unwrap().bool("system.dial_haptics") { haptic(if (b <= 0.0 || b >= 1.0) && a != b { FIRM } else if a != b { TICK } else { 0 }); }
-                    let _ = core.bus.send(OutEvent::Dial { event: "volume", degrees: 0.0, value: b as f64, captured: false });
+                if let Some((a, b, lo, hi)) = crate::engine::nudge_volume_db(d) {
+                    if core.store.lock().unwrap().bool("system.dial_haptics") { haptic(if a != b && (b <= lo || b >= hi) { FIRM } else if a != b { TICK } else if d != 0.0 { FIRM } else { 0 }); }
+                    let _ = core.bus.send(OutEvent::Dial { event: "volume", degrees: 0.0, value: ((b - lo) / (hi - lo).max(1.0)) as f64, captured: false });
                 } } }); }
         let act = { let core = self.clone(); let st = st.clone(); move |gs: Vec<Gesture>| {
             if gs.is_empty() { return; }
             let captured = core.dial_captured.load(Ordering::Relaxed);
-            let (plays, per_turn, buzz) = { let s = core.store.lock().unwrap(); (s.bool("system.dial_click_plays"), s.f64("system.dial_volume_per_turn").max(0.01), s.bool("system.dial_haptics")) };
+            let (plays, per_turn, buzz) = { let s = core.store.lock().unwrap(); (s.bool("system.dial_click_plays"), s.f64("system.dial_volume_db_per_turn").max(1.0), s.bool("system.dial_haptics")) };
             for g in gs {
                 let (event, deg) = match g { Gesture::Turn(d) => ("turn", d), Gesture::PressTurn(d) => ("press_turn", d), Gesture::Click => ("click", 0.0), Gesture::Double => ("double", 0.0), Gesture::Long => ("long", 0.0) };
                 let _ = core.bus.send(OutEvent::Dial { event, degrees: deg, value: 0.0, captured });
                 if buzz && g == Gesture::Long { haptic(TICK); }
                 if captured { continue; }
                 match g {
-                    Gesture::Turn(d) => { let step = 360.0 * STEP / per_turn; let mut s = st.lock().unwrap(); s.1 += d;
-                        let n = (s.1 / step).trunc(); if n != 0.0 { s.1 -= n * step; let _ = vtx.send((n * STEP) as f32); } }
+                    Gesture::Turn(d) => { let step = 360.0 / per_turn; let mut s = st.lock().unwrap(); s.1 += d;
+                        let n = (s.1 / step).trunc(); if n != 0.0 { s.1 -= n * step; let _ = vtx.send(n as f32); } }
                     Gesture::Click if plays => { let _ = core.engine.transport(Transport::Toggle); }
                     Gesture::Double => { let _ = core.engine.transport(Transport::Next); if buzz { haptic(TICK); } }
                     _ => {}
@@ -379,7 +378,10 @@ impl AppCore {
         let feed = { let core = self.clone(); move |e, owned: bool| {
             let deg = if owned { 1.0 } else { 360.0 / core.store.lock().unwrap().f64("system.dial_counts_per_turn").max(1.0) };
             let instant = core.dial_captured.load(Ordering::Relaxed);
-            let gs = st.lock().unwrap().0.feed(e, deg, t0.elapsed().as_secs_f64(), instant);
+            let (ds, ls) = { let s = core.store.lock().unwrap(); (s.f64("system.dial_double_s"), s.f64("system.dial_long_s")) };
+            let mut g = st.lock().unwrap();
+            if ds > 0.0 { g.0.double_s = ds; } if ls > 0.0 { g.0.long_s = ls; }
+            let gs = g.0.feed(e, deg, t0.elapsed().as_secs_f64(), instant); drop(g);
             act(gs);
         } };
         let feed = Arc::new(feed);

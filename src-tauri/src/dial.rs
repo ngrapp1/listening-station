@@ -85,7 +85,9 @@ pub fn haptic(waveform: u8) {
     let tx = TX.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<u8>(1);
         std::thread::spawn(move || { let mut path: Option<Vec<u16>> = None;
-            for w in rx { if path.is_none() { path = haptic_path(); } if let Some(p) = &path { if !unsafe { write_report(p, w) } { path = None; } } } });
+            for w in rx { if path.is_none() { path = haptic_path(); } if let Some(p) = &path { if !unsafe { write_report(p, w) } { path = None; continue; }
+                // 4 and 5 are continuous waveforms: without a stop (ordinal 2) the Dial kept buzzing (owner, 27 Nov)
+                if w != TICK { std::thread::sleep(std::time::Duration::from_millis(60)); unsafe { write_report(p, 2) }; } } } });
         tx
     });
     let _ = tx.try_send(waveform);

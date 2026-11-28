@@ -2575,15 +2575,51 @@ default = true
 preset = false
 
 [[param]]
-id = "system.dial_volume_per_turn"
-label = "Dial: volume change for one full turn (share of full)"
+id = "system.dial_volume_db_per_turn"
+label = "Dial: volume change for one full turn (dB, in 1 dB steps)"
 group = "system"
 scope = "global"
 type = "float"
-min = 0.1
-max = 1.0
+min = 6.0
+max = 72.0
+step = 3.0
+default = 30.0
+preset = false
+
+[[param]]
+id = "system.dial_double_s"
+label = "Dial: longest gap between the clicks of a double click (s)"
+group = "system"
+scope = "global"
+type = "float"
+min = 0.2
+max = 0.8
 step = 0.05
-default = 0.5
+default = 0.45
+preset = false
+
+[[param]]
+id = "system.dial_long_s"
+label = "Dial: hold for a long press (s)"
+group = "system"
+scope = "global"
+type = "float"
+min = 0.3
+max = 1.5
+step = 0.05
+default = 0.6
+preset = false
+
+[[param]]
+id = "system.dial_sheet_step_deg"
+label = "Dial: turn for one step in the settings (degrees)"
+group = "system"
+scope = "global"
+type = "float"
+min = 8.0
+max = 45.0
+step = 1.0
+default = 20.0
 preset = false
 
 [[param]]
@@ -2662,6 +2698,28 @@ group = "system"
 scope = "global"
 type = "bool"
 default = false
+preset = false
+
+[[param]]
+id = "system.room_read"
+label = "Dim with the room: how the webcam reads (its light is on only while it reads)"
+group = "system"
+scope = "global"
+type = "enum"
+options = ["once", "interval", "always"]
+default = "interval"
+preset = false
+
+[[param]]
+id = "system.room_every_min"
+label = "Dim with the room: minutes between reads"
+group = "system"
+scope = "global"
+type = "float"
+min = 1.0
+max = 60.0
+step = 1.0
+default = 5.0
 preset = false
 
 [[param]]
