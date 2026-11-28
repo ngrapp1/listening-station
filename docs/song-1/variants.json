@@ -1,0 +1,95 @@
+[
+ {
+  "name": "As built",
+  "what": "0.3.12 as it ships: at the change the new song's record starts at once; only the colours crossfade, over 8 s (or the player's crossfade, when longer).",
+  "try": [
+   "Wait for 0:20 on each disc: the song changes to the next disc's song.",
+   "Watch the moment of the change: the old groove vanishes in one frame."
+  ],
+  "spec": [
+   [
+    "Record",
+    "replaced at once"
+   ],
+   [
+    "Colours",
+    "crossfade 8 s"
+   ]
+  ]
+ },
+ {
+  "name": "Place the new record",
+  "xmode": 4,
+  "what": "The new record is laid down: it fades in from the ground over 2.5 s and spins up from a standstill, while the colours crossfade.",
+  "try": [
+   "Is the change now an event you see, without being abrupt?"
+  ],
+  "spec": [
+   [
+    "Old record",
+    "gone at once"
+   ],
+   [
+    "New record",
+    "fades in 2.5 s, spins up from stop over the start and stop time"
+   ]
+  ]
+ },
+ {
+  "name": "Lift and drop",
+  "xmode": 1,
+  "what": "The old record keeps turning for 1.2 s after the change, coasting to a stop as it fades into the ground; the new one then fades in over 1.5 s and spins up. A record change, played out.",
+  "try": [
+   "Watch the coast down and the spin up: like the pause and play you liked."
+  ],
+  "spec": [
+   [
+    "Old record",
+    "held 1.2 s, coasting and fading out"
+   ],
+   [
+    "New record",
+    "fades in 1.5 s, spins up"
+   ]
+  ]
+ },
+ {
+  "name": "Hold through the crossfade",
+  "xmode": 2,
+  "xs": 6,
+  "what": "The old record keeps being cut for 6 s after the player changes the song, so a crossfade's overlap lands on the old record; then the new record starts at once. Set to your player's crossfade.",
+  "try": [
+   "Notice the first 6 s of the new song carved into the end of the old record.",
+   "Compare against 1: the jump happens later, when the old song is gone."
+  ],
+  "spec": [
+   [
+    "Old record",
+    "kept and cut for 6 s (the player's crossfade)"
+   ],
+   [
+    "New record",
+    "at once"
+   ]
+  ]
+ },
+ {
+  "name": "Hold, then lift and drop",
+  "xmode": 3,
+  "xs": 6,
+  "what": "4 and 3 together: the old record is cut through the crossfade, coasts to a stop and fades in its last 1.2 s, then the new record fades in and spins up.",
+  "try": [
+   "The fullest version: is it too long, or right for a crossfading player?"
+  ],
+  "spec": [
+   [
+    "Old record",
+    "kept 6 s; coasts and fades over the last 1.2 s"
+   ],
+   [
+    "New record",
+    "fades in 1.5 s, spins up"
+   ]
+  ]
+ }
+]

@@ -20,6 +20,14 @@ if (new URLSearchParams(location.search).has("face")) {
   stage.addEventListener("mousedown", e => { if (e.button !== 0 || e.target.closest && e.target.closest("#sheet")) return;
     const full = Math.abs(innerWidth - screen.width) < 2 && Math.abs(innerHeight - screen.height) < 2; if (full || location.port !== "47800") return;
     e.preventDefault(); fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "reader_query", drag: true }) }).catch(() => {}); });
+  // Startup (28 Nov recording: a purple test cover, then a grey record, then the song's own colours after about 10 s):
+  // on Station the picture stays black until the playing song's cover has arrived (at most 5 s), then fades in over
+  // 1.5 s. Not for the measured checks (?measure), which time their own frames.
+  if (location.port === "47800" && !new URLSearchParams(location.search).has("measure")) {
+    stage.style.opacity = "0"; const t0 = performance.now();
+    const reveal = () => { if (albumCanvas || performance.now() - t0 > 5000) { stage.style.transition = "opacity 1.5s ease"; stage.style.opacity = "1"; } else requestAnimationFrame(reveal); };
+    requestAnimationFrame(reveal);
+  }
   // a recorded song (?frames=) plays anywhere, not only from Station
   if (location.port !== "47800" && new URLSearchParams(location.search).has("frames")) goLive();
   // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/

@@ -162,3 +162,15 @@ Native to this screen, round 1 (20 November 2026, docs/native-1): one board of e
 ## Full-size album covers (parked 27 November 2026)
 - Windows gives Station a 300 px cover. The kept cover label (irregular dots, one per 2 x 2 cell) needs about 390 cells across at 4K, so 300 px is close to enough; a full-size cover would sharpen it slightly.
 - Tried on the boards: Apple's public iTunes catalogue (artist + album), accepting a candidate only when it matches Windows' own cover by eye (32 x 32 mean difference under 12). It found 4 of 6; it sends each song's artist and album out of the house, so it needs the owner's yes before it goes in Station. Script: the board's hires.py approach (docs/cover-1).
+
+## Setup wizard and built-in updates (owner, 28 Nov)
+
+- **Setup wizard, first run:** ask everything up front, so nothing interrupts the listening later:
+  - camera access for Dim with the room (0.3.12 already allows the face's own camera without a prompt);
+  - which screen; the player's crossfade; the Dial (including Windows' wheel settings);
+  - smart lamps; start with Windows.
+- **Update in place:** an "Update" action in Station that installs a newer build over the running one, without uninstalling. Options:
+  - keep settings (the default);
+  - clear previous installations' data.
+  Tauri's updater plugin covers signed update bundles. For local builds, a "check this folder" source is enough to start.
+  Note: today's NSIS installer already installs over an existing version without an uninstall. The wizard should say so.

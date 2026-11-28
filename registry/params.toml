@@ -2701,6 +2701,18 @@ default = false
 preset = false
 
 [[param]]
+id = "system.player_crossfade_s"
+label = "The player's own crossfade between songs (s); Station's song change spans it"
+group = "system"
+scope = "global"
+type = "float"
+min = 0.0
+max = 12.0
+step = 1.0
+default = 0.0
+preset = false
+
+[[param]]
 id = "system.room_read"
 label = "Dim with the room: how the webcam reads (its light is on only while it reads)"
 group = "system"

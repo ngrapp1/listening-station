@@ -208,6 +208,24 @@ pub fn run() {
             let core = AppCore::new(&dir, source_from_env());
             crate::lights::start(&dir, core.bus.clone());
             let win = app.get_webview_window("main").expect("main window");
+            // The face's own camera use (Dim with the room) is allowed without asking: the owner turns it on in Station's settings,
+            // and WebView2's "wants to use your cameras" prompt sat on the TV with no one to answer it (28 Nov recording).
+            #[cfg(windows)]
+            let _ = win.with_webview(|wv| unsafe {
+                use webview2_com::{Microsoft::Web::WebView2::Win32::*, PermissionRequestedEventHandler};
+                if let Ok(core) = wv.controller().CoreWebView2() {
+                    let mut token = 0i64;
+                    let h = PermissionRequestedEventHandler::create(Box::new(|_, args| {
+                        if let Some(a) = args {
+                            let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                            a.PermissionKind(&mut kind)?;
+                            if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA { a.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?; }
+                        }
+                        Ok(())
+                    }));
+                    let _ = core.add_PermissionRequested(&h, &mut token);
+                }
+            });
             // the Dial is taken for this window here, on its own thread (dial.rs own_window)
             #[cfg(windows)]
             core.start_dial(win.hwnd().ok().map(|h| h.0 as isize));

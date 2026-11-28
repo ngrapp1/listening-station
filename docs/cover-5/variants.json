@@ -1,0 +1,105 @@
+[
+ {
+  "name": "As kept",
+  "cov": 1,
+  "what": "The kept label: the album cover as irregular single-pixel dots, full colour, turning with the disc.",
+  "try": [
+   "Note how bright the label is next to the groove."
+  ],
+  "spec": [
+   [
+    "Brightness",
+    "as the cover"
+   ],
+   [
+    "Colour",
+    "full"
+   ]
+  ]
+ },
+ {
+  "name": "Dimmer",
+  "cov": 1,
+  "covb": 0.6,
+  "what": "The same cover at 60 % brightness, so the label sits back behind the groove and score.",
+  "try": [
+   "Is the cover still recognisable at this level?"
+  ],
+  "spec": [
+   [
+    "Brightness",
+    "60 %"
+   ]
+  ]
+ },
+ {
+  "name": "Brighter",
+  "cov": 1,
+  "covb": 1.35,
+  "what": "The cover at 135 % (clipped at white), so the label is the brightest thing on the disc.",
+  "try": [
+   "Look for blown-out light areas."
+  ],
+  "spec": [
+   [
+    "Brightness",
+    "135 %, clipped at full"
+   ]
+  ]
+ },
+ {
+  "name": "One colour from the palette",
+  "cov": 1,
+  "covt": 1,
+  "what": "The cover redrawn in one colour: its dark parts in the ground, its mid-tones in the cover's main colour, its light parts in the lightest colour. It joins the disc's own inks.",
+  "try": [
+   "Does the cover still read, and does it now belong to the disc?"
+  ],
+  "spec": [
+   [
+    "Tone",
+    "ground → main colour → light ink, by the cover's brightness"
+   ]
+  ]
+ },
+ {
+  "name": "One colour, dimmer",
+  "cov": 1,
+  "covt": 1,
+  "covb": 0.7,
+  "what": "Variant 4 at 70 %: the cover as a quiet one-colour print.",
+  "try": [
+   "Compare against 4 from the chair."
+  ],
+  "spec": [
+   [
+    "Tone",
+    "as 4"
+   ],
+   [
+    "Brightness",
+    "70 %"
+   ]
+  ]
+ },
+ {
+  "name": "One colour, one hue",
+  "cov": 1,
+  "covt": 1,
+  "cmode": "mono",
+  "what": "Variant 4 with the one-hue palette from the colour board: the whole disc and its label in one colour family.",
+  "try": [
+   "Compare against the colour board's variant 4."
+  ],
+  "spec": [
+   [
+    "Tone",
+    "as 4"
+   ],
+   [
+    "Palette",
+    "one hue"
+   ]
+  ]
+ }
+]

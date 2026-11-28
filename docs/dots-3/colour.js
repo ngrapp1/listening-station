@@ -44,7 +44,7 @@ function nextCol() { let i = colIx; do i = (i + 1) % SRC.length; while (SRC[i] =
 let artKey = 0, artTries = 0, artName = "";
 setInterval(async () => { if (typeof sig === "undefined" || sig.source !== "live") return; if (sig.name !== artName) { artName = sig.name; artTries = 6; } if (!artTries) return; artTries--;
   // ?art=: a recorded song's cover (docs/signature-1), in place of Station's /art
-  try { const r = await fetch(new URLSearchParams(location.search).get("art") || "/art", { cache: "no-store" }); if (!r.ok) return; const b = await r.blob(), u = new Uint8Array(await b.arrayBuffer()); let h = u.length; for (let i = 0; i < u.length; i += 997) h = (h * 31 + u[i]) >>> 0;
+  try { const r = await fetch(window.ARTSRC || new URLSearchParams(location.search).get("art") || "/art", { cache: "no-store" }); if (!r.ok) return; const b = await r.blob(), u = new Uint8Array(await b.arrayBuffer()); let h = u.length; for (let i = 0; i < u.length; i += 997) h = (h * 31 + u[i]) >>> 0;
     if (h === artKey) return; const bm = await createImageBitmap(b), first = !albumCanvas; const n = Math.min(512, bm.width, bm.height); albumCanvas = Object.assign(document.createElement("canvas"), { width: n, height: n }); albumCanvas.getContext("2d").drawImage(bm, 0, 0, n, n); artKey = h;
     if (first || SRC[colIx] === "album") setCol(0); } catch (e) {} }, 1000);
 

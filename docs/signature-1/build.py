@@ -53,7 +53,13 @@ BOARDS = [("signature.html", os.path.join(H, "variants.json"), {"id": "signature
           ("cover-3.html", os.path.join(H, "..", "cover-3", "variants.json"), {"id": "cover-3", "title": "Cover Label 3", "h1": "The cover as the label, round 3: no moire", "art": "hart", "sfin": 1,
             "lede": "Round 2's dots shimmered with moire as the disc turned: a regular dot grid turning over the screen's regular pixel grid. Two ways out, beside round 2 for reference: keep the dot screen still in the room with the cover turning beneath it, or keep the dots on the disc but place them irregularly. Moire measured for each in the numbers."}),
           ("cover-4.html", os.path.join(H, "..", "cover-4", "variants.json"), {"id": "cover-4", "title": "Cover Label 4", "h1": "The cover as the label, round 4: quiet and natural", "art": "hart", "sfin": 1,
-            "lede": "Round 3's two moire-free ways, and a hybrid of them: irregular dots like 2's natural texture, but fixed to the room like 1's quiet panel, with the cover turning beneath. Measured on a grey test cover in the numbers."})]
+            "lede": "Round 3's two moire-free ways, and a hybrid of them: irregular dots like 2's natural texture, but fixed to the room like 1's quiet panel, with the cover turning beneath. Measured on a grey test cover in the numbers."}),
+          ("colour-1.html", os.path.join(H, "..", "colour-1", "variants.json"), {"id": "colour-1", "title": "Colour from the Cover", "h1": "How the station takes its colour from the cover", "art": "hart", "sfin": 0,
+            "lede": "Six songs, each replayed through the Lathe. Variant 1 is 0.3.11 as built. The others change one thing at a time: which colour the score takes, a single-hue palette, a full-colour ground with the readings in its tints and shades, and an atmospheric glow behind the disc."}),
+          ("song-1.html", os.path.join(H, "..", "song-1", "variants.json"), {"id": "song-1", "title": "Song Change", "h1": "From one song to the next", "art": "hart", "sfin": 0, "change": 20,
+            "lede": "Each disc plays its song for 20 s, then the next disc's song (with its cover), so every variant shows six song changes. Variant 1 is 0.3.12 as built: only the colours crossfade, and the record is replaced at once. The others play out the change of record in different ways; 4 and 5 keep cutting the old record through the player's crossfade (6 s here)."}),
+          ("cover-5.html", os.path.join(H, "..", "cover-5", "variants.json"), {"id": "cover-5", "title": "Cover Label 5", "h1": "The cover label: brightness and one colour", "art": "hart", "sfin": 0,
+            "lede": "The kept cover label (irregular dots, full colour), brighter or dimmer, or redrawn in one colour from the cover's own palette so it joins the disc's inks."})]
 for page_name, vf, meta in BOARDS:
     V = json.load(open(vf, encoding="utf8"))
     meta["nav"] = " · ".join(("<b>" + m["title"] + "</b>") if m["id"] == meta["id"] else m["title"] for _, _, m in BOARDS)
@@ -63,4 +69,4 @@ for page_name, vf, meta in BOARDS:
 # disc.html is served beside the board as its own page, so it carries its own doctype
 open(os.path.join(OUT, "disc.html"), "w", encoding="utf8").write("<!doctype html>" + chr(10) + open(os.path.join(H, "..", "dots-11", "spin.html"), encoding="utf8").read())
 shutil.copyfile(os.path.join(H, "..", "dots-11", "face.js"), os.path.join(OUT, "face.js"))
-print("pub/signature.html, pub/cover.html, pub/cover-2.html, pub/cover-3.html, pub/cover-4.html, pub/disc.html")
+print("pub/signature.html, cover.html, cover-2/3/4/5.html, colour-1.html, disc.html")

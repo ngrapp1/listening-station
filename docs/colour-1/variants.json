@@ -1,0 +1,137 @@
+[
+ {
+  "name": "As built",
+  "what": "0.3.11 as it ships: the cover's three main colours for the groove and rings, its lightest colour for the score, and a dark tint of its average as the grey ground.",
+  "try": [
+   "Note which colour the score (outer ring) takes on each disc: always the lightest.",
+   "Compare the six covers: how far apart do the six discs look?"
+  ],
+  "spec": [
+   [
+    "Inks",
+    "3 main cover colours (by area, vivid first)"
+   ],
+   [
+    "Score",
+    "the lightest cover colour"
+   ],
+   [
+    "Ground",
+    "the cover's average at 7 % brightness"
+   ]
+  ]
+ },
+ {
+  "name": "Score in the main colour",
+  "ssel": 1,
+  "what": "Everything as built, but the score (the punched outer ring) takes the cover's main colour instead of its lightest.",
+  "try": [
+   "Watch the outer ring: is it more the song's own colour, or too loud?",
+   "Look at Pink Moon and Eno, whose main colours are soft."
+  ],
+  "spec": [
+   [
+    "Score",
+    "the cover's main colour (most area, vivid first)"
+   ],
+   [
+    "Rest",
+    "as built"
+   ]
+  ]
+ },
+ {
+  "name": "Score in the second colour",
+  "ssel": 2,
+  "what": "The score takes the cover's second colour, so the outer ring and the groove differ more.",
+  "try": [
+   "Compare against 2: which reads better from the chair?"
+  ],
+  "spec": [
+   [
+    "Score",
+    "the cover's second colour"
+   ],
+   [
+    "Rest",
+    "as built"
+   ]
+  ]
+ },
+ {
+  "name": "One hue",
+  "cmode": "mono",
+  "what": "Every ink is a tint or shade of the cover's main colour: one colour family per song, like a monochrome print. The ground is a near-black of the same hue.",
+  "try": [
+   "Does each disc still read as its song?",
+   "Watch the groove dye: it now moves within one hue."
+  ],
+  "spec": [
+   [
+    "Inks",
+    "the main colour at 90 %, a pale tint, a shade at 62 %, a near-white tint"
+   ],
+   [
+    "Ground",
+    "the same hue at 7 %"
+   ]
+  ]
+ },
+ {
+  "name": "Colour ground",
+  "cmode": "field",
+  "what": "The cover's main colour fills the whole screen, at 42 % brightness; everything on it is drawn in its tints and shades, from near-white to a deep shade.",
+  "try": [
+   "Judge it on the TV in the dark: is a full-colour field too much light?",
+   "Look at how the score and label print stand out on it."
+  ],
+  "spec": [
+   [
+    "Ground",
+    "the main colour at 42 % brightness, full saturation"
+   ],
+   [
+    "Inks",
+    "tints at 96 %, 78 %, 98 % and a shade at 20 %"
+   ]
+  ]
+ },
+ {
+  "name": "Atmosphere",
+  "ground": "atmos",
+  "what": "The dark ground as built, lit from behind the disc by a soft glow of the cover's two main colours, fading to the ground at the screen's edges.",
+  "try": [
+   "Does the glow feel like light in a room, or like a gradient on a screen?",
+   "Note it is smooth, not dots: one pixel is no longer one element here."
+  ],
+  "spec": [
+   [
+    "Glow",
+    "main colour 32 % at the centre, second colour 14 % at 42 %, none past 72 %"
+   ],
+   [
+    "Blend",
+    "added to the picture (screen)"
+   ]
+  ]
+ },
+ {
+  "name": "Atmosphere, one hue",
+  "cmode": "mono",
+  "ground": "atmos",
+  "what": "Variants 4 and 6 together: one colour family per song, with its glow behind the disc.",
+  "try": [
+   "Compare against 6: does one hue make the glow calmer?"
+  ],
+  "spec": [
+   [
+    "Inks",
+    "one hue, as 4"
+   ],
+   [
+    "Glow",
+    "as 6"
+   ]
+  ]
+ }
+]

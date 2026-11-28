@@ -19,12 +19,16 @@ if (location.port === "47800" || new URLSearchParams(location.search).has("frame
     const test = new URLSearchParams(location.search).get("frames");
     const SPD = +(new URLSearchParams(location.search).get("speed") || 1);   // board playback speed: 1, 0.5 or 0.2
     const FHZ = +(new URLSearchParams(location.search).get("hz") || 120);   // frames a second in the file (boards store 60)
-    if (test) sig.live = () => fetch(test).then(r => r.text()).then(t => {
-      close(); const F = t.trim().split("\n").map(l => JSON.parse(l)); let t0 = performance.now(); ws = { close() {} };
+    if (test) sig.live = () => fetch(test).then(r => r.text()).then(async t => {
+      close(); let F = t.trim().split("\n").map(l => JSON.parse(l)); let t0 = performance.now(); ws = { close() {} };
+      // ?next=<file>&nextat=<s>&nextart=<cover>: the next song starts after nextat seconds (the song-change board)
+      const nq = new URLSearchParams(location.search), nx = nq.get("next"), n0 = Math.round(+(nq.get("nextat") || 30) * FHZ);
+      if (nx) { const t2 = await fetch(nx).then(r => r.text()); F = F.slice(0, n0).concat(t2.trim().split("\n").map(l => JSON.parse(l))); t0 = performance.now(); }
+      let switched = false;
       window.__goto = sec => { const done = !(window.__frame && window.__frame.i < F.length - 1); t0 = performance.now() - sec * 1000; if (done) tick(); };   // jump the script to a second
       sig.source = "live"; sig.name = "Live"; sig.env = null; sig.playing = true;
       // __pin: hold an exact frame (measurements)
-      const tick = () => { const i = Math.min(F.length - 1, window.__pin ?? Math.floor((performance.now() - t0) / 1000 * FHZ * SPD)); f = F[i]; fAt = performance.now(); window.__frame = { i, state: f.state }; if (i < F.length - 1) requestAnimationFrame(tick); };
+      const tick = () => { const i = Math.min(F.length - 1, window.__pin ?? Math.floor((performance.now() - t0) / 1000 * FHZ * SPD)); f = F[i]; fAt = performance.now(); window.__frame = { i, state: f.state }; if (nx && !switched && i >= n0) { switched = true; window.ARTSRC = nq.get("nextart") || ""; } if (i < F.length - 1) requestAnimationFrame(tick); };
       tick(); });
     else sig.live = () => new Promise((res, rej) => {
       close(); const s = ws = new WebSocket("ws://" + location.host + "/signals");

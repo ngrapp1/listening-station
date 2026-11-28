@@ -7,6 +7,8 @@
 
 // ---- the settings: 8 for the Lathe (readers/lathe/params.toml) and 7 for Station (registry/params.toml) ----
 const SETTINGS = [
+  { g: "LATHE", id: "lathe.spinup_s", k: "spinup", label: "Start and stop", kind: "num", min: 0.1, max: 4, step: 0.1, fmt: v => v.toFixed(1), unit: "SECONDS",
+    desc: "How long the disc takes to come to a stop on pause, and to spin up on play." },
   { g: "LATHE", id: "lathe.turn_s", k: "tpt", label: "Seconds a turn", kind: "num", min: 4, max: 60, step: 1, fmt: v => String(v), unit: "SECONDS",
     desc: "How long one turn of the disc takes." },
   { g: "LATHE", id: "lathe.tempo_turn", k: "tempo", label: "Turn with the tempo", kind: "pick", opts: ["OFF", "4 BEATS", "8 BEATS", "16 BEATS"],
@@ -32,6 +34,8 @@ const SETTINGS = [
   { g: "LATHE", id: "lathe.true_black", k: "black", label: "Ground", kind: "pick", opts: ["GREY", "BLACK"],
     desc: "What lies behind the disc." },
   // (Face removed 27 Nov: the Lathe is Station's only face; the Godot turntable no longer ships)
+  { g: "STATION", id: "system.player_crossfade_s", label: "Player crossfade", kind: "num", min: 0, max: 12, step: 1, fmt: v => v ? String(v) : "OFF", unit: "SECONDS",
+    desc: "Set this to your player's crossfade (Spotify: Settings, Playback). The change from one song to the next then spans it." },
   { g: "STATION", id: "system.monitor", label: "Screen", kind: "num", min: -1, max: 3, step: 1, fmt: v => v < 0 ? "LARGEST" : "SCREEN " + (v + 1),
     desc: "Which screen Station fills, from its next start." },
   { g: "STATION", id: "system.room_dim", label: "Dim with the room", kind: "pick", opts: ["OFF", "ON"],
@@ -64,7 +68,7 @@ const SETTINGS = [
     desc: "The silence that starts a new evening, from the next start." },
 ];
 const ON_STATION = location.port === "47800";
-const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+const STV = { "system.room_dim": false, "system.player_crossfade_s": 0, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
 // Station's own settings changed elsewhere (the phone remote, a command) reach the face on /ws with the Lathe's (s1.js
 // latheApply); 28 Nov: before this, dimming switched from outside never started the camera.
 if (typeof latheApply === "function") { const la0 = latheApply; latheApply = v => { la0(v); let n = 0; for (const id in STV) if (v && id in v) { STV[id] = v[id]; n++; } if (n) SHEET.dirty = true; }; }
