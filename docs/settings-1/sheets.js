@@ -65,6 +65,9 @@ const SETTINGS = [
 ];
 const ON_STATION = location.port === "47800";
 const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+// Station's own settings changed elsewhere (the phone remote, a command) reach the face on /ws with the Lathe's (s1.js
+// latheApply); 28 Nov: before this, dimming switched from outside never started the camera.
+if (typeof latheApply === "function") { const la0 = latheApply; latheApply = v => { la0(v); let n = 0; for (const id in STV) if (v && id in v) { STV[id] = v[id]; n++; } if (n) SHEET.dirty = true; }; }
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option

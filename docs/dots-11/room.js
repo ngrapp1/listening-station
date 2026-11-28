@@ -46,11 +46,12 @@
   }
   // a single read: the camera (and its light) on for about 2.5 s
   async function readOnce() {
-    ROOM.busy = true; const t0 = performance.now();
+    ROOM.busy = true; const t0 = performance.now(), sec = t => ((t - t0) / 1000).toFixed(1);
     if (await start()) {
-      await wait(1500); let s = 0; for (let k = 0; k < 5; k++) { s += lumNow(); await wait(200); }
-      ROOM.lum = s / 5; stop();
-      say(`read (${ROOM.read}, ${ROOM.mode}): brightness ${ROOM.lum.toFixed(3)}, camera on ${((performance.now() - t0) / 1000).toFixed(1)} s, picture going to ${target().toFixed(2)}`);
+      const t1 = performance.now();
+      await wait(1500); const t2 = performance.now(); let s = 0; for (let k = 0; k < 5; k++) { s += lumNow(); await wait(200); }
+      const t3 = performance.now(); ROOM.lum = s / 5; stop();
+      say(`read (${ROOM.read}, ${ROOM.mode}): brightness ${ROOM.lum.toFixed(3)}, camera on ${sec(performance.now())} s (started ${sec(t1)}, settled ${sec(t2)}, frames ${sec(t3)}; page ${document.visibilityState}), picture going to ${target().toFixed(2)}`);
     }
     ROOM.lastRead = performance.now(); ROOM.busy = false;
   }

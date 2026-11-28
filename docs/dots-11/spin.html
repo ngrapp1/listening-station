@@ -1131,6 +1131,9 @@ const SETTINGS = [
 ];
 const ON_STATION = location.port === "47800";
 const STV = { "system.room_dim": false, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+// Station's own settings changed elsewhere (the phone remote, a command) reach the face on /ws with the Lathe's (s1.js
+// latheApply); 28 Nov: before this, dimming switched from outside never started the camera.
+if (typeof latheApply === "function") { const la0 = latheApply; latheApply = v => { la0(v); let n = 0; for (const id in STV) if (v && id in v) { STV[id] = v[id]; n++; } if (n) SHEET.dirty = true; }; }
 if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; SHEET.dirty = true; }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option
@@ -1562,11 +1565,12 @@ SONGM.kind = 'crossfade'; SONGM.p = { in: 8 };   // kept 27 Nov (docs/breath-2, 
   }
   // a single read: the camera (and its light) on for about 2.5 s
   async function readOnce() {
-    ROOM.busy = true; const t0 = performance.now();
+    ROOM.busy = true; const t0 = performance.now(), sec = t => ((t - t0) / 1000).toFixed(1);
     if (await start()) {
-      await wait(1500); let s = 0; for (let k = 0; k < 5; k++) { s += lumNow(); await wait(200); }
-      ROOM.lum = s / 5; stop();
-      say(`read (${ROOM.read}, ${ROOM.mode}): brightness ${ROOM.lum.toFixed(3)}, camera on ${((performance.now() - t0) / 1000).toFixed(1)} s, picture going to ${target().toFixed(2)}`);
+      const t1 = performance.now();
+      await wait(1500); const t2 = performance.now(); let s = 0; for (let k = 0; k < 5; k++) { s += lumNow(); await wait(200); }
+      const t3 = performance.now(); ROOM.lum = s / 5; stop();
+      say(`read (${ROOM.read}, ${ROOM.mode}): brightness ${ROOM.lum.toFixed(3)}, camera on ${sec(performance.now())} s (started ${sec(t1)}, settled ${sec(t2)}, frames ${sec(t3)}; page ${document.visibilityState}), picture going to ${target().toFixed(2)}`);
     }
     ROOM.lastRead = performance.now(); ROOM.busy = false;
   }
