@@ -1,0 +1,121 @@
+<title>Ten Out of Ten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600&family=Doto:wght@700;800&display=swap">
+<style>
+/* Layout: one reading column; the audit first, then the proposal, the looks as a strip of stills, then the decisions. */
+:root {
+  --bg: #0d0e10; --panel: #15171a; --line: #2a2d32; --fg: #e9e6de; --muted: #9a978f; --accent: #e8a35a; --keep: #8fcf9a; --warn: #e07b6a;
+  --display: "Michroma", "Arial Narrow", sans-serif; --body: "Inter", system-ui, sans-serif; --dots: "Doto", ui-monospace, monospace;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: 0.06em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(22px, 4vw, 32px); }
+h2 { font-size: 16px; color: var(--accent); text-transform: uppercase; }
+h3 { font-size: 15px; margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 16px; }
+section { display: grid; gap: 16px; }
+.nums { display: flex; flex-wrap: wrap; gap: 12px; }
+.num { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 2px; }
+.num b { font-family: var(--dots); font-weight: 800; font-size: 34px; line-height: 1.1; color: var(--fg); font-variant-numeric: tabular-nums; }
+.num span { color: var(--muted); font-size: 13px; }
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.tier { background: var(--panel); border-radius: 6px; padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.tier ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.tier .count { font-family: var(--dots); font-weight: 800; color: var(--accent); }
+.flag { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; display: grid; gap: 4px; }
+.flag strong { color: var(--fg); }
+.view { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; display: grid; gap: 10px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.look { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.look img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+.look p { font-size: 13px; color: var(--muted); }
+.look .warn { color: var(--warn); }
+.dial { background: #000; border-radius: 8px; padding: 22px; display: grid; gap: 6px; font-family: var(--dots); font-weight: 800; letter-spacing: 0.08em; max-width: 420px; }
+.dial .row { display: flex; justify-content: space-between; gap: 12px; color: #6f6c66; }
+.dial .row.on { color: var(--fg); }
+.dial .row i { font-style: normal; color: var(--accent); }
+.dial small { font-family: var(--body); font-weight: 400; letter-spacing: 0; color: #6f6c66; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tablewrap { overflow-x: auto; }
+th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+.decision { background: var(--panel); border-radius: 6px; padding: 18px; display: grid; gap: 12px; }
+.decision .q { font-weight: 600; }
+.opts { display: grid; gap: 8px; }
+.opts label { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.opts label:has(input:checked) { border-color: var(--accent); }
+.opts input { margin-top: 4px; accent-color: var(--accent); }
+.opts .rec { color: var(--accent); font-size: 12px; margin-left: 6px; }
+.opts small { display: block; color: var(--muted); }
+textarea { width: 100%; box-sizing: border-box; min-height: 56px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 8px; font: inherit; }
+.status { font-size: 12px; color: var(--muted); }
+button { font: inherit; background: var(--accent); color: #111; border: 0; border-radius: 5px; padding: 8px 14px; cursor: pointer; justify-self: start; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+<div class="wrap">
+  <header style="display:grid;gap:12px">
+    <h1>From 8.5 to 10</h1>
+    <p class="lede">The review of beta 0.4.1 scored it 8.5: craft and honesty 9.5, culture and taste 9, the experience for anyone but its maker 7. Below, every gap the review named, with one proposal each, then the decisions. Nothing is built until you choose; the setup wizard and updates come first, as you asked.</p>
+  </header>
+  <section>
+    <h2>The gaps and the proposals</h2>
+    <div class="flag"><strong>Onboarding: a stranger meets a settings sheet, a webcam question and a crossfade to type</strong><p>A setup wizard on first start, drawn on the TV in the instrument's own type and driven by the Dial (or the keyboard or phone). Each step is one question with a live preview behind it: which screen, your player's crossfade (read from Spotify's own settings, nothing to type), a Dial check with a tick under your thumb, room dimming (what the camera reads, and that its light is only on for a few seconds), the look, and start with Windows. It runs once, can be run again from the settings, and never shows over music without being asked.</p></div>
+    <div class="flag"><strong>Updates: every new version means finding and running an installer</strong><p>Station checks GitHub for a newer release once a day. When one exists, the settings show one quiet line, "Update to 0.4.2", never on the picture. A click downloads the signed installer, checks its signature, installs over this version and restarts Station into the same song, settings kept. A second option, "Clear previous installations' data", is in the Station group.</p></div>
+    <div class="flag"><strong>A private instrument: it assumes a Surface Dial</strong><p>The wizard offers the phone remote when no Dial is found: it shows a short code and a QR code on the TV, and the phone opens Station's settings. The keyboard keeps F and P. Nothing else changes.</p></div>
+    <div class="flag"><strong>Density: the "everything" label edges back toward a readout</strong><p>Details on request. The label shows the names. The full details (time, tempo, key) appear for 8 seconds when a song starts and while it is paused, then fade back, so they are there when wanted and gone when not.</p></div>
+    <div class="flag"><strong>Moiré: the pure version shimmers, so Smoothing had to be added</strong><p>Fix it at the root, layer by layer, as was done for the cover label: the label print and the groove's dither get dot positions that turn with the disc without beating against the screen's grid. A new beta check measures shimmer on the turning picture, so the pure version stays clean and Smoothing becomes a taste choice, not a repair.</p></div>
+    <div class="flag"><strong>Approachability: a lathe cutting your stream is abstract</strong><p>One page at the end of the wizard: a still of the instrument with the needle, groove, outer ring and label named, in one sentence each. Seen once, reachable from the settings, never on the picture.</p></div>
+    <div class="flag"><strong>Power and other screens: unmeasured</strong><p>Measure the graphics card's power in the beta check, and ease the frame rate down while the music is paused or silent. Add a check run at 1080p and at 60 Hz so the picture is verified on other televisions too.</p></div>
+  </section>
+  <section id="decisions">
+    <h2>Decisions</h2>
+    <p class="status" id="dbstatus">Connecting…</p>
+    <div class="decision" data-id="wizard"><div class="q">1. The setup wizard</div><div class="opts">
+      <label><input type="radio" name="wizard" value="tv"><span>On the TV, in the instrument's type, Dial-driven<span class="rec">recommended</span><small>Each step one question with a live preview behind it; runs once, can be run again from the settings.</small></span></label>
+      <label><input type="radio" name="wizard" value="window"><span>A normal window on the PC screen<small>A plain desktop dialog before Station takes the TV; quicker to build, less part of the product.</small></span></label>
+      <label><input type="radio" name="wizard" value="none"><span>Not now<small></small></span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on wizard"></textarea></div>
+    <div class="decision" data-id="update"><div class="q">2. Updates</div><div class="opts">
+      <label><input type="radio" name="update" value="quiet"><span>A quiet line in the settings, one click to update<span class="rec">recommended</span><small>Checked daily from GitHub releases; signed; installs over and restarts into the same song.</small></span></label>
+      <label><input type="radio" name="update" value="auto"><span>Install updates automatically<small>At the next start, without asking.</small></span></label>
+      <label><input type="radio" name="update" value="none"><span>Not now<small></small></span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on update"></textarea></div>
+    <div class="decision" data-id="gaps" data-multi="1"><div class="q">3. Which other gaps should be filled now? (pick any)</div><div class="opts">
+      <label><input type="checkbox" value="phone"><span>No Dial: the phone remote offered in the wizard<small></small></span></label>
+      <label><input type="checkbox" value="details"><span>Details on request (8 s at song start and on pause)<small></small></span></label>
+      <label><input type="checkbox" value="moire"><span>Moiré fixed at the root, with a shimmer check<small></small></span></label>
+      <label><input type="checkbox" value="explain"><span>The one-page explanation at the end of the wizard<small></small></span></label>
+      <label><input type="checkbox" value="power"><span>Power measured; lower frame rate when paused; 1080p and 60 Hz checks<small></small></span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on gaps"></textarea></div>
+    <div class="decision" data-id="order"><div class="q">4. Order of work</div><div class="opts">
+      <label><input type="radio" name="order" value="wizard"><span>Wizard and updates first, then the chosen gaps, one beta each<span class="rec">recommended</span><small>Keeps each beta checkable; about 7 % of the week for the first two, leaving about 12 % (your reserve).</small></span></label>
+      <label><input type="radio" name="order" value="all"><span>All of it in one beta<small>Fewer installs, larger change at once.</small></span></label>
+    </div><textarea placeholder="Optional note" aria-label="Note on order"></textarea></div>
+  </section>
+</div>
+<script>
+// Each decision is saved to the page's shared data (decisions/<id>), where Claude reads it back.
+(async () => {
+  const status = document.getElementById("dbstatus");
+  const boxes = [...document.querySelectorAll(".decision")];
+  let db = null;
+  const timer = setTimeout(() => { if (!db) status.textContent = "Choices cannot be saved here: tell Claude in chat."; }, 10000);
+  try { db = window.claude && await window.claude.use("db"); } catch (e) { db = null; }
+  clearTimeout(timer);
+  if (!db) { status.textContent = "Choices cannot be saved here: tell Claude in chat."; return; }
+  status.textContent = "Your choices save as you make them.";
+  for (const b of boxes) {
+    const doc = db.doc("decisions/" + b.dataset.id), note = b.querySelector("textarea"), inputs = [...b.querySelectorAll("input")];
+    const read = () => b.dataset.multi ? inputs.filter(i => i.checked).map(i => i.value) : (inputs.find(i => i.checked) || {}).value || "";
+    const say = document.createElement("span"); say.className = "status"; b.append(say);
+    const save = async () => { say.textContent = "Saving…"; try { await doc.set({ choice: read(), note: note.value, at: new Date().toISOString() }); say.textContent = "Saved"; } catch (e) { say.textContent = "Could not save: tell Claude in chat"; } };
+    inputs.forEach(i => i.addEventListener("change", save));
+    let t = 0; note.addEventListener("input", () => { clearTimeout(t); t = setTimeout(save, 800); });
+    try { const d = await doc.get(); if (d.exists) { const v = d.data().choice; inputs.forEach(i => { i.checked = Array.isArray(v) ? v.includes(i.value) : i.value === v; }); note.value = d.data().note || ""; say.textContent = "Saved earlier"; } } catch (e) {}
+  }
+})();
+</script>
