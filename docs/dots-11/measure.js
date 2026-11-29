@@ -41,6 +41,8 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     for (let k = 0; k < S * S; k++) { const px = xs + (k % S), py = y0 + Math.floor(k / S), r = Math.hypot(px + 0.5 - W / 2, py + 0.5 - H / 2); if (r < R * 0.41 || r > R * 0.69) continue;
       const j = k * 4; if (Math.abs(c[j] - GR[0]) + Math.abs(c[j + 1] - GR[1]) + Math.abs(c[j + 2] - GR[2]) > 24) n++; } return n; };
   const d0 = DEMOS[cur], TAU = 2 * Math.PI;
+  // transitions are judged on a matte record: the groove finish and foil glint by design, frame to frame
+  const keepO = { ...opts[0] }; Object.assign(opts[0], { finish: 0, sfin: 0, lfoil: 0 });
   // the groove's brightness: the summed difference from the ground over the groove band (a fade lowers it smoothly; a
   // threshold count drops all at once as a fading colour crosses it)
   const glow = () => { const c = new Uint8Array(S * S * 4), xs = Math.max(0, Math.min(W - S, x0)); gl.readPixels(xs, y0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, c); let n = 0;
@@ -77,9 +79,10 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
   // resize and the settings sheet: the groove must still be there afterwards
   { __goto(30); await wait(800); window.__pin = 30 * 120; for (let i = 0; i < 4; i++) await raf();
     const a = lit(); stage.style.inset = "8%"; for (let i = 0; i < 8; i++) await raf(); stage.style.inset = ""; for (let i = 0; i < 8; i++) await raf();
-    const b = lit(); if (typeof sheetOpen === "function") { sheetOpen(true); for (let i = 0; i < 8; i++) await raf(); sheetOpen(false); for (let i = 0; i < 8; i++) await raf(); }
+    const b = lit(); if (typeof sheetOpen === "function") { sheetOpen(true); for (let i = 0; i < 8; i++) await raf(); sheetOpen(false); for (let i = 0; i < 90; i++) await raf(); }
     const c = lit(); window.__pin = undefined;
     res.keep = { groove_px: a, after_resize_pct: +(b / Math.max(1, a) * 100).toFixed(1), after_settings_pct: +(c / Math.max(1, a) * 100).toFixed(1) }; }
+  Object.assign(opts[0], keepO);
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();
   const all = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, all);

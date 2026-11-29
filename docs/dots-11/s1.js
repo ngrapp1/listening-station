@@ -7,8 +7,8 @@ const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt,
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   // is this disc pixel on a groove drawn in the given geometry (inner groove mode, song length, turn time, phase)?
-  bool grooveOn(float r, float a, float R0, float R1, float stb, float m, float dur_, float tpt_, float ph_) { float fa = mod(a - ph_ + 12.5663706, 6.2831853) / 6.2831853;
-    if (m < 0.5) { float tO = max(1.0, ceil(dur_ / tpt_)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - fa, nO = floor(sO + 0.5); return r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + stb * pO * 0.24; }
+  bool grooveOn(float r, float a, float R0, float R1, float stb, float m, float dur_, float tpt_, float ph_, out float lane, out float faO) { float fa = mod(a - ph_ + 12.5663706, 6.2831853) / 6.2831853; lane = 0.0; faO = fa;
+    if (m < 0.5) { float tO = max(1.0, ceil(dur_ / tpt_)), pO = (R0 - R1) / tO, sO = (R0 - r) / pO - fa, nO = floor(sO + 0.5); lane = nO; return r < R0 + pO * 0.5 && r > R1 - pO * 0.5 && abs(sO - nO) * pO < 0.5 + stb * pO * 0.24; }
     if (m < 1.5) { float Rm = (R0 + R1) * 0.5, W = (R0 - R1) * 0.5 * ringw; return abs(r - Rm) < 1.0 + stb * W * 0.5; }
     return false; }
   vec3 shade(vec2 fp) { vec2 d0 = fp - res * 0.5; float cr = cos(rot), sr = sin(rot);
@@ -43,9 +43,14 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
     // the previous generations (the last song's groove, and one still fading when the next change came), each in its own
     // geometry, dissolving into the ground
     if ((oA > 0.0 || sA > 0.0) && st.a > 0.5 && (col == gnd || fut)) { float al = 0.0;
-      if (oA > 0.0 && abs(st.a - oGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, oMode, oDur, oTpt, oPh)) al = oA;
-      else if (sA > 0.0 && abs(st.a - sGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, sMode, sDur, sTpt, sPh)) al = sA;
-      if (al > 0.0) col = mix(gnd, tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm)), al); }
+      float ln = 0.0, fo = 0.0, sp = 0.0;
+      if (oA > 0.0 && abs(st.a - oGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, oMode, oDur, oTpt, oPh, ln, fo)) { al = oA; sp = oMode; }
+      else if (sA > 0.0 && abs(st.a - sGen) < 0.1 && grooveOn(r, a, R0, R1, st.b, sMode, sDur, sTpt, sPh, ln, fo)) { al = sA; sp = sMode; }
+      // drawn as it was before the change: in the groove finish, the same glints from the room's lamps (owner, 29 Nov)
+      vec3 bc = tint4(clamp((st.g - 0.15) * 2.7, 0.0, 1.0), bayer(Gm));
+      if (mode > 0.5 && sp < 0.5) { float hf = hash(ivec2(int(ln), int(floor(fo * 6.2831853 * r)))), w = 0.25, g1 = max(0.0, 1.0 - abs(sin(phi - 0.9)) / w), g2 = max(0.0, 1.0 - abs(sin(phi + 0.7)) / (w * 0.6));
+        bc = hf < g1 * g1 * (0.4 + 0.6 * st.b) ? inkA() : hf < g2 * g2 * (0.4 + 0.6 * st.b) * 0.8 ? inkB() : gnd; }
+      if (al > 0.0) col = mix(gnd, bc, al); }
     if (strobeN > 0.5 && r > R * 0.905 && r < R * 0.925) {                                // strobe dots on the platter rim, one print pitch each
       float sp = 6.2831853 / strobeN, ad = atan(d.x, d.y), k = floor(ad / sp + 0.5), ak = k * sp + rot, Rs = R * 0.915;
       vec2 c = floor(vec2(sin(ak), cos(ak)) * Rs / P) * P; vec2 q = d0 - c; if (q.x >= 0.0 && q.y >= 0.0 && q.x < P && q.y < P) col = inkB(); }
@@ -89,7 +94,7 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
     return col; }
   // Smoothing (owner, 28 Nov: an option to tighten up the moire and other artifacts of the precision): off, each pixel is
   // shaded once at its centre, exactly as before; on, at four points on a rotated grid inside it, averaged
-  void main() { vec2 c = vec2(G) + 0.5; if (aa < 0.5) { o = vec4(shade(c), 1.0); return; }
+  void main() { vec2 c = vec2(G) + 0.5; if (aa < 0.5 || length(c - res * 0.5) > floor(res.y * 0.47) * 1.01) { o = vec4(shade(c), 1.0); return; }
     o = vec4((shade(c + vec2(0.125, 0.375)) + shade(c + vec2(0.375, -0.125)) + shade(c + vec2(-0.125, -0.375)) + shade(c + vec2(-0.375, 0.125))) * 0.25, 1.0); }`;
 
 // The spiral's moments are written across their whole lane plus a pixel (was only the line's width, 1 to 3 px at 4 s a
@@ -378,7 +383,7 @@ const cover8 = () => { const im = coverImg(); if (!(im.complete && im.naturalWid
 maskWithCover = G => {
   const cv = LCOV.cv, c8 = cover8(), lab = cv ? cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data : null;
   const W = Math.max(8, G.c, cv ? cv.width : 0), Hh = G.r + 8 + (cv ? cv.height : 0), A = G.a, B = G.b, C = G.c;
-  return { w: W, h: Hh, band: 192, rowsAt(r0, n) { const out = new Uint8Array(W * n * 4), o = new Uint32Array(out.buffer); o.fill(0xFF000000);
+  return { w: W, h: Hh, band: 64, rowsAt(r0, n) { const out = new Uint8Array(W * n * 4), o = new Uint32Array(out.buffer); o.fill(0xFF000000);
     for (let j = r0; j < r0 + n; j++) { const q0 = (j - r0) * W;
       if (j < G.r) { const k0 = j * C; for (let i = 0; i < C; i++) { const v = A[k0 + i], g = B && B[k0 + i] === 2; if (v || g) o[q0 + i] = 0xFF000000 | (v === 2 ? 255 : v === 1 ? 64 : 0) | (g ? 0xFF00 : 0); } }
       else if (j < G.r + 8) { if (c8) for (let i = 0; i < 8; i++) { const s = ((j - G.r) * 8 + i) * 4; o[q0 + i] = 0xFF000000 | c8[s] | (c8[s + 1] << 8) | (c8[s + 2] << 16); } }

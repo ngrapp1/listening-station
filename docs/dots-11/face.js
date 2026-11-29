@@ -5,7 +5,9 @@ if (new URLSearchParams(location.search).has("face")) {
     "html.face body { margin: 0; padding: 0; background: #000; overflow: hidden; cursor: none }" +
     "html.face .wrap > :not(#stage) { display: none !important }" +
     "html.face .wrap { max-width: none; margin: 0 }" +
-    "html.face #stage { position: fixed; inset: 0; border-radius: 0; aspect-ratio: auto; max-width: none }" }));
+    "html.face #stage { position: fixed; inset: 0; border-radius: 0; aspect-ratio: auto; max-width: none }" +
+    // the board's magnifier is a development tool; in a window it showed as a square in the corner (owner, 29 Nov)
+    "html.face #loupe, html.face #ro { display: none !important }" }));
   document.documentElement.classList.add("face");
   hideOv = true; loupeOn = false; stage.classList.add("fs");
   fit = function () {   // the board's fit(), with the window's own height instead of 16:9
