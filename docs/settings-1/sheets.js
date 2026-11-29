@@ -310,7 +310,7 @@ function sheetFrame() {
   const vi = SHEET_ONE ? SHEET_FIXED : cur;
   if (SHEET.variant !== vi) { SHEET.variant = vi; mountSheet(); SHEET.vis = null; SHEET.target = null; SHEET.shownOpen = false; }
   if (vi === 1) return dialFrame();   // the Dial is drawn pixel-exact on a canvas (below); the other two sheets are the round-1 HTML drafts
-  const key = [vi, SHEET.sel, SHEET.open, SHEET.adjust, stage.clientWidth, stage.clientHeight, COVER.map, BLACK, INFO, JSON.stringify(opts[cur]), JSON.stringify(STV)].join("|");
+  const key = [vi, SHEET.sel, SHEET.open, SHEET.adjust, stage.clientWidth, stage.clientHeight, COVER.map, BLACK, INFO, JSON.stringify(opts[cur]), JSON.stringify(STV), SETTINGS.length, (SETTINGS[SHEET.sel] || {}).id, SHEET.updLabel || "", SHEET.lan || ""].join("|");
   if (!SHEET.dirty && SHEET.key === key) return; SHEET.dirty = false; SHEET.key = key;
   const r = SHEET.root; r.innerHTML = ""; r.style.cssText = ""; r.style.display = SHEET.open ? "block" : "none"; if (!SHEET.open) return;
   SHEETS[vi](r, sheetUnits());
@@ -418,7 +418,7 @@ function dialFrame() {
   const vis = SHEET.vis; if (vis.parentNode !== r) { r.innerHTML = ""; r.append(vis); }
   if (vis.width !== W || vis.height !== H) { vis.width = W; vis.height = H; SHEET.target = null; SHEET.key = ""; }
   r.style.cssText = `width:${Wc}px;background:transparent`; vis.style.cssText = `display:block;width:${Wc}px;height:${Hc}px;cursor:auto`;
-  const key = [SHEET.type || "", SHEET.sel, SHEET.open, SHEET.adjust, W, H, COVER.map, BLACK, GROUND, INFO, JSON.stringify(opts[0]), JSON.stringify(STV), SHEET.inkKey || ""].join("|");
+  const key = [SHEET.type || "", SHEET.sel, SHEET.open, SHEET.adjust, W, H, COVER.map, BLACK, GROUND, INFO, JSON.stringify(opts[0]), JSON.stringify(STV), SHEET.inkKey || "", SETTINGS.length, (SETTINGS[SHEET.sel] || {}).id, SHEET.updLabel || "", SHEET.lan || ""].join("|");
   if (SHEET.dirty || SHEET.key !== key) { SHEET.dirty = false; const was = SHEET.target, wasOpen = SHEET.shownOpen; SHEET.key = key;
     let next = null; if (SHEET.open) { next = document.createElement("canvas"); next.width = W; next.height = H; const nx = next.getContext("2d"); if (SHEET.motion === "rotate") drumDraw(nx, W, H, SHEET.sel); else if (!drawDialPx(nx, W, H)) { for (let k = 0.95; k > 0.5; k -= 0.05) if (drawDialPx(nx, W, H, k)) break; } }
     SHEET.target = next; SHEET.shownOpen = SHEET.open;
@@ -449,7 +449,10 @@ function discShift(Wc, dpr) {
 const DRUM = { pos: null, from: 0, t0: 0, blocks: new Map(), key: "" };
 const DRUM_STEP = 0.2, DRUM_MS = 300;
 function drumBlock(i, full, W, H) {   // one setting's block, cached until anything it shows changes
-  const key = [i, full, W, H, SHEET.type, SHEET.adjust && i === SHEET.sel, GROUND, BLACK, COVER.map, JSON.stringify(opts[0]), JSON.stringify(STV)].join("|");
+  // keyed on what the block shows (29 Nov: a line that changes by itself, as "Click to check" to "Update to 0.4.4", kept its
+  // old drawing; and the wizard's and the settings' first entries shared a key)
+  const se = SETTINGS[i] || {}, shows = (se.id || "") + ":" + (se.label || "") + ":" + (se.opts ? sText(se) : "") + ":" + (se.desc || "");
+  const key = [i, shows, full, W, H, SHEET.type, SHEET.adjust && i === SHEET.sel, GROUND, BLACK, COVER.map, JSON.stringify(opts[0]), JSON.stringify(STV)].join("|");
   if (DRUM.blocks.has(key)) return DRUM.blocks.get(key);
   const u = H / 100, s = SETTINGS[i], c = q => Math.max(6, Math.round(q * u)), g = q => Math.round(q * u), tx = Math.round(Math.max(W * 0.3, -H * 0.32 + H * 0.5 + 3 * u)), colW = W - tx - g(3);
   const cv = document.createElement("canvas"); cv.width = colW; cv.height = Math.round(H * 0.4); const x = cv.getContext("2d");
@@ -516,6 +519,8 @@ function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = tr
     else { while (i > 0 && SETTINGS[i - 1].g === g) i--; if (i === SHEET.sel && i > 0) { const h = SETTINGS[i - 1].g; i--; while (i > 0 && SETTINGS[i - 1].g === h) i--; } }
     return i; };
   addEventListener("station-dial", e => { const m = e.detail;
+    if (m.event === "open_settings") { SHEET.wizard = false; SHEET.full = true; sheetList(); SHEET.sel = 0; if (!SHEET.open) sheetOpen(true); SHEET.dirty = true; return; }
+    if (m.event === "setup") { wizardOpen(); return; }
     if (m.event === "long") { sheetOpen(!SHEET.open); acc = 0; return; }
     if (!SHEET.open) return;
     if (m.event === "click") { if (SETTINGS[SHEET.sel].id === "more" || SETTINGS[SHEET.sel].act) { SETTINGS[SHEET.sel].set(); tick("tick"); return; } SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }

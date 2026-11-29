@@ -401,6 +401,50 @@ pub fn run() {
                         if let Some(f) = f.as_ref() { match f(false) { Ok(v) if v["available"] == true => { log::info!("update: {} found, installing", v["version"]); let _ = f(true); } Ok(_) => log::info!("update: up to date"), Err(e) => log::warn!("update check: {e}") } } });
                 }
             }
+            // The tray (owner, 29 Nov): another way into everything, without the Dial or the keyboard. Settings and Run setup
+            // again open on the TV (the face hears them as Dial gestures); Check for updates becomes "Update to 0.4.x" and
+            // shows the download; Show Station; Quit.
+            {
+                use tauri::menu::{Menu, MenuItem};
+                use tauri::tray::TrayIconBuilder;
+                let i_set = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+                let i_upd = MenuItem::with_id(app, "update", "Check for updates", true, None::<&str>)?;
+                let i_setup = MenuItem::with_id(app, "setup", "Run setup again", true, None::<&str>)?;
+                let i_show = MenuItem::with_id(app, "show", "Show Station", true, None::<&str>)?;
+                let i_quit = MenuItem::with_id(app, "quit", "Quit Station", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&i_set, &i_upd, &i_setup, &i_show, &i_quit])?;
+                let (c, upd) = (core.clone(), i_upd.clone());
+                let mut tb = TrayIconBuilder::with_id("station").tooltip("Listening Station").menu(&menu).show_menu_on_left_click(true);
+                if let Some(ic) = app.default_window_icon() { tb = tb.icon(ic.clone()); }
+                tb.on_menu_event(move |app, ev| {
+                    let say = |event: &'static str| { let _ = c.bus.send(OutEvent::Dial { event, degrees: 0.0, value: 0.0, captured: false }); };
+                    let front = || if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); };
+                    match ev.id().as_ref() {
+                        "settings" => { front(); say("open_settings"); }
+                        "setup" => { front(); say("setup"); }
+                        "show" => front(),
+                        "quit" => app.exit(0),
+                        "update" => {
+                            let (c, upd) = (c.clone(), upd.clone());
+                            std::thread::spawn(move || {
+                                if upd.text().map(|t| t.starts_with("Update to")).unwrap_or(false) {
+                                    c.update_pm.store(0, std::sync::atomic::Ordering::Relaxed);
+                                    loop { std::thread::sleep(std::time::Duration::from_millis(400)); let pm = c.update_pm.load(std::sync::atomic::Ordering::Relaxed);
+                                        if pm < 0 { let _ = upd.set_text("Could not update: try again"); break; }
+                                        let _ = upd.set_text(if pm >= 1000 { "Installing…".to_string() } else { format!("Downloading {} %", pm / 10) }); }
+                                    return;
+                                }
+                                let _ = upd.set_text("Checking…");
+                                let r = { let f = c.updater.lock().unwrap(); f.as_ref().map(|f| f(false)) };
+                                match r { Some(Ok(v)) if v["available"] == true => { let _ = upd.set_text(format!("Update to {}", v["version"].as_str().unwrap_or("?"))); }
+                                    Some(Ok(_)) => { let _ = upd.set_text("Up to date"); std::thread::sleep(std::time::Duration::from_secs(6)); let _ = upd.set_text("Check for updates"); }
+                                    _ => { let _ = upd.set_text("Cannot check now"); std::thread::sleep(std::time::Duration::from_secs(6)); let _ = upd.set_text("Check for updates"); } }
+                            });
+                        }
+                        _ => {}
+                    }
+                }).build(app)?;
+            }
             app.manage(core.clone());
             tauri::async_runtime::spawn(server::serve(core, port_from_env(), pre));
             Ok(())
