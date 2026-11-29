@@ -1383,6 +1383,13 @@ const SETTINGS_FULL = [
     desc: "How far to turn for one step here." },
   { g: "DIAL", id: "system.dial_haptics", label: "Ticks", kind: "pick", opts: ["OFF", "ON"],
     desc: "A tick under your hand on every step." },
+  // Updates (owner, 29 Nov): one quiet line, never on the picture; a click checks, and installs when there is one
+  { g: "STATION", id: "w.update", label: "Updates", kind: "pick", act: true, get: () => 0, get opts() { return [SHEET.updLabel || "CLICK TO CHECK"]; },
+    set: () => updateStep(true), get desc() { return SHEET.updVersion ? "Version " + SHEET.updVersion + " is ready. Station installs it quietly and starts again, settings kept." : "Checked once a day when these settings open; a click checks now."; } },
+  { g: "STATION", id: "system.auto_update", label: "Automatic updates", kind: "pick", opts: ["OFF", "ON"],
+    desc: "Install new versions silently when Station starts, before the picture appears." },
+  { g: "STATION", id: "w.again", label: "Run setup again", kind: "pick", opts: ["CLICK TO START"], get: () => 0, act: true, set: () => wizardOpen(),
+    desc: "The first-start questions again: phone remote, screen, crossfade, dimming, look, start with Windows." },
   { g: "STATION", id: "system.settings_style", label: "Settings", kind: "pick", opts: ["LOOKS", "FULL"], vals: ["looks", "full"],
     desc: "Looks: three things while listening, the rest one step down. Full: every setting in one list." },
   { g: "STATION", id: "system.monitor", label: "Screen", kind: "num", min: -1, max: 3, step: 1, fmt: v => v < 0 ? "LARGEST" : "SCREEN " + (v + 1),
@@ -1402,17 +1409,51 @@ const SETTINGS_LOOKS = [LOOK_ENTRY,
     desc: "The webcam reads only how bright the room is, and the picture dims when it is dark." },
   { g: "LOOK", id: "more", label: "All settings", kind: "pick", opts: ["CLICK TO OPEN"], get: () => 0, set: () => { SHEET.full = true; sheetList(); SHEET.sel = 0; },
     desc: "Tune this look, and set up the room, the player, the Dial and Station." }];
+// The setup wizard (owner, 29 Nov: on the TV, in the instrument's own type, driven by the Dial): the settings sheet with
+// one question a step and the record running behind it. It runs on first start (system.setup_done) and from Station ›
+// Run setup again; closing it at any step counts as done. Steps with act() do their thing on a click.
+const note = (label, opts, desc, act) => ({ g: "SETUP", id: "w." + label, label, kind: "pick", opts: [opts], get: () => 0, set: act || (() => {}), act: !!act, desc });
+const lanUrl = () => SHEET.lan || "";
+const SETTINGS_WIZARD = [
+  note("Welcome", "TURN TO BEGIN", "Listening Station shows what this PC is playing as a record being cut. A few questions, one at a time. Turn the Dial to move between them; click to change one; each step ticks under your hand."),
+  { g: "SETUP", id: "system.lan_panel", label: "Phone remote", kind: "pick", opts: ["OFF", "ON"],
+    get desc() { return SHEET.lan ? "On your phone, on the same network, open " + SHEET.lan + " to change everything from there." : "No Surface Dial? Turn this on and the address for your phone appears here. The arrow keys, Enter and P work too."; } },
+  { g: "SETUP", id: "system.monitor", label: "Screen", kind: "num", min: -1, max: 3, step: 1, fmt: v => v < 0 ? "LARGEST" : "SCREEN " + (v + 1),
+    desc: "Which screen Station fills, from its next start." },
+  { g: "SETUP", id: "system.player_crossfade_s", label: "Player crossfade", kind: "num", min: 0, max: 12, step: 1, fmt: v => v ? String(v) : "OFF", unit: "SECONDS",
+    desc: "Read from Spotify's own settings where it can be. The change from one song to the next spans it." },
+  { g: "SETUP", id: "system.room_dim", label: "Dim with the room", kind: "pick", opts: ["OFF", "ON"],
+    desc: "The webcam reads only how bright the room is, every few minutes, and the picture dims in the dark. Its light is on for about two seconds each time; no image is kept or sent." },
+  { ...LOOK_ENTRY, g: "SETUP" },
+  { g: "SETUP", id: "system.autostart", label: "Start with Windows", kind: "pick", opts: ["NO", "YES"],
+    desc: "Open Station when you sign in to Windows." },
+  note("What you see", "TURN ON", "The needle stays at three o'clock and cuts the song into the turning record as you hear it: the inner groove is the song, its colour the sound's brightness, its width the loudness. The outer ring punches the notes. The label carries the names."),
+  note("Ready", "CLICK TO FINISH", "Long press the Dial any time for the settings; this setup is under Station › Run setup again.", () => sheetOpen(false)),
+];
 const SETTINGS = [];
 // the list the sheet shows: Full, or Looks (with "All settings" opened, the full list until the sheet closes)
-function sheetList() { const full = SHEET.full || STV["system.settings_style"] === "full"; const L = full ? SETTINGS_FULL : SETTINGS_LOOKS;
+function sheetList() { const full = SHEET.full || STV["system.settings_style"] === "full"; const L = SHEET.wizard ? SETTINGS_WIZARD : full ? SETTINGS_FULL : SETTINGS_LOOKS;
   if (SETTINGS.length !== L.length || SETTINGS[0] !== L[0]) { SETTINGS.length = 0; SETTINGS.push(...L); SHEET.sel = Math.min(SHEET.sel || 0, SETTINGS.length - 1); SHEET.dirty = true; } }
-const RECG = new Set(["LOOK", "COLOUR", "LABEL", "RECORD", "MOTION"]);
+const RECG = new Set(["SETUP", "LOOK", "COLOUR", "LABEL", "RECORD", "MOTION"]);
 const ON_STATION = location.port === "47800";
-const STV = { "system.settings_style": "looks", "system.room_dim": false, "system.player_crossfade_s": 0, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
+const STV = { "system.auto_update": false, "system.setup_done": true, "system.settings_style": "looks", "system.room_dim": false, "system.player_crossfade_s": 0, "system.room_dim_floor": 0.2, "system.room_read": "interval", "system.room_every_min": 5, "system.player": "instrument", "system.monitor": -1, "system.hide_cursor": true, "system.autostart": false, "system.lan_panel": false, "system.dial_click_plays": true, "system.dial_volume_db_per_turn": 30, "system.dial_double_s": 0.45, "system.dial_long_s": 0.6, "system.dial_sheet_step_deg": 20, "system.dial_haptics": true, "engine.evening_gap_h": 3 };
 // Station's own settings changed elsewhere (the phone remote, a command) reach the face on /ws with the Lathe's (s1.js
 // latheApply); 28 Nov: before this, dimming switched from outside never started the camera.
 if (typeof latheApply === "function") { const la0 = latheApply; latheApply = v => { la0(v); let n = 0; for (const id in STV) if (v && id in v) { STV[id] = v[id]; n++; } if (n) { sheetList(); SHEET.dirty = true; } }; }
-if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; sheetList(); SHEET.dirty = true; }).catch(() => {});
+// the phone remote's address, for the wizard's phone step
+setInterval(() => { if (!ON_STATION || !SHEET.open || !SHEET.wizard) return; fetch("/api/state").then(r => r.json()).then(st => { const u = st.lan && st.lan.url || ""; if (u !== SHEET.lan) { SHEET.lan = u; SHEET.dirty = true; } }).catch(() => {}); }, 2000);
+// check (and on a second click, install); also once a day when the settings open
+function updateStep(byHand) {
+  if (!ON_STATION || SHEET.updBusy) return; const install = byHand && !!SHEET.updVersion; SHEET.updBusy = true; SHEET.updLabel = install ? "INSTALLING…" : "CHECKING…"; SHEET.dirty = true;
+  fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: install ? "update_install" : "update_check" }) }).then(r => r.json()).then(j => {
+    const r = j && j.result; SHEET.updVersion = r && r.available ? r.version : ""; SHEET.updLabel = r && r.available ? "UPDATE TO " + r.version : r ? "UP TO DATE" : "CANNOT CHECK NOW";
+    try { localStorage.setItem("ls.updAt", String(Date.now())); } catch (e) {} }).catch(() => { SHEET.updLabel = "CANNOT CHECK NOW"; }).finally(() => { SHEET.updBusy = false; SHEET.dirty = true; }); }
+function wizardOpen() { SHEET.wizard = true; SHEET.full = false; sheetList(); SHEET.sel = 0; if (!SHEET.open) sheetOpen(true); else SHEET.dirty = true;
+  if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "spotify_crossfade" }) }).then(r => r.json()).then(j => {
+    const r = j && j.result; if (r && r.found && r.seconds > 0 && !+STV["system.player_crossfade_s"]) sSet(SETTINGS_WIZARD.find(x => x.id === "system.player_crossfade_s"), r.seconds); }).catch(() => {}); }
+if (ON_STATION) fetch("/api/bootstrap").then(r => r.json()).then(b => { for (const id in STV) if (id in b.values) STV[id] = b.values[id]; sheetList(); SHEET.dirty = true;
+    // first start: the setup wizard, a few seconds after the picture is up (not during the measured checks)
+    if (!STV["system.setup_done"] && !new URLSearchParams(location.search).has("measure")) setTimeout(wizardOpen, 4000); }).catch(() => {});
 
 // value as the sheet shows it: a number, or the index of the chosen option
 function sGet(s) {
@@ -1589,6 +1630,8 @@ function dotoDraw(x, str, size, X, Y, color) {
 // the height a Doto line takes: its cap height, or in dots the font's full dot grid (taller than the capitals)
 const dotoH = size => SHEET.type === "dots" ? letPat("H").h * Math.max(2, Math.round(size / 7)) : size;   // dots: the whole pattern box
 const dotoW = (str, size) => SHEET.type === "dots" ? letPat(String(str).toUpperCase()).w * Math.max(2, Math.round(size / 7)) : dotoPat(str, size).w;
+// the hint under a setting, in the Dial's own words (a click, not a press), wrapped to the column (28 Nov: it ran off the screen)
+const sheetHint = s => SHEET.adjust ? "TURN TO CHANGE · CLICK WHEN DONE" : s.act || s.id === "more" ? "TURN TO MOVE · CLICK TO GO" : "TURN TO MOVE · CLICK TO CHANGE";
 function dotoWrap(str, size, maxW) { const out = []; let line = ""; for (const w of String(str).split(" ")) { const t = line ? line + " " + w : w; if (line && dotoW(t, size) > maxW) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 function drawDialPx(x, W, H, k = 1) {
   const u = H / 100, n = SETTINGS.length, s = SETTINGS[SHEET.sel], c = q => Math.max(6, Math.round(q * u * k)), g = q => Math.round(q * u * k);
@@ -1607,7 +1650,7 @@ function drawDialPx(x, W, H, k = 1) {
   if (s.kind === "pick") { y += g(1.2); const oc = c(0.75), gap = g(1.4); let ox = tx;
     s.opts.forEach((o, i) => { const w = dotoW(o, oc); if (ox > tx && ox + w > tx + colW) { ox = tx; y += dotoH(oc) + g(1); } dotoDraw(x, o, oc, ox, y, i === sGet(s) ? ink() : ink(0.45)); ox += w + gap; }); y += dotoH(oc); }
   y += g(2); const dc = c(0.85); for (const l of dotoWrap(s.desc || "", dc, colW)) { dotoDraw(x, l, dc, tx, y, ink(0.85)); y += dotoH(dc) + g(0.9); }
-  y += g(1.4); const mc = c(0.7); dotoDraw(x, SHEET.adjust ? "TURN TO CHANGE · PRESS WHEN DONE" : "TURN TO CHOOSE · PRESS TO CHANGE", mc, tx, y, SHEET.adjust ? accent() : ink(0.55)); y += dotoH(mc);
+  y += g(1.4); const mc = c(0.7); for (const l of dotoWrap(sheetHint(s), mc, colW)) { dotoDraw(x, l, mc, tx, y, SHEET.adjust ? accent() : ink(0.55)); y += dotoH(mc) + g(0.6); }
   return y <= H - g(4);
 }
 
@@ -1691,7 +1734,7 @@ function drumBlock(i, full, W, H) {   // one setting's block, cached until anyth
   if (full) {
     if (s.kind === "pick") { y += g(1); const oc = c(0.75), gap = g(1.4); let ox = 0; s.opts.forEach((o, k) => { const w = dotoW(o, oc); if (ox > 0 && ox + w > colW) { ox = 0; y += dotoH(oc) + g(0.8); } dotoDraw(x, o, oc, ox, y, k === sGet(s) ? ink() : ink(0.45)); ox += w + gap; }); y += dotoH(oc); }
     y += g(1.6); const dc = c(0.85); for (const l of dotoWrap(s.desc || "", dc, colW)) { dotoDraw(x, l, dc, 0, y, ink(0.85)); y += dotoH(dc) + g(0.8); }
-    y += g(1.2); const mc = c(0.7); dotoDraw(x, SHEET.adjust ? "TURN TO CHANGE · PRESS WHEN DONE" : "TURN TO CHOOSE · PRESS TO CHANGE", mc, 0, y, SHEET.adjust ? accent() : ink(0.55)); y += dotoH(mc);
+    y += g(1.2); const mc = c(0.7); for (const l of dotoWrap(sheetHint(s), mc, colW)) { dotoDraw(x, l, mc, 0, y, SHEET.adjust ? accent() : ink(0.55)); y += dotoH(mc) + g(0.6); }
   }
   const b = { cv, h: Math.min(cv.height, y), tx }; if (DRUM.blocks.size > 120) DRUM.blocks.clear(); DRUM.blocks.set(key, b); return b;
 }
@@ -1731,7 +1774,9 @@ function drumFrame(vis) {
 }
 
 // open or close; served by Station, the reader holds the Surface Dial while open (its click adjusts instead of playing)
-function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = true; if (!on) { SHEET.full = false; sheetList(); }
+function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = true;
+  if (on) { let at = 0; try { at = +localStorage.getItem("ls.updAt") || 0; } catch (e) {} if (Date.now() - at > 864e5) updateStep(false); }
+  if (!on) { if (SHEET.wizard) { SHEET.wizard = false; STV["system.setup_done"] = true; if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "set", id: "system.setup_done", value: true }) }).catch(() => {}); } SHEET.full = false; sheetList(); }
   if (ON_STATION) fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "dial_capture", on }) }).catch(() => {}); }
 // The Surface Dial, as Station's gestures (dial.rs, docs/dial-plan.md): a long press opens or closes; turning walks the
 // settings, or changes the value while adjusting; a click starts and ends adjusting. One step per
@@ -1747,7 +1792,7 @@ function sheetOpen(on) { SHEET.open = on; SHEET.adjust = false; SHEET.dirty = tr
   addEventListener("station-dial", e => { const m = e.detail;
     if (m.event === "long") { sheetOpen(!SHEET.open); acc = 0; return; }
     if (!SHEET.open) return;
-    if (m.event === "click") { if (SETTINGS[SHEET.sel].id === "more") { SETTINGS[SHEET.sel].set(); tick("tick"); return; } SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }
+    if (m.event === "click") { if (SETTINGS[SHEET.sel].id === "more" || SETTINGS[SHEET.sel].act) { SETTINGS[SHEET.sel].set(); tick("tick"); return; } SHEET.adjust = !SHEET.adjust; SHEET.dirty = true; tick("tick"); return; }
     if (m.event !== "turn" && m.event !== "press_turn") return;
     const per = Math.max(1, +(STV["system.dial_sheet_step_deg"] ?? 20)); acc += m.degrees; const n = acc > 0 ? Math.floor(acc / per) : Math.ceil(acc / per); if (!n) return; acc -= n * per;
     const coarse = m.event === "press_turn", before = SHEET.adjust ? sGet(SETTINGS[SHEET.sel]) : SHEET.sel;

@@ -98,6 +98,8 @@ pub struct AppCore {
     /// The face has its song's cover and is fading in (`face_ready`); Station shows its window then (owner, 28 Nov: the
     /// window used to appear on a browser error page, then a test cover, then a grey record).
     pub face_ready: std::sync::atomic::AtomicBool,
+    /// In-place updates (lib.rs): `check` returns the newer version or null; `install` downloads, verifies, installs and restarts.
+    pub updater: Mutex<Option<Box<dyn Fn(bool) -> Result<Value, String> + Send + Sync>>>,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -163,6 +165,7 @@ impl AppCore {
             reader_nav: Mutex::new(None),
             dial_captured: std::sync::atomic::AtomicBool::new(false),
             face_ready: std::sync::atomic::AtomicBool::new(false),
+            updater: Mutex::new(None),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -626,6 +629,21 @@ impl AppCore {
                 // a reader reports something worth keeping in Station's log (e.g. the room camera's state)
                 log::info!("reader: {}", c.get("msg").and_then(|v| v.as_str()).unwrap_or(""));
                 Ok(Value::Null)
+            }
+            "spotify_crossfade" => {
+                // Spotify's own crossfade, from its prefs file (the setup wizard fills Station's setting from it): written
+                // only once changed, as audio.crossfade_v2=true and audio.crossfade.time_v2=<ms>
+                let p = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Spotify").join("prefs"));
+                let txt = p.and_then(|p| std::fs::read_to_string(p).ok());
+                let Some(t) = txt else { return Ok(json!({ "found": false })) };
+                let get = |k: &str| t.lines().find_map(|l| l.strip_prefix(k).and_then(|v| v.strip_prefix('=')).map(|v| v.trim().to_string()));
+                let on = get("audio.crossfade_v2").map(|v| v == "true").unwrap_or(false);
+                let ms = get("audio.crossfade.time_v2").and_then(|v| v.parse::<f64>().ok()).unwrap_or(5000.0);
+                Ok(json!({ "found": true, "seconds": if on { (ms / 1000.0).round() } else { 0.0 } }))
+            }
+            "update_check" | "update_install" => {
+                let g = self.updater.lock().unwrap();
+                g.as_ref().ok_or("updates are not available in this build")?(cmd == "update_install")
             }
             "face_ready" => {
                 self.face_ready.store(true, Ordering::Relaxed);

@@ -200,6 +200,7 @@ pub fn run() {
                 let _ = w.show();
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .setup(|app| {
             let dir = std::env::var("LS_DATA_DIR").map(PathBuf::from).or_else(|_| app.path().app_data_dir())?;
@@ -360,6 +361,35 @@ pub fn run() {
                 refframe::capture_rect(path, Some((pos.x, pos.y, size.width, size.height)), meta)
             }));
 
+            // In-place updates (owner, 29 Nov): a check, and an install that downloads the signed installer, verifies it,
+            // installs over this version quietly (no installer window on the TV) and restarts. Run off the server's threads.
+            {
+                use tauri_plugin_updater::UpdaterExt;
+                let h = app.handle().clone();
+                *core.updater.lock().unwrap() = Some(Box::new(move |install: bool| {
+                    let h = h.clone();
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    std::thread::spawn(move || {
+                        let r: Result<serde_json::Value, String> = tauri::async_runtime::block_on(async {
+                            let up = h.updater().map_err(|e| e.to_string())?;
+                            match up.check().await.map_err(|e| e.to_string())? {
+                                None => Ok(serde_json::json!({ "available": false })),
+                                Some(u) if !install => Ok(serde_json::json!({ "available": true, "version": u.version })),
+                                Some(u) => { log::info!("update: installing {}", u.version); u.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?; h.restart(); }
+                            }
+                        });
+                        let _ = tx.send(r);
+                    });
+                    rx.recv_timeout(std::time::Duration::from_secs(if install { 600 } else { 30 })).map_err(|_| "update: no answer".to_string())?
+                }));
+                // automatic updates: checked at start, while the window is still hidden, installed silently
+                if core.store.lock().unwrap().bool("system.auto_update") {
+                    let c = core.clone();
+                    std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(5));
+                        let f = c.updater.lock().unwrap();
+                        if let Some(f) = f.as_ref() { match f(false) { Ok(v) if v["available"] == true => { log::info!("update: {} found, installing", v["version"]); let _ = f(true); } Ok(_) => log::info!("update: up to date"), Err(e) => log::warn!("update check: {e}") } } });
+                }
+            }
             app.manage(core.clone());
             tauri::async_runtime::spawn(server::serve(core, port_from_env(), pre));
             Ok(())

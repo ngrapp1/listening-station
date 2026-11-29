@@ -2701,6 +2701,24 @@ default = false
 preset = false
 
 [[param]]
+id = "system.setup_done"
+label = "The setup wizard has been completed (it runs on first start until then)"
+group = "system"
+scope = "global"
+type = "bool"
+default = false
+preset = false
+
+[[param]]
+id = "system.auto_update"
+label = "Install updates automatically and silently (checked at start, before the picture appears)"
+group = "system"
+scope = "global"
+type = "bool"
+default = false
+preset = false
+
+[[param]]
 id = "system.settings_style"
 label = "Settings: looks (three things while listening, the rest one step down) or full (every setting in one list)"
 group = "system"
