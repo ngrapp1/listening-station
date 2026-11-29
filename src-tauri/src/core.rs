@@ -100,6 +100,8 @@ pub struct AppCore {
     pub face_ready: std::sync::atomic::AtomicBool,
     /// In-place updates (lib.rs): `check` returns the newer version or null; `install` downloads, verifies, installs and restarts.
     pub updater: Mutex<Option<Box<dyn Fn(bool) -> Result<Value, String> + Send + Sync>>>,
+    /// An update being installed: per mille downloaded (1000 = installing), or -1 for none; the settings show it.
+    pub update_pm: std::sync::atomic::AtomicI64,
     param_seq: AtomicU64,
     pending: Mutex<VecDeque<(u64, Instant)>>,
     latency: Mutex<Option<ApplyLatency>>,
@@ -166,6 +168,7 @@ impl AppCore {
             dial_captured: std::sync::atomic::AtomicBool::new(false),
             face_ready: std::sync::atomic::AtomicBool::new(false),
             updater: Mutex::new(None),
+            update_pm: std::sync::atomic::AtomicI64::new(-1),
             param_seq: AtomicU64::new(0),
             pending: Mutex::new(VecDeque::new()),
             latency: Mutex::new(None),
@@ -283,6 +286,7 @@ impl AppCore {
             .collect();
         let (media, changed_ago) = self.engine.media();
         json!({
+            "update_pm": self.update_pm.load(Ordering::Relaxed),
             "face": st.face,
             "faces": FACES,
             "scopes": scopes,
@@ -641,9 +645,16 @@ impl AppCore {
                 let ms = get("audio.crossfade.time_v2").and_then(|v| v.parse::<f64>().ok()).unwrap_or(5000.0);
                 Ok(json!({ "found": true, "seconds": if on { (ms / 1000.0).round() } else { 0.0 } }))
             }
-            "update_check" | "update_install" => {
+            "update_check" => {
                 let g = self.updater.lock().unwrap();
-                g.as_ref().ok_or("updates are not available in this build")?(cmd == "update_install")
+                g.as_ref().ok_or("updates are not available in this build")?(false)
+            }
+            // installing: answered at once, the download and install run on (the settings show the progress from the
+            // state's update_pm); a second click while one runs does nothing (owner, 29 Nov: it looked stuck)
+            "update_install" => {
+                if self.update_pm.load(Ordering::Relaxed) >= 0 { return Ok(json!({ "installing": true })); }
+                self.update_pm.store(0, Ordering::Relaxed);
+                Ok(json!({ "installing": true }))
             }
             "face_ready" => {
                 self.face_ready.store(true, Ordering::Relaxed);

@@ -1450,7 +1450,13 @@ setInterval(() => { if (!ON_STATION || !SHEET.open || !SHEET.wizard) return; fet
 // check (and on a second click, install); also once a day when the settings open
 function updateStep(byHand) {
   if (!ON_STATION || SHEET.updBusy) return; const install = byHand && !!SHEET.updVersion; SHEET.updBusy = true; SHEET.updLabel = install ? "INSTALLING…" : "CHECKING…"; SHEET.dirty = true;
-  fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: install ? "update_install" : "update_check" }) }).then(r => r.json()).then(j => {
+  // installing: Station answers at once and works on; the line follows the download from Station's state
+  if (install) { fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "update_install" }) }).catch(() => {});
+    const poll = setInterval(() => fetch("/api/state").then(r => r.json()).then(st => { const pm = st.update_pm;
+      if (pm < 0) { clearInterval(poll); SHEET.updBusy = false; SHEET.updLabel = "COULD NOT UPDATE · CLICK TO TRY AGAIN"; }
+      else SHEET.updLabel = pm >= 1000 ? "INSTALLING…" : "DOWNLOADING " + Math.floor(pm / 10) + " %"; SHEET.dirty = true; }).catch(() => {}), 500);
+    return; }
+  fetch("/api/cmd", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "update_check" }) }).then(r => r.json()).then(j => {
     const r = j && j.result; SHEET.updVersion = r && r.available ? r.version : ""; SHEET.updLabel = r && r.available ? "UPDATE TO " + r.version : r ? "UP TO DATE" : "CANNOT CHECK NOW";
     try { localStorage.setItem("ls.updAt", String(Date.now())); } catch (e) {} }).catch(() => { SHEET.updLabel = "CANNOT CHECK NOW"; }).finally(() => { SHEET.updBusy = false; SHEET.dirty = true; }); }
 function wizardOpen() { SHEET.wizard = true; SHEET.full = false; sheetList(); SHEET.sel = 0; if (!SHEET.open) sheetOpen(true); else SHEET.dirty = true;

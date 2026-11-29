@@ -375,13 +375,24 @@ pub fn run() {
                             match up.check().await.map_err(|e| e.to_string())? {
                                 None => Ok(serde_json::json!({ "available": false })),
                                 Some(u) if !install => Ok(serde_json::json!({ "available": true, "version": u.version })),
-                                Some(u) => { log::info!("update: installing {}", u.version); u.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?; h.restart(); }
+                                Some(u) => { log::info!("update: installing {}", u.version);
+                                    let c = h.state::<std::sync::Arc<AppCore>>().inner().clone(); let c2 = c.clone(); let mut got = 0u64;
+                                    let r = u.download_and_install(move |n, total| { got += n as u64; if let Some(t) = total { c.update_pm.store(((got * 999) / t.max(1)) as i64, std::sync::atomic::Ordering::Relaxed); } },
+                                        move || c2.update_pm.store(1000, std::sync::atomic::Ordering::Relaxed)).await;
+                                    if let Err(e) = r { h.state::<std::sync::Arc<AppCore>>().update_pm.store(-1, std::sync::atomic::Ordering::Relaxed); log::warn!("update failed: {e}"); return Err(e.to_string()); }
+                                    h.restart(); }
                             }
                         });
                         let _ = tx.send(r);
                     });
                     rx.recv_timeout(std::time::Duration::from_secs(if install { 600 } else { 30 })).map_err(|_| "update: no answer".to_string())?
                 }));
+                // a click on Updates sets update_pm to 0: the install runs here, off the server's threads
+                {
+                    let c = core.clone();
+                    std::thread::spawn(move || loop { std::thread::sleep(std::time::Duration::from_millis(300));
+                        if c.update_pm.load(std::sync::atomic::Ordering::Relaxed) == 0 { let f = c.updater.lock().unwrap(); if let Some(f) = f.as_ref() { if let Err(e) = f(true) { log::warn!("update: {e}"); c.update_pm.store(-1, std::sync::atomic::Ordering::Relaxed); } } } });
+                }
                 // automatic updates: checked at start, while the window is still hidden, installed silently
                 if core.store.lock().unwrap().bool("system.auto_update") {
                     let c = core.clone();
