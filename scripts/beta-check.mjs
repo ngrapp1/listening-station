@@ -67,6 +67,8 @@ else {
     check("Song change: the disc turns evenly (no jump)", m.song_change.rot_step_dev_deg <= 0.1, `step ${m.song_change.rot_step_deg}°, largest deviation ${m.song_change.rot_step_dev_deg}°`);
     check("Song change: no stalled frame", m.song_change.longest_frame_ms <= 25, `longest frame ${m.song_change.longest_frame_ms} ms (8.3 ms at 120 Hz)`);
   } else check("Song change measured", false, "no result");
+  if (m.ring_resume) check("Disc ahead of the song: the outer ring is never rewritten full or empty", m.ring_resume.max_jump_pct <= 10, `${m.ring_resume.max_jump_pct} points largest change in the share of the ring punched, ${m.ring_resume.samples} samples`);
+  else check("Outer ring measured", false, "no result");
   if (m.keep) {
     check("Resizing the window keeps the groove", m.keep.after_resize_pct >= 90, `${m.keep.after_resize_pct} % of ${m.keep.groove_px} groove pixels`);
     check("Opening the settings keeps the groove", m.keep.after_settings_pct >= 95, `${m.keep.after_settings_pct} %`);
