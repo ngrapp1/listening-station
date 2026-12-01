@@ -93,6 +93,12 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     res.ring_resume = { samples: v.length, mean: Math.round(mean), max_jump_pct: +(jump * 100).toFixed(1), around: at.slice(Math.max(0, wk - 2), wk + 2).map((a, q) => a.concat(Math.round(v[Math.max(0, wk - 2) + q]))) }; }
   // power: paused and still (the script is paused from 20 to 25 s), the record should be drawn about 15 times a second
   { __goto(21); window.__pin = 21 * 120; await wait(9500); const n0 = window.__draws || 0, t0 = performance.now(); await wait(2000); res.paused_draws = +(((window.__draws || 0) - n0) / ((performance.now() - t0) / 1000)).toFixed(1); window.__pin = undefined; }
+  // details on request: with the names only, the details show in the label's centre for a song's first 8 s and fade after
+  { const info0 = INFO; INFO = 1; FONTREV++;
+    const centre = () => { const RL = R * 0.38, S2 = Math.max(8, Math.round(RL * 1.2)), c = new Uint8Array(S2 * S2 * 4); gl.readPixels(Math.round(W / 2 - S2 / 2), Math.round(H / 2 - S2 / 2), S2, S2, gl.RGBA, gl.UNSIGNED_BYTE, c); return c; };
+    __goto(5.5); await wait(1500); const a1 = centre(), d1 = DEMOS[cur].detA || 0; __goto(16); await wait(1800); const a2 = centre(), d2 = DEMOS[cur].detA || 0;
+    let diff = 0; for (let j = 0; j < a1.length; j += 4) if (Math.abs(a1[j] - a2[j]) + Math.abs(a1[j + 1] - a2[j + 1]) + Math.abs(a1[j + 2] - a2[j + 2]) > 30) diff++;
+    res.details = { at_start: +d1.toFixed(2), later: +d2.toFixed(2), centre_pixels_changed: diff }; INFO = info0; FONTREV++; }
   Object.assign(opts[0], keepO);
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();

@@ -894,7 +894,9 @@ const EVENING_RINGS =   { name: "Evening rings", rule: "on or off, the cover's c
 // The disc (score, groove, label) turns clockwise under a fixed needle and comb; the bezel and the lamps stay in the room.
 // Screen = disc rotated by `rot`. The groove and score are written by INST_SIM with time running clockwise, so the disc
 // reads them mirrored (time then runs counter-clockwise on the disc, as on a real record turning clockwise).
-const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf, lab, labt, aa, lfoil; uniform vec3 emph;
+const SPIN_SHOW = INKS + `uniform float P, mode, rot, nA, strobeN, nowMark, tpt, gmode, ringw, foil, cut, covM, covD, sfin, ssel, covb, covt, atmo, gGen, gPh, oA, oGen, oDur, oTpt, oPh, oMode, sA, sGen, sDur, sTpt, sPh, sMode, nf, lab, labt, aa, lfoil, detA; uniform vec3 emph;
+// the label's details layer (time, tempo, key), shown on request and faded (details on request, 1 Dec)
+float mdet(ivec2 c) { return c.x >= 0 && c.y >= 0 && c.x < int(imgres.x) && c.y < int(mrows) ? texelFetch(img, c, 0).g : 0.0; }
 // the score's ink (colour board, 28 Nov): the light ink as kept 0, the cover's main colour 1, its second 2
 vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
   // is this disc pixel on a groove drawn in the given geometry (inner groove mode, song length, turn time, phase)?
@@ -961,7 +963,9 @@ vec3 sInk() { return ssel < 0.5 ? inkA() : ssel < 1.5 ? inkB() : inkC(); }
         else if (lab < 4.5) { ct = d.y < 0.0 ? paper() : paper() * 0.68; if (d.y < 0.0) pp *= 0.68; } else { ct = inkB() * 0.5; if (inC) pp = ct; } }
       vec3 tx = labt > 0.5 && lab > 0.5 ? ct : gnd;
       if (lfoil > 0.5) tx = hl < gF ? mix(tx, inkA(), 0.9) : max(tx, inkA() * 0.3);
-      if (foil < 0.5) col = v > 0.6 ? tx : pp; else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : pp; }
+      if (foil < 0.5) col = v > 0.6 ? tx : pp;
+      // the details sit on the centre: where the centre is its own colour they take the paper's tone, so they always read
+      if (detA > 0.0 && v <= 0.6 && mdet(ivec2(Gd.x, int(res.y) - 1 - Gd.y) / int(P)) > 0.6) col = mix(col, inC && lab > 0.5 && (lab < 3.5 || lab > 4.5) ? paper() : tx, detA); else col = v > 0.6 ? (hl < pow(max(0.0, 1.0 - abs(sin(phi - 0.9)) / 0.3), 2.0) * 1.2 ? inkA() : inkA() * 0.3) : pp; }
     if (covM > 0.5 && covD > 0.5 && r < R * 0.38 && r > R * 0.03) {
       // The cover as the label (Label: cover; boards docs/cover-1 to 4, kept 27 Nov: "irregular dots on the disc"). One dot
       // in each 2 x 2 cell of the disc, at its own fixed spot in the cell (from the cell's hash), in the cover's full
@@ -1081,6 +1085,10 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
     const tgt = NEEDLE + self.ph + TAU * (s.time / o.tpt);
     if (self.th === undefined) { self.th = tgt; self.w = s.playing ? w0 : 0; }
     const wrap = v => (((v || 0) % TAU) + TAU) % TAU;
+    // details on request (owner's decision, 1 Dec): with the names only, the time, tempo and key appear for the first 8 s of
+    // a song and while paused, fading in and out over about 0.4 s; the names never move
+    { const want = INFO === 1 && (!s.playing || s.time < 8) ? 1 : 0; self.detA = (self.detA || 0) + (want - (self.detA || 0)) * Math.min(1, rd / 0.4);
+      if (want === 0 && self.detA < 0.01) self.detA = 0; window.DETON = want > 0 || self.detA > 0; }
     if (self.strm && self.strm.grow) Object.assign(u, { time: s.time, dur: s.duration });
     Object.assign(u, { gGen: self.gen, gWipe: wipe, gPh: wrap(self.ph), oA: self.oldA || 0, oGen: self.oldGen || 0, oDur: self.oldDur || 1, oTpt: self.oldTpt || o.tpt, oPh: wrap(self.oldPh), oMode: self.oldMode ?? 0,
       sA: self.staleA || 0, sGen: self.staleGen || 0, sDur: self.staleDur || 1, sTpt: self.staleTpt || o.tpt, sPh: wrap(self.staleP), sMode: self.staleMode ?? 0, nf });
@@ -1120,7 +1128,7 @@ const spinExtra = (kind, mode) => (s, o, self, dt) => {
   if (((Hs - H0) % TAU + TAU) % TAU > Math.PI) H0 = Hs;   // the comb punches where the room's head is
   const N = o.strobe ? Math.round(f * 60 / Math.max(1, o.rpm)) : 0; self.N = N;
   if (lathe) COVM = o.cover ? 1 : 0;
-  return Object.assign(u, { lfoil: lathe ? o.lfoil || 0 : 0, lab: lathe ? o.lab || 0 : 0, labt: lathe ? o.labt || 0 : 0, aa: lathe ? o.aa || 0 : 0, ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
+  return Object.assign(u, { detA: lathe ? self.detA || 0 : 0, lfoil: lathe ? o.lfoil || 0 : 0, lab: lathe ? o.lab || 0 : 0, labt: lathe ? o.labt || 0 : 0, aa: lathe ? o.aa || 0 : 0, ssel: lathe ? o.sink || 0 : 0, covb: lathe ? o.covb ?? 1 : 1, covt: lathe ? o.covt || 0 : 0, atmo: lathe ? o.atmo || 0 : 0, sfin: lathe ? o.sfin || 0 : 0, covM: lathe ? COVM : 0, covD: self.covD || 0, H0, H1: Hs, rot: self.rot, nA: NEEDLE, strobeN: N, nowMark: lathe ? 1 : 0, cut: lathe ? Math.max(1.5 / 120, dt * 1.6) : 0.35, tpt: lathe ? o.tpt : 60, gmode: lathe ? o.groove : 0, ringw: lathe ? o.ringw : 1, foil: lathe ? (o.finish >= 2 ? 1 : 0) : mode === "record" ? 1 : 0, mode: lathe ? (o.finish === 1 || o.finish === 3 ? 1 : 0) : mode === "record" ? 1 : 0 });   // the Lathe's finish (setting): groove lit as vinyl for 1 and 3, foil label for 2 and 3
 };
 // colour and label options (boards colour-1 and cover-5, all kept 28 Nov); a board can still set them in the URL
 const CQ = new URLSearchParams(location.search), cq = (k, d) => CQ.has(k) ? +CQ.get(k) : d;
@@ -1154,6 +1162,13 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) &
 // Label information (owner, 26 Nov: "almost too much movement and information to process passively"). Key I steps it:
 // title and artist only (start), nothing, everything as kept (times, tempo, key, chord), and back.
 let INFO = +(new URLSearchParams(location.search).get("info") ?? 1), self_fit = null; const instMaskAll = instMask;
+// the details, drawn into the mask's second layer (G.b), in the full label's places: the elapsed time above the spindle,
+// the time left and the tempo, and the key, below it
+const detailsInto = (G, I, W, H, P) => { const cx = W / 2 / P, cy = H / 2 / P, R = Math.floor(H * 0.47) / P, RL = R * 0.38, cap = Math.max(5, Math.round(RL * 0.09));
+  const a = G.a; G.b = G.b || new Uint8Array(a.length); G.a = G.b;
+  try { const t = fmt(I.elapsed), m = Math.max(2, Math.min(5, Math.floor(RL * 1.1 / figPat(t).w))); G.figs(t, Math.round(cx - figW(t, m) / 2), Math.round(cy - RL * 0.12 - 7 * m), m, false);
+    const s1 = michPat(fmt(-I.remaining) + "   " + (I.bpm ? Math.round(I.bpm) + " BPM" : ""), Math.max(4, cap - 3), 1), s2 = michPat(I.key || "", Math.max(4, cap - 3), 1);
+    G.put(s1, Math.round(cx - s1.w / 2), Math.round(cy + RL * 0.14), 1); if (I.key) G.put(s2, Math.round(cx - s2.w / 2), Math.round(cy + RL * 0.14 + s1.h + 3), 1); } finally { G.a = a; } };
 instMask = function (G, I, W, H, P) { if (INFO > 1) return instMaskAll(G, I, W, H, P); const cx = W / 2 / P, cy = H / 2 / P, R = Math.floor(H * 0.47) / P, cols = G.c;
   for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * Math.PI, big = k % 5 === 0; for (let q = 0; q < (big ? 6 : 3); q++) { const rr = R * 0.995 - q; G.a[Math.round(cy - Math.cos(a) * rr) * cols + Math.round(cx + Math.sin(a) * rr)] = 2; } }
   [["0", 0], ["15", 0.25], ["30", 0.5], ["45", 0.75]].forEach(([t, f]) => { const a = f * 2 * Math.PI, rr = R * 0.955, w = figW(t, 2); G.figs(t, Math.round(cx + Math.sin(a) * rr - w / 2), Math.round(cy - Math.cos(a) * rr - 7), 2, false); });
@@ -1175,6 +1190,7 @@ instMask = function (G, I, W, H, P) { if (INFO > 1) return instMaskAll(G, I, W, 
   if (!fits()) { if (pt.w > C * 0.6) pt = arcFit(I.title, cap, C * 0.6); pa = arcFit(I.artist, ca, Math.max(cap * 4, C - pt.w - 2 * gap)); }
   self_fit = { cap, ca, title_w: pt.w, artist_w: pa.w, room: Math.round(C - 2 * gap) };
   G.arc(pt, cx, cy, RM + capOff(pt), 0, 1, false); G.arc(pa, cx, cy, RM - capOff(pa), Math.PI, 1, true);
+  if (INFO === 1 && window.DETON) detailsInto(G, I, W, H, P);
 };
 addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== "range") return; if (e.key.toLowerCase() === "i") { INFO = (INFO + 2) % 3; FONTREV++; latheChanged("info"); } });
 
@@ -1226,7 +1242,7 @@ addEventListener("keydown", e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) |
 // tempo, key and chord only when the label shows everything (I).
 const upMask0 = upMask;
 upMask = (self, cols, rows, I, build, extraKey) => {
-  const all = INFO > 1, k = { ...I, db: 0, corr: 0, pct: 0, listened: 0, tracks: 0, app: "", device: "", rate: 0, bits: 0,
+  const all = INFO > 1 || (INFO === 1 && !!window.DETON), k = { det: INFO === 1 && !!window.DETON, ...I, db: 0, corr: 0, pct: 0, listened: 0, tracks: 0, app: "", device: "", rate: 0, bits: 0,
     elapsed: all ? Math.floor(I.elapsed) : 0, remaining: all ? Math.floor(I.remaining) : 0, bpm: all ? Math.round(I.bpm || 0) : 0, key: all ? I.key : "", chord: "" };   // the chord is no longer printed, so it never rebuilds the mask
   return upMask0(self, cols, rows, k, build, extraKey);
 };
@@ -2035,6 +2051,12 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     res.ring_resume = { samples: v.length, mean: Math.round(mean), max_jump_pct: +(jump * 100).toFixed(1), around: at.slice(Math.max(0, wk - 2), wk + 2).map((a, q) => a.concat(Math.round(v[Math.max(0, wk - 2) + q]))) }; }
   // power: paused and still (the script is paused from 20 to 25 s), the record should be drawn about 15 times a second
   { __goto(21); window.__pin = 21 * 120; await wait(9500); const n0 = window.__draws || 0, t0 = performance.now(); await wait(2000); res.paused_draws = +(((window.__draws || 0) - n0) / ((performance.now() - t0) / 1000)).toFixed(1); window.__pin = undefined; }
+  // details on request: with the names only, the details show in the label's centre for a song's first 8 s and fade after
+  { const info0 = INFO; INFO = 1; FONTREV++;
+    const centre = () => { const RL = R * 0.38, S2 = Math.max(8, Math.round(RL * 1.2)), c = new Uint8Array(S2 * S2 * 4); gl.readPixels(Math.round(W / 2 - S2 / 2), Math.round(H / 2 - S2 / 2), S2, S2, gl.RGBA, gl.UNSIGNED_BYTE, c); return c; };
+    __goto(5.5); await wait(1500); const a1 = centre(), d1 = DEMOS[cur].detA || 0; __goto(16); await wait(1800); const a2 = centre(), d2 = DEMOS[cur].detA || 0;
+    let diff = 0; for (let j = 0; j < a1.length; j += 4) if (Math.abs(a1[j] - a2[j]) + Math.abs(a1[j + 1] - a2[j + 1]) + Math.abs(a1[j + 2] - a2[j + 2]) > 30) diff++;
+    res.details = { at_start: +d1.toFixed(2), later: +d2.toFixed(2), centre_pixels_changed: diff }; INFO = info0; FONTREV++; }
   Object.assign(opts[0], keepO);
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();

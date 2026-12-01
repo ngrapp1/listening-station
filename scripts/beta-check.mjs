@@ -20,7 +20,7 @@ const boot = await get("/api/bootstrap").then(r => r.json());
 const exe = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", "(Get-Process listening-station -ErrorAction SilentlyContinue | Select-Object -First 1).Path"], { encoding: "utf8" }).trim(); } catch { return ""; } })();
 check("Running the installed build, not a dev build", /AppData\\Local\\Listening Station|Program Files/i.test(exe) && !/target\\(debug|release)/i.test(exe), exe || "process not found");
 const ver = (() => { try { return execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Item '${exe}').VersionInfo.ProductVersion`], { encoding: "utf8" }).trim(); } catch { return ""; } })();
-check("Version 0.4.6", ver.startsWith("0.4.6"), ver);
+check("Version 0.4.7", ver.startsWith("0.4.7"), ver);
 
 const readers = await get("/api/readers").then(r => r.json());
 check("The Lathe reader is listed", readers.some(m => m.id === "lathe"), readers.map(m => m.id).join(", "));
@@ -70,6 +70,7 @@ else {
   if (m.ring_resume) check("Disc ahead of the song: the outer ring is never rewritten full or empty", m.ring_resume.max_jump_pct <= 10, `${m.ring_resume.max_jump_pct} points largest change in the share of the ring punched, ${m.ring_resume.samples} samples`);
   else check("Outer ring measured", false, "no result");
   if (m.paused_draws !== undefined) check("Paused and still: the record is drawn at most 20 times a second", m.paused_draws <= 20, `${m.paused_draws} draws a second while paused`);
+  if (m.details) check("Details on request: shown at a song's start, gone after 8 s", m.details.at_start > 0.9 && m.details.later < 0.05 && m.details.centre_pixels_changed > 50, `fade ${m.details.at_start} at the start, ${m.details.later} later; ${m.details.centre_pixels_changed} centre pixels differ`);
   if (m.keep) {
     check("Resizing the window keeps the groove", m.keep.after_resize_pct >= 90, `${m.keep.after_resize_pct} % of ${m.keep.groove_px} groove pixels`);
     check("Opening the settings keeps the groove", m.keep.after_settings_pct >= 95, `${m.keep.after_settings_pct} %`);
