@@ -91,6 +91,8 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     const mean = v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); let jump = 0; for (let k = 1; k < v.length; k++) jump = Math.max(jump, Math.abs(v[k] - v[k - 1]) / 100);
     let wk = 1; for (let k = 1; k < v.length; k++) if (Math.abs(v[k] - v[k - 1]) / 100 >= jump - 1e-9) wk = k;
     res.ring_resume = { samples: v.length, mean: Math.round(mean), max_jump_pct: +(jump * 100).toFixed(1), around: at.slice(Math.max(0, wk - 2), wk + 2).map((a, q) => a.concat(Math.round(v[Math.max(0, wk - 2) + q]))) }; }
+  // power: paused and still (the script is paused from 20 to 25 s), the record should be drawn about 15 times a second
+  { __goto(21); window.__pin = 21 * 120; await wait(9500); const n0 = window.__draws || 0, t0 = performance.now(); await wait(2000); res.paused_draws = +(((window.__draws || 0) - n0) / ((performance.now() - t0) / 1000)).toFixed(1); window.__pin = undefined; }
   Object.assign(opts[0], keepO);
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();

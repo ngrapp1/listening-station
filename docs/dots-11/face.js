@@ -44,6 +44,12 @@ if (new URLSearchParams(location.search).has("face")) {
     const ok = new Set(["f", "p", "i", "b", "g", "k", "arrowup", "arrowdown", "arrowleft", "arrowright", "enter", "escape"]);
     addEventListener("keydown", e => { if (!ok.has(e.key.toLowerCase()) && !e.ctrlKey && !e.altKey && !e.metaKey) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   }
+  // Power (gap from the beta review, 1 Dec): paused, the disc stopped, nothing dissolving or crossfading and the settings
+  // closed, the picture does not change, so the record is drawn 15 times a second instead of every frame; anything moving
+  // brings back every frame at once. draws counts the real draws (the measured checks read it).
+  if (location.port === "47800") { const d = DEMOS[0], f0 = d.frame; let k = 0; window.__draws = 0;
+    d.frame = function (...a) { const still = !sig.playing && !this.w && !(this.oldA > 0) && !(this.staleA > 0) && !(typeof SHEET !== "undefined" && SHEET.open) && !(typeof PT !== "undefined" && PT);
+      if (still && (k = (k + 1) % 8)) return; k = 0; window.__draws++; return f0.apply(this, a); }; }
   // a recorded song (?frames=) plays anywhere, not only from Station
   if (location.port !== "47800" && new URLSearchParams(location.search).has("frames")) goLive();
   // P opens the settings Dial over the face (docs/settings-1/sheets.js, kept 27 Nov); Station's full panel stays at http://127.0.0.1:47800/

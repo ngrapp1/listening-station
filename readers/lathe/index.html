@@ -2024,6 +2024,17 @@ if (new URLSearchParams(location.search).has("measure")) (async () => {
     const b = lit(); if (typeof sheetOpen === "function") { sheetOpen(true); for (let i = 0; i < 8; i++) await raf(); sheetOpen(false); for (let i = 0; i < 90; i++) await raf(); }
     const c = lit(); window.__pin = undefined;
     res.keep = { groove_px: a, after_resize_pct: +(b / Math.max(1, a) * 100).toFixed(1), after_settings_pct: +(c / Math.max(1, a) * 100).toFixed(1) }; }
+  // the outer ring across a pause and resume (30 Nov: a backward step rewrote it full or empty in one frame): its
+  // brightness, every 2nd frame from 24 s (paused) to 28 s (playing again), must never jump by a fifth in one sample
+  { const ring = () => { const c = new Uint8Array(S * S * 4), xs = Math.max(0, Math.min(W - S, x0)); gl.readPixels(xs, y0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, c); let n = 0, m = 0;
+      for (let k = 0; k < S * S; k++) { const r = Math.hypot(xs + (k % S) + 0.5 - W / 2, y0 + Math.floor(k / S) + 0.5 - H / 2); if (r < R * 0.72 || r > R * 0.9) continue; const j = k * 4; m++; if (Math.abs(c[j] - GR[0]) + Math.abs(c[j + 1] - GR[1]) + Math.abs(c[j + 2] - GR[2]) > 15) n++; } return 100 * n / Math.max(1, m); };
+    // the condition behind the bug, made on purpose: playing, the disc pushed 17° ahead of the song (as a long coast leaves it)
+    __goto(26.5); await wait(600); const v = []; let i = 0; const at = []; DEMOS[cur].th += 0.3; while (window.__frame.i < 29 * 120) { await raf(); if (i++ % 2 === 0) { v.push(ring()); at.push([window.__frame.i, +sig.time.toFixed(2), sig.playing ? 1 : 0, +(DEMOS[cur].w || 0).toFixed(3)]); } }
+    const mean = v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); let jump = 0; for (let k = 1; k < v.length; k++) jump = Math.max(jump, Math.abs(v[k] - v[k - 1]) / 100);
+    let wk = 1; for (let k = 1; k < v.length; k++) if (Math.abs(v[k] - v[k - 1]) / 100 >= jump - 1e-9) wk = k;
+    res.ring_resume = { samples: v.length, mean: Math.round(mean), max_jump_pct: +(jump * 100).toFixed(1), around: at.slice(Math.max(0, wk - 2), wk + 2).map((a, q) => a.concat(Math.round(v[Math.max(0, wk - 2) + q]))) }; }
+  // power: paused and still (the script is paused from 20 to 25 s), the record should be drawn about 15 times a second
+  { __goto(21); window.__pin = 21 * 120; await wait(9500); const n0 = window.__draws || 0, t0 = performance.now(); await wait(2000); res.paused_draws = +(((window.__draws || 0) - n0) / ((performance.now() - t0) / 1000)).toFixed(1); window.__pin = undefined; }
   Object.assign(opts[0], keepO);
   // ---- true black ----
   const black0 = BLACK; setBlk(true); await wait(600); await raf();
